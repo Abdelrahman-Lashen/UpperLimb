@@ -11,6 +11,7 @@ desktop.ini
 *.tmp
 *.log
 *.bak
+*_backup/
 node_modules/
 
 # Keep generated duplicate PDFs out of git (attach official exports to Releases)

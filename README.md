@@ -100,7 +100,8 @@ UpperLimb/
 
 ## Upcoming Milestones
 
-- [ ] Upload EasyEDA Pro schematics, exported PDFs, and Gerber packages to `hardware/`
+- [x] Upload EasyEDA Pro project files (`.eprj2`) to `hardware/easyeda/`
+- [ ] Export and add schematic PDFs and Gerber packages to `hardware/`
 - [ ] Add ESP32-S3 bring-up & FSM firmware to `firmware/`
 - [ ] Add real build photography, oscilloscope captures (CAN, precharge, brake chopper), and demo GIFs to `media/`
 - [ ] Complete 4-phase hardware bring-up and safety isolation checklist before public release
