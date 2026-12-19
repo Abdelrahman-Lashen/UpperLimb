@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UpperLimb — Interactive Engineering Visualizers (Rev 2.3)</title>
+  <style>
+    :root {
+      --bg: #f4f3ef;
+      --surface: #ffffff;
+      --ink: #1e2428;
+      --muted: #5a646b;
+      --border: #d5d1c7;
+      --accent: #1d4e5f;
+      --accent-soft: #e6eff2;
+      --warn: #9a4a1a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+    header {
+      background: var(--ink);
+      color: #f4f3ef;
+      padding: 2.2rem 1.5rem;
+      border-bottom: 4px solid var(--accent);
+    }
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+    }
+    header h1 {
+      margin: 0 0 0.4rem;
+      font-size: 1.75rem;
+      letter-spacing: -0.02em;
+    }
+    header p {
+      margin: 0;
+      color: #c8cfd4;
+      font-size: 0.98rem;
+    }
+    .badge {
+      display: inline-block;
+      margin-top: 0.9rem;
+      padding: 0.22rem 0.65rem;
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border-radius: 4px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    main {
+      padding: 2rem 1.5rem 3rem;
+    }
+    h2 {
+      font-size: 1.15rem;
+      margin: 0 0 1rem;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 1rem;
+    }
+    a.card {
+      display: block;
+      text-decoration: none;
+      color: inherit;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 1.15rem 1.2rem;
+      transition: border-color 0.15s, transform 0.15s;
+    }
+    a.card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+    .card.featured {
+      grid-column: 1 / -1;
+      border-left: 4px solid var(--accent);
+      background: #fbfcfc;
+    }
+    .card h3 {
+      margin: 0 0 0.35rem;
+      font-size: 1.02rem;
+      color: var(--ink);
+    }
+    .card p {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .meta {
+      margin-top: 0.65rem;
+      font-size: 0.76rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--accent);
+    }
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 1.2rem 1.5rem;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>UpperLimb — Rehabilitation Robot Electrical System</h1>
+      <p>2D (XY-plane) gamified upper-limb rehabilitation robot &middot; 48 V dual-RS03 architecture &middot; 3 isolated domains</p>
+      <span class="badge">Rev 2.3 Interactive Hub</span>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <h2>Interactive Engineering Tools</h2>
+    <div class="grid">
+      <a class="card featured" href="visuals/rehab_robot_studio.html">
+        <h3>Engineering Workbench Studio</h3>
+        <p>Complete offline workbench with 6 modules: Interactive System Map, 5 Block Diagrams, 4 EasyEDA-style Schematics, 5 Live Labs, 114-item Master BOM, and Defense / 4-Phase Bring-Up guide.</p>
+        <div class="meta">visuals/rehab_robot_studio.html</div>
+      </a>
+
+      <a class="card" href="visuals/enclosure_floorplan_visual.html">
+        <h3>Enclosure Floorplan (2D)</h3>
+        <p>Back-of-extrusion backbone enclosure cutaway layout, Zone A/B separation, thermal clearance, and E-Stop placement.</p>
+        <div class="meta">visuals/enclosure_floorplan_visual.html</div>
+      </a>
+
+      <a class="card" href="visuals/wire_harness_3d.html">
+        <h3>3D Wire Harness Visualizer</h3>
+        <p>Interactive 3D view of inter-board harnesses, isolated routing lanes, and moving hollow-arm cabling.</p>
+        <div class="meta">visuals/wire_harness_3d.html</div>
+      </a>
+
+      <a class="card" href="visuals/indicators_state_machine_visual.html">
+        <h3>Indicators &amp; 8-State FSM</h3>
+        <p>Interactive state machine (S0–S7) showing operator panel LEDs, Zone A 48 V beacon, and safety buzzer states.</p>
+        <div class="meta">visuals/indicators_state_machine_visual.html</div>
+      </a>
+
+      <a class="card" href="visuals/pcb_layout_floorplan_visual.html">
+        <h3>PCB Layout Floorplan</h3>
+        <p>Board partitioning across Boards 1, 2, 3A, and 3B with isolation creepage slot and mounting rules.</p>
+        <div class="meta">visuals/pcb_layout_floorplan_visual.html</div>
+      </a>
+
+      <a class="card" href="visuals/board3_busbar_terminals_visual.html">
+        <h3>Board 3A/3B Busbar &amp; Terminals</h3>
+        <p>Reinforced 12 AWG copper busbar edge, terminal block layout, and poka-yoke 3A &harr; 3B harness details.</p>
+        <div class="meta">visuals/board3_busbar_terminals_visual.html</div>
+      </a>
+
+      <a class="card" href="visuals/trace_wire_calculator.html">
+        <h3>Trace &amp; Wire Calculator</h3>
+        <p>Interactive copper trace width and wire gauge temperature-rise calculator for 48 V power rails.</p>
+        <div class="meta">visuals/trace_wire_calculator.html</div>
+      </a>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      UpperLimb Electrical System (Rev 2.3) &middot; See <code>README.md</code> and <code>docs/</code> for full specifications and BOM.
+    </div>
+  </footer>
+</body>
+</html>

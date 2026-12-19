@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><title>Trace + Wire Ampacity Calculator</title>
+<style>
+body{font-family:Segoe UI,Arial,sans-serif;background:#e9e7e1;color:#222;margin:0;padding:24px}
+.w{max-width:860px;margin:auto;background:#fbfaf6;border:1px solid #9a968c;box-shadow:3px 3px 0 #b9b5aa}
+h1{margin:0;padding:12px 18px;background:#2f3a40;color:#f2efe6;font-size:17px;letter-spacing:.5px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:0}
+fieldset{border:0;border-right:1px solid #cfcbc0;padding:14px 18px;margin:0}
+legend{font-weight:700;font-size:12px;text-transform:uppercase;color:#7a4b12;padding:10px 0 0}
+label{display:flex;justify-content:space-between;align-items:center;margin:7px 0;font-size:14px}
+input,select{width:120px;padding:4px;border:1px solid #8d897f;background:#fff;font:inherit}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td{padding:6px 18px;border-top:1px solid #ddd8cc}td:last-child{text-align:right;font-weight:700;font-family:Consolas,monospace}
+.ok{color:#2d6a2d}.warn{color:#a86400}.bad{color:#a32020}
+.note{font-size:12px;color:#555;padding:10px 18px;border-top:1px solid #cfcbc0;background:#f1efe8}
+.hd{background:#d9d4c7;font-weight:700;font-size:12px;text-transform:uppercase}
+</style></head><body><div class="w">
+<h1>PCB TRACE + SOLDERED WIRE — AMPACITY CALCULATOR (Board 3 / 48 V Bus)</h1>
+<div class="g">
+<fieldset><legend>PCB Trace</legend>
+<label>Trace width W (mm)<input id="W" type="number" value="5" step="0.5"></label>
+<label>Copper weight<select id="oz"><option value="1">1 oz (35 µm)</option><option value="2">2 oz (70 µm)</option></select></label>
+<label>Layers in parallel<select id="L"><option value="1">1 (Top or Bot)</option><option value="2">2 (Top+Bot+vias)</option></select></label>
+<label>Current I (A)<input id="I" type="number" value="16" step="1"></label>
+</fieldset>
+<fieldset><legend>Soldered Wire</legend>
+<label>Wire<select id="awg">
+<option value="0">None</option><option value="0.643">22 AWG (0.64)</option><option value="0.812">20 AWG (0.81)</option>
+<option value="1.024">18 AWG (1.02)</option><option value="1.291" selected>16 AWG (1.29)</option><option value="1.628">14 AWG (1.63)</option>
+<option value="2.053">12 AWG (2.05)</option><option value="c">Custom Ø…</option></select></label>
+<label>Custom Ø (mm)<input id="d" type="number" value="1.5" step="0.05"></label>
+<label>Target flat width (mm)<input id="WT" type="number" value="12" step="0.5"></label>
+<label>Max allowed ΔT (°C)<input id="DT" type="number" value="20" step="5"></label>
+</fieldset></div>
+<table id="out"></table>
+<div class="note">
+<b>Equations:</b> A<sub>trace</sub> = W·t·L (t = 0.035·oz mm) · A<sub>wire</sub> = π d²/4 ·
+<b>W<sub>eq,electrical</sub> = W + A<sub>wire</sub>/(t·L)</b> (1 oz, 1 L: W + 22.44 d²) ·
+Thermal: I²ρ(T)/A = h·P<sub>eff</sub>·ΔT, h = 14 W/m²K (closed box), P<sub>eff</sub> = W + 0.75πd + min(W,4) ·
+Required wire for target: <b>d ≈ 0.29·√(W<sub>T</sub> − W)</b> (thermal, 1 oz) / 0.211·√(…) (area only).
+IPC-2221 external (k=0.048) shown for bare trace reference. Wire must be ≥ 1.5 mm narrower than trace for a proper solder fillet.
+</div></div>
+<script>
+const $=id=>document.getElementById(id),R=1.724e-8,AL=0.00393,H=14;
+function dT(I,A,P){const c=I*I*R/(A*1e-6),dn=H*P*1e-3-c*AL;return dn<=0?Infinity:c/dn}
+function Imax(dt,A,P){return Math.sqrt(H*P*1e-3*dt*A*1e-6/(R*(1+AL*dt)))}
+function ipcI(A,dt){return .048*Math.pow(dt,.44)*Math.pow(A/0.00064516,.725)}
+function wFlat(A,P,t){/* flat trace width with same A*P */const k=A*P;return(-4*t+Math.sqrt(16*t*t+4*t*k))/(2*t)}
+function cls(v,lim){return v<=lim?'ok':v<=lim*1.5?'warn':'bad'}
+function calc(){
+ const W=+$('W').value,oz=+$('oz').value,L=+$('L').value,I=+$('I').value,WT=+$('WT').value,DTm=+$('DT').value;
+ let d=$('awg').value==='c'?+$('d').value:+$('awg').value;
+ const t=0.035*oz,tl=t*L,At=W*tl,Aw=Math.PI*d*d/4,A=At+Aw;
+ const Pt=W*(L==2?1.6:1)+Math.min(W,4),P=d?W+0.75*Math.PI*d+Math.min(W,4):Pt;
+ const dtT=dT(I,At,Pt),dtA=dT(I,A,P),Weq=W+Aw/tl,Wth=wFlat(A,P,tl);
+ const dReqA=WT>W?Math.sqrt((WT-W)*tl*4/Math.PI):0;
+ // thermal required d: bisection to match target flat trace A*P
+ const kT=WT*tl*(WT+4);let dReqT=0;if(WT>W){let lo=0,hi=5;for(let i=0;i<60;i++){const m=(lo+hi)/2,a=W*tl+Math.PI*m*m/4,p=W+0.75*Math.PI*m+Math.min(W,4);(a*p<kT)?lo=m:hi=m}dReqT=hi}
+ const fil=d?(W-d)/2:null,f=x=>isFinite(x)?x.toFixed(1):'MELTS';
+ const rows=[
+ ['hd','Trace only'],
+ ['Copper area',At.toFixed(3)+' mm²'],
+ ['IPC-2221 I @ ΔT max',ipcI(At,DTm).toFixed(1)+' A'],
+ ['ΔT @ '+I+' A (thermal model)',`<span class="${cls(dtT,DTm)}">${f(dtT)} °C</span>`],
+ ['hd','Trace + wire'],
+ ['Wire Ø / area',d?d.toFixed(2)+' mm / '+Aw.toFixed(2)+' mm²':'—'],
+ ['Total area · current in wire',A.toFixed(2)+' mm² · '+(100*Aw/A).toFixed(0)+' %'],
+ ['Equivalent width — electrical (same R)',Weq.toFixed(1)+' mm'],
+ ['Equivalent width — thermal (same ΔT)',Wth.toFixed(1)+' mm'],
+ ['ΔT @ '+I+' A',`<span class="${cls(dtA,DTm)}">${f(dtA)} °C</span>`],
+ ['Max current @ ΔT '+DTm+' °C',Imax(DTm,A,P).toFixed(1)+' A'],
+ ['Drop / loss per 10 cm @ '+I+' A',(I*R*0.1/(A*1e-6)*1000).toFixed(1)+' mV · '+(I*I*R*0.1/(A*1e-6)).toFixed(2)+' W'],
+ ['Solder fillet margin each side',fil===null?'—':`<span class="${fil>=0.75?'ok':fil>0?'warn':'bad'}">${fil.toFixed(2)} mm</span>`],
+ ['hd','Replace a '+WT+' mm flat trace with '+W+' mm + wire'],
+ ['Wire Ø needed — same area',dReqA.toFixed(2)+' mm'],
+ ['Wire Ø needed — same ΔT (use this)','<span class="ok">'+dReqT.toFixed(2)+' mm</span>']];
+ $('out').innerHTML=rows.map(r=>r[0]==='hd'?`<tr class="hd"><td colspan=2>${r[1]}</td></tr>`:`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+}
+document.querySelectorAll('input,select').forEach(e=>e.addEventListener('input',calc));calc();
+</script></body></html>

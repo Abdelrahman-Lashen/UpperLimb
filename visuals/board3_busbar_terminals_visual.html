@@ -1,0 +1,1330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Board 3 — T1–T4 Terminal Positions, 12 AWG Busbars, Normal Traces & Off-Board Wires (Rev 2.3)</title>
+<style>
+  /* ==================== INDUSTRIAL HARDWARE MANUAL PALETTE ==================== */
+  :root {
+    --paper: #F4F1EA;
+    --surface: #FCFBF8;
+    --surface-inset: #EAE6DC;
+    --ink: #181A1F;
+    --ink-2: #434954;
+    --muted: #6F7683;
+    --rule: #D6D0C4;
+    --rule-strong: #B8B0A0;
+
+    --pcb: #1D4334;
+    --pcb-deep: #153327;
+    --pcb-edge: #0F261D;
+
+    --c-bus-pos: #D96B27;
+    --c-bus-wire: #F3A96B;
+    --c-bus-gnd: #6E8A9E;
+    --c-trace-48: #E04F4F;
+    --c-trace-12: #E8A331;
+    --c-trace-sig: #5BB8E8;
+    --c-trace-kelvin: #C792EA;
+    --c-wire-12: #C82E31;
+    --c-wire-gnd: #2A2F38;
+    --c-wire-16: #B5432A;
+    --c-wire-ctrl: #D68416;
+
+    --soft-red: #FCEAEA;
+    --soft-amber: #FDF3E2;
+    --soft-blue: #E8F1FA;
+    --soft-green: #E5F4EC;
+    --soft-violet: #F0ECF9;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--paper); color: var(--ink);
+    font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .mono { font-family: "JetBrains Mono", "Cascadia Code", Consolas, monospace; font-variant-numeric: tabular-nums; }
+
+  header {
+    background: var(--surface);
+    border-bottom: 1.5px solid var(--ink);
+    padding: 13px 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .hdr-left { display: flex; align-items: center; gap: 14px; }
+  .doc-stamp {
+    background: var(--ink); color: var(--paper);
+    padding: 6px 10px; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; border-radius: 3px;
+  }
+  .hdr-title h1 { margin: 0; font-size: 16.5px; font-weight: 800; letter-spacing: -0.02em; }
+  .hdr-title p { margin: 2px 0 0; font-size: 12px; color: var(--ink-2); }
+
+  .hdr-chip {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--surface-inset); border: 1px solid var(--rule-strong);
+    border-radius: 5px; padding: 6px 12px; font-size: 11.2px; color: var(--ink-2);
+  }
+  .hdr-chip strong { color: var(--ink); }
+
+  .toolbar {
+    background: var(--surface-inset);
+    border-bottom: 1px solid var(--rule-strong);
+    padding: 9px 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  .seg { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .seg-lbl { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.07em; color: var(--ink-2); margin-right: 3px; }
+
+  .pill-btn {
+    border: 1.5px solid var(--rule-strong); background: var(--surface); color: var(--ink);
+    padding: 5px 10px; border-radius: 4px; font-size: 11.2px; font-weight: 700;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    transition: all 0.12s ease;
+  }
+  .pill-btn:hover { border-color: var(--ink); }
+  .pill-btn.active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .swatch-rect { width: 12px; height: 6px; border-radius: 1.5px; flex-shrink: 0; }
+
+  main { max-width: 1520px; margin: 0 auto; padding: 16px 22px 44px; display: flex; flex-direction: column; gap: 16px; }
+
+  .workbench { display: grid; grid-template-columns: 1fr 370px; gap: 16px; align-items: start; }
+  @media (max-width: 1180px) { .workbench { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--rule-strong);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .card-bar {
+    padding: 9px 14px;
+    background: var(--surface-inset);
+    border-bottom: 1px solid var(--rule-strong);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  }
+  .eyebrow { font-size: 10.2px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-2); }
+
+  .bp-wrap {
+    padding: 12px;
+    background:
+      linear-gradient(90deg, rgba(24,26,31,0.035) 1px, transparent 1px),
+      linear-gradient(rgba(24,26,31,0.035) 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+  #board3-svg { width: 100%; height: auto; display: block; }
+
+  /* Interactive SVG states */
+  .layer-group { transition: opacity 0.2s ease; }
+  .layer-dim { opacity: 0.11 !important; }
+  .layer-soft { opacity: 0.26 !important; }
+
+  .comp-hit { cursor: pointer; transition: opacity 0.15s ease; }
+  .comp-hit:hover .outline-ring { stroke: #FFFFFF !important; stroke-width: 2.8 !important; }
+  .comp-hit.sel .outline-ring { stroke: #FFD166 !important; stroke-width: 3.4 !important; }
+  .off-hit { cursor: pointer; transition: opacity 0.15s ease; }
+  .off-hit:hover .outline-ring { stroke: #181A1F !important; stroke-width: 2.6 !important; }
+  .off-hit.sel .outline-ring { stroke: #C82E31 !important; stroke-width: 3.2 !important; }
+
+  /* Animated current flow overlay */
+  .flow-anim {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 10 10;
+    animation: flowMove 0.75s linear infinite;
+    pointer-events: none;
+  }
+  @keyframes flowMove {
+    from { stroke-dashoffset: 20; }
+    to   { stroke-dashoffset: 0; }
+  }
+
+  /* Legend Strip */
+  .legend-bar {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+    padding: 11px 14px; background: var(--surface-inset); border-top: 1px solid var(--rule-strong);
+  }
+  @media (max-width: 780px) { .legend-bar { grid-template-columns: 1fr; } }
+  .leg-box {
+    background: var(--surface); border: 1px solid var(--rule); border-radius: 5px;
+    padding: 8px 10px; display: flex; flex-direction: column; gap: 4px;
+  }
+  .leg-head { display: flex; align-items: center; gap: 7px; font-size: 11.5px; font-weight: 800; }
+  .leg-desc { font-size: 11px; color: var(--ink-2); line-height: 1.42; }
+
+  /* Right-Hand Inspector */
+  .insp-body { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .badge-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .badge {
+    font-size: 10.2px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase;
+    padding: 3px 8px; border-radius: 3px; border: 1px solid transparent;
+  }
+  .b-pcb { background: var(--soft-green); color: #165B3D; border-color: #9ED5BA; }
+  .b-off { background: var(--soft-amber); color: #8A5007; border-color: #E8C587; }
+  .b-bus { background: #FBE9DC; color: #964112; border-color: #E5B08B; }
+  .b-bom { background: var(--surface-inset); color: var(--ink); border-color: var(--rule-strong); }
+
+  .insp-title { margin: 0; font-size: 15.5px; font-weight: 800; letter-spacing: -0.015em; }
+  .insp-sub { margin: 2px 0 0; font-size: 12px; color: var(--ink-2); line-height: 1.45; }
+
+  .pin-table { width: 100%; border-collapse: collapse; font-size: 11.4px; }
+  .pin-table th {
+    text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--muted); padding: 5px 7px; border-bottom: 1.5px solid var(--rule-strong); background: var(--surface-inset);
+  }
+  .pin-table td { padding: 6px 7px; border-bottom: 1px solid var(--rule); vertical-align: top; line-height: 1.38; }
+
+  .callout {
+    background: var(--soft-amber); border-left: 3.5px solid #D68416;
+    padding: 8px 10px; border-radius: 3px; font-size: 11.4px; line-height: 1.45; color: var(--ink);
+  }
+  .callout.danger { background: var(--soft-red); border-left-color: #C82E31; }
+  .callout.good { background: var(--soft-green); border-left-color: #1E7E56; }
+
+  /* Bottom Cross-Section & Reference Grid */
+  .bottom-grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 16px; }
+  @media (max-width: 1040px) { .bottom-grid { grid-template-columns: 1fr; } }
+
+  .xsec-wrap { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .fab-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .fab-btn {
+    border: 1.5px solid var(--rule-strong); background: var(--surface); color: var(--ink);
+    padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+  .fab-btn.active { background: #1D4334; color: #FCFBF8; border-color: #1D4334; }
+
+  .quick-tbl { width: 100%; border-collapse: collapse; font-size: 11.6px; }
+  .quick-tbl th {
+    text-align: left; font-size: 10.2px; text-transform: uppercase; letter-spacing: 0.06em;
+    padding: 7px 10px; background: var(--surface-inset); border-bottom: 1.5px solid var(--rule-strong); color: var(--ink-2);
+  }
+  .quick-tbl td { padding: 7px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; line-height: 1.4; }
+  .quick-tbl tr { cursor: pointer; }
+  .quick-tbl tbody tr:hover { background: #F7F4EC; }
+  .quick-tbl tbody tr.row-sel { background: #FDF3E2; }
+
+  .net-tag {
+    display: inline-block; font-family: "JetBrains Mono", Consolas, monospace;
+    font-size: 10.4px; font-weight: 700; padding: 1px 5px; border-radius: 3px;
+    background: var(--surface-inset); border: 1px solid var(--rule-strong);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hdr-left">
+    <div class="doc-stamp mono">REV 2.3 · BOARD 3</div>
+    <div class="hdr-title">
+      <h1>Board 3 Physical Map: T1–T4 Positions, 12 AWG Busbars, Normal Traces &amp; Off-Board Wires</h1>
+      <p>03_Board3_Power_Chopper (GND_PWR Domain Only) — Separating High-Current Busbar Copper, Normal PCB Traces &amp; External Zone-A Harnesses</p>
+    </div>
+  </div>
+  <div class="hdr-chip mono">
+    <span><strong>BOM #80:</strong> 4× HB9500SS-9.5-2P (30A) = 8 Poles ON PCB</span>
+  </div>
+</header>
+
+<div class="toolbar">
+  <div class="seg">
+    <span class="seg-lbl">Conductor Layer Filter:</span>
+    <button class="pill-btn active" data-mode="all" onclick="setMode('all')">Show All</button>
+    <button class="pill-btn" data-mode="busbar" onclick="setMode('busbar')">
+      <span class="swatch-rect" style="background:#D96B27;border:1px solid #8A3A0E;"></span>12 AWG Busbars Only
+    </button>
+    <button class="pill-btn" data-mode="traces" onclick="setMode('traces')">
+      <span class="swatch-rect" style="background:#E8A331;"></span>Normal PCB Traces Only
+    </button>
+    <button class="pill-btn" data-mode="wires" onclick="setMode('wires')">
+      <span class="swatch-rect" style="background:#C82E31;"></span>Off-Board Wires Only
+    </button>
+  </div>
+  <div class="seg">
+    <span class="seg-lbl">Live Current Path:</span>
+    <button class="pill-btn" data-mode="flow-pre" onclick="setMode('flow-pre')">
+      <span class="dot" style="background:#D68416;"></span>Precharge (K2 ON · 1.0 A)
+    </button>
+    <button class="pill-btn" data-mode="flow-run" onclick="setMode('flow-run')">
+      <span class="dot" style="background:#238646;"></span>Run Mode (K1 CLOSED · 20 A)
+    </button>
+    <button class="pill-btn" data-mode="flow-chop" onclick="setMode('flow-chop')">
+      <span class="dot" style="background:#C82E31;"></span>Regen Dump (54.5 V · D_BLK Blocks)
+    </button>
+  </div>
+</div>
+
+<main>
+  <div class="workbench">
+    <!-- ==================== LEFT: MAIN INTERACTIVE BLUEPRINT ==================== -->
+    <div class="card">
+      <div class="card-bar">
+        <span class="eyebrow">Top-Down Engineering Layout — Click Any Terminal (T1–T4), Component, or Off-Board Part to Inspect</span>
+        <span class="mono" style="font-size:11px;color:var(--ink-2);">T2 = BOTH PINS +48V (K1 Loop) · T1/T3/T4 = +48V &amp; GND_PWR</span>
+      </div>
+
+      <div class="bp-wrap">
+        <svg id="board3-svg" viewBox="0 0 1120 740" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <!-- Diagonal hatch for mask-open exposed busbar copper -->
+            <pattern id="copperHatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <rect width="8" height="8" fill="#C96426" />
+              <line x1="0" y1="0" x2="0" y2="8" stroke="#E08B4F" stroke-width="2.2" />
+            </pattern>
+            <pattern id="gndHatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+              <rect width="8" height="8" fill="#4E6D82" />
+              <line x1="0" y1="0" x2="0" y2="8" stroke="#6E90A8" stroke-width="2" />
+            </pattern>
+            <pattern id="pcbGrid" width="16" height="16" patternUnits="userSpaceOnUse">
+              <path d="M 16 0 L 0 0 0 16" fill="none" stroke="#255442" stroke-width="0.6" />
+            </pattern>
+            <filter id="softShadow" x="-10%" y="-10%" width="120%" height="120%">
+              <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#181A1F" flood-opacity="0.16" />
+            </filter>
+          </defs>
+
+          <!-- ===================================================================== -->
+          <!-- ZONE A: OFF-BOARD CHASSIS BANNER (TOP)                                -->
+          <!-- ===================================================================== -->
+          <g id="zone-offboard-bg">
+            <rect x="16" y="12" width="1088" height="148" rx="8" fill="#EAE6DC" stroke="#8C8475" stroke-width="1.6" stroke-dasharray="7 4" />
+            <rect x="28" y="4" width="440" height="18" rx="3" fill="#181A1F" />
+            <text x="38" y="16.5" fill="#F4F1EA" font-size="10" font-weight="800" letter-spacing="0.06em" class="mono">OFF-BOARD ZONE A CHASSIS — BOLTED TO ENCLOSURE (NOT ON PCB)</text>
+          </g>
+
+          <!-- OFF-BOARD LEFT (SW_ESTOP) & RIGHT (R_DUMP) CALLOUT ZONES -->
+          <rect x="16" y="446" width="136" height="218" rx="7" fill="#EAE6DC" stroke="#8C8475" stroke-width="1.4" stroke-dasharray="6 4" />
+          <text x="84" y="463" text-anchor="middle" fill="#434954" font-size="9.5" font-weight="800" class="mono">OFF-BOARD PANEL</text>
+
+          <rect x="968" y="418" width="136" height="246" rx="7" fill="#EAE6DC" stroke="#8C8475" stroke-width="1.4" stroke-dasharray="6 4" />
+          <text x="1036" y="435" text-anchor="middle" fill="#434954" font-size="9.5" font-weight="800" class="mono">OFF-BOARD CHASSIS</text>
+
+          <!-- ===================================================================== -->
+          <!-- MAIN BOARD 3 PCB SUBSTRATE                                            -->
+          <!-- ===================================================================== -->
+          <g id="pcb-substrate">
+            <rect x="176" y="218" width="768" height="456" rx="10" fill="url(#pcbGrid)" stroke="#0F261D" stroke-width="3" filter="url(#softShadow)" />
+            <rect x="176" y="218" width="768" height="456" rx="10" fill="#1D4334" fill-opacity="0.72" stroke="#0F261D" stroke-width="3" />
+
+            <!-- Highlight Band for Top Reinforced Busbar Edge -->
+            <rect x="184" y="226" width="752" height="178" rx="6" fill="#153327" stroke="#E08B4F" stroke-width="1.4" stroke-dasharray="5 3" />
+            <text x="196" y="241" fill="#F3C196" font-size="10" font-weight="800" letter-spacing="0.06em" class="mono">BOARD 3 PCB — TOP REINFORCED 12 AWG BUSBAR HIGHWAY (20–30 A · MASK OPEN + BARE 12 AWG WIRE)</text>
+
+            <!-- Lower Normal Trace Zone Label -->
+            <text x="196" y="422" fill="#9AC7B3" font-size="10" font-weight="800" letter-spacing="0.06em" class="mono">BOARD 3 PCB — LOWER NORMAL-TRACE CONTROL &amp; CHOPPER ZONE (0.3–1.5 mm STANDARD TRACES)</text>
+
+            <!-- 4x M3 Nylon Standoff Mounting Holes -->
+            <g fill="#F4F1EA" stroke="#C9BFA9" stroke-width="2">
+              <circle cx="192" cy="658" r="6" /><circle cx="928" cy="658" r="6" />
+              <circle cx="192" cy="234" r="5" /><circle cx="928" cy="234" r="5" />
+            </g>
+            <text x="204" y="662" fill="#9AC7B3" font-size="9" class="mono">4× M3 NYLON STANDOFFS ONLY</text>
+            <text x="916" y="662" text-anchor="end" fill="#9AC7B3" font-size="9" class="mono">03_Board3_Power_Chopper · GND_PWR ONLY</text>
+          </g>
+
+          <!-- ===================================================================== -->
+          <!-- LAYER 1: REINFORCED 12 AWG PCB BUSBAR POURS (4 SEPARATE ISLANDS!)     -->
+          <!-- ===================================================================== -->
+          <g id="layer-busbar" class="layer-group">
+
+            <!-- ISLAND 4 (BOTTOM LAYER): GND_PWR HEAVY RETURN BUSBAR -->
+            <!-- Runs horizontally along y=374 on Bottom Copper + bare 12 AWG wire, feeding T1 P2, C_BUS1/2(-), Q_CHOP S, T3 P2, T4 P2 -->
+            <path d="M 272 282 L 272 374 L 892 374 L 892 282 M 768 374 L 768 282 M 544 374 L 544 358 M 622 374 L 622 358 M 828 374 L 828 452"
+                  fill="none" stroke="url(#gndHatch)" stroke-width="18" stroke-linecap="square" stroke-linejoin="round" opacity="0.92" />
+            <path d="M 272 282 L 272 374 L 892 374 L 892 282 M 768 374 L 768 282"
+                  fill="none" stroke="#99BED6" stroke-width="1.3" stroke-dasharray="4 3" />
+            <!-- Bare 12 AWG tinned/copper busbar wire soldered flat along Bottom GND_PWR pour -->
+            <path d="M 272 286 L 272 374 L 892 374 L 892 286 M 768 374 L 768 286"
+                  fill="none" stroke="#D7E6F0" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.9" />
+
+            <!-- ISLAND 1 (TOP LAYER): +48V_RAW BUSBAR (T1 P1 -> D_BLK P1+P3) -->
+            <path d="M 226 282 L 226 318 L 328 318"
+                  fill="none" stroke="url(#copperHatch)" stroke-width="20" stroke-linecap="square" stroke-linejoin="round" />
+            <path d="M 226 286 L 226 318 L 324 318"
+                  fill="none" stroke="#FFD09B" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+
+            <!-- ISLAND 2 (TOP LAYER): +48V_PRE_K1 BUSBAR (D_BLK P2 -> T2 P1) -->
+            <path d="M 372 318 L 424 318 L 424 282"
+                  fill="none" stroke="url(#copperHatch)" stroke-width="20" stroke-linecap="square" stroke-linejoin="round" />
+            <path d="M 374 318 L 424 318 L 424 286"
+                  fill="none" stroke="#FFD09B" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+
+            <!-- ISLAND 3 (TOP LAYER): +48V_BUS MAIN SWITCHED BUSBAR (T2 P2 -> C_BUS1/2(+) -> T3 P1 -> T4 P1) -->
+            <path d="M 470 282 L 470 318 L 846 318 L 846 282 M 722 318 L 722 282"
+                  fill="none" stroke="url(#copperHatch)" stroke-width="20" stroke-linecap="square" stroke-linejoin="round" />
+            <path d="M 470 286 L 470 318 L 846 318 L 846 286 M 722 318 L 722 286"
+                  fill="none" stroke="#FFD09B" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+
+            <!-- Stitching Via Dots on Busbars (China 2-Layer PTH indicator) -->
+            <g fill="#153327" stroke="#FCE3C2" stroke-width="1.2">
+              <circle cx="248" cy="312" r="2.2" /><circle cx="298" cy="312" r="2.2" />
+              <circle cx="400" cy="312" r="2.2" /><circle cx="496" cy="312" r="2.2" />
+              <circle cx="583" cy="312" r="2.2" /><circle cx="672" cy="312" r="2.2" />
+              <circle cx="786" cy="312" r="2.2" /><circle cx="816" cy="312" r="2.2" />
+              <circle cx="340" cy="380" r="2.2" /><circle cx="445" cy="380" r="2.2" />
+              <circle cx="583" cy="380" r="2.2" /><circle cx="688" cy="380" r="2.2" />
+              <circle cx="805" cy="380" r="2.2" />
+            </g>
+
+            <!-- Busbar Net Pills -->
+            <g class="mono" font-size="9.5" font-weight="800">
+              <rect x="200" y="332" width="76" height="16" rx="3" fill="#7D3008" stroke="#FFD09B" stroke-width="0.8" />
+              <text x="238" y="343" text-anchor="middle" fill="#FFF2E2">+48V_RAW</text>
+
+              <rect x="386" y="334" width="84" height="16" rx="3" fill="#7D3008" stroke="#FFD09B" stroke-width="0.8" />
+              <text x="428" y="345" text-anchor="middle" fill="#FFF2E2">+48V_PRE_K1</text>
+
+              <rect x="646" y="294" width="66" height="16" rx="3" fill="#7D3008" stroke="#FFD09B" stroke-width="0.8" />
+              <text x="679" y="305" text-anchor="middle" fill="#FFF2E2">+48V_BUS</text>
+
+              <rect x="285" y="385" width="218" height="16" rx="3" fill="#294354" stroke="#B6D6EB" stroke-width="0.8" />
+              <text x="394" y="396" text-anchor="middle" fill="#E8F4FC">GND_PWR BUSBAR (BOTTOM Cu + 12 AWG)</text>
+
+              <!-- Clarifies 2-layer FR-4 separation where Top +48V crosses Bottom GND_PWR -->
+              <rect x="256" y="295" width="54" height="13" rx="2.5" fill="#153327" stroke="#99BED6" stroke-width="0.8" />
+              <text x="283" y="304" text-anchor="middle" fill="#D7E6F0" font-size="7.2">TOP/BOT</text>
+            </g>
+          </g>
+
+          <!-- ===================================================================== -->
+          <!-- LAYER 2: NORMAL PCB TRACES (0.3 - 1.5 mm STANDARD COPPER)             -->
+          <!-- ===================================================================== -->
+          <g id="layer-traces" class="layer-group" fill="none" stroke-linecap="round" stroke-linejoin="round">
+
+            <!-- 2A. Pre-Diode +48V_RAW tap -> XL7015 IN+ (0.8 mm trace) -->
+            <path d="M 226 328 L 226 456 L 236 456" stroke="#FF6B6B" stroke-width="3" />
+            <circle cx="226" cy="318" r="4" fill="#FF6B6B" />
+            <rect x="184" y="392" width="80" height="24" rx="3" fill="#591818" stroke="#FF6B6B" stroke-width="0.9" />
+            <text x="224" y="403" text-anchor="middle" fill="#FFE8E8" font-size="8.2" font-weight="800" class="mono">PRE-DIODE TAP</text>
+            <text x="224" y="412" text-anchor="middle" fill="#FFC5C5" font-size="7.6" class="mono">0.8mm Normal</text>
+
+            <!-- 2B. Precharge Bypass (1.0 mm trace, <= 1.02A): T2 P1 -> K2 COM -> R_PRE -> T2 P2 -->
+            <path d="M 424 328 L 424 446" stroke="#FF8A65" stroke-width="3.2" />
+            <path d="M 464 468 L 484 468" stroke="#FF8A65" stroke-width="3.2" />
+            <path d="M 526 446 L 526 392 L 484 392 L 484 328" stroke="#FF8A65" stroke-width="3.2" />
+            <circle cx="424" cy="318" r="3.5" fill="#FF8A65" />
+            <circle cx="484" cy="318" r="3.5" fill="#FF8A65" />
+
+            <!-- 2C. +12V_AUX & +12V_ESTOP_SAFE traces (0.6-0.8 mm Amber) -->
+            <!-- XL7015 OUT+ -> J_ESTOP P1 & J7_B3 P1 & Chopper +12V -->
+            <path d="M 278 492 L 278 524 L 210 524" stroke="#F4B740" stroke-width="2.6" />
+            <path d="M 278 524 L 278 594 L 210 594" stroke="#F4B740" stroke-width="2.2" />
+            <path d="M 278 524 L 680 524 L 680 546" stroke="#F4B740" stroke-width="2.2" />
+            <!-- J_ESTOP P2 (+12V_ESTOP_SAFE) -> K2 COIL+, J_K1_COIL P1, J7_B3 P5 -->
+            <path d="M 210 542 L 322 542 L 322 482 L 392 482" stroke="#FFD166" stroke-width="2.6" stroke-dasharray="6 2.5" />
+            <path d="M 322 542 L 322 512 L 222 512 L 222 464 L 210 464" stroke="#FFD166" stroke-width="2.6" stroke-dasharray="6 2.5" />
+            <path d="M 322 542 L 322 622 L 210 622" stroke="#FFD166" stroke-width="2" stroke-dasharray="6 2.5" />
+
+            <!-- 2D. J7_B3 Control Signals (0.4 mm Blue) -> Q_K1 (TIP122) & Q_K2 (BD139) & CHOP_SINK -->
+            <!-- EN_K1 -> Q_K1 -> J_K1_COIL P2 -->
+            <path d="M 210 604 L 352 604 L 352 574 L 380 574" stroke="#5BB8E8" stroke-width="2.2" />
+            <path d="M 412 556 L 412 528 L 228 528 L 228 476 L 210 476" stroke="#5BB8E8" stroke-width="2.2" />
+            <!-- EN_K2 -> Q_K2 -> K2 COIL- -->
+            <path d="M 210 612 L 340 612 L 340 492 L 358 492" stroke="#5BB8E8" stroke-width="2.2" />
+            <path d="M 384 492 L 398 492" stroke="#5BB8E8" stroke-width="2.2" />
+            <!-- CHOP_SINK (LM393 Ch B P7 -> J7_B3 P6) -->
+            <path d="M 702 610 L 702 638 L 210 638" stroke="#5BB8E8" stroke-width="2" stroke-dasharray="4 2" />
+
+            <!-- 2E. R_BLEED & LED_HV tap from C_BUS1/2(+) (0.5 mm Red) -->
+            <path d="M 608 328 L 608 446" stroke="#FF6B6B" stroke-width="2" />
+            <circle cx="608" cy="318" r="3" fill="#FF6B6B" />
+
+            <!-- 2F. KELVIN SENSE TRACE (0.3 mm Violet) directly from C_BUS1 (+) & (-) pads! -->
+            <path d="M 544 328 L 544 504 L 580 504" stroke="#D8A7FF" stroke-width="2.2" />
+            <path d="M 552 362 L 552 548 L 580 548" stroke="#D8A7FF" stroke-width="1.8" stroke-dasharray="3 2" />
+            <circle cx="544" cy="322" r="3.5" fill="#D8A7FF" />
+            <circle cx="552" cy="366" r="3.5" fill="#D8A7FF" />
+            <!-- Sense -> LM393 -> Totem -> IRF540N Gate -->
+            <path d="M 638 526 L 664 526" stroke="#D8A7FF" stroke-width="2" />
+            <path d="M 738 576 L 760 576" stroke="#F4B740" stroke-width="2.2" />
+            <path d="M 800 576 L 818 576 L 818 510" stroke="#F4B740" stroke-width="2.4" />
+
+            <!-- 2G. Chopper Drain & +48V_BUS to J_DUMP (1.5 mm Power Trace, <= 3.63 A) -->
+            <path d="M 842 478 L 876 478 L 876 520 L 908 520" stroke="#FF8A65" stroke-width="4" />
+            <path d="M 846 328 L 846 420 L 916 420 L 916 502" stroke="#FF6B6B" stroke-width="4" />
+            <!-- D_FW across J_DUMP (Anode = Drain, Cathode = +48V_BUS) -->
+            <path d="M 886 520 L 886 492 M 886 462 L 886 420" stroke="#FF8A65" stroke-width="2.6" />
+          </g>
+
+          <!-- ===================================================================== -->
+          <!-- LAYER 3: OFF-BOARD INSULATED WIRES (EXTERNAL HARNESSES)               -->
+          <!-- ===================================================================== -->
+          <g id="layer-wires" class="layer-group" fill="none" stroke-linecap="round" stroke-linejoin="round">
+
+            <!-- 3A. 12 AWG Main Input: PSU1 -> F1 -> T1 P1 (+48V_RAW) & PSU1(-) -> T1 P2 (GND_PWR) -->
+            <!-- White halo for crisp readability -->
+            <path d="M 226 144 L 226 246" stroke="#FCFBF8" stroke-width="11" />
+            <path d="M 226 144 L 226 246" stroke="#C82E31" stroke-width="7" />
+            <path d="M 105 144 L 105 186 L 272 186 L 272 246" stroke="#FCFBF8" stroke-width="11" />
+            <path d="M 105 144 L 105 186 L 272 186 L 272 246" stroke="#2A2F38" stroke-width="7" />
+
+            <!-- 3B. 12 AWG K1 DETOUR LOOP: T2 P1 (TO K1) -> K1 Stud A, K1 Stud B -> T2 P2 (FROM K1) -->
+            <path d="M 424 246 L 424 144" stroke="#FCFBF8" stroke-width="11" />
+            <path d="M 424 246 L 424 144" stroke="#C82E31" stroke-width="7" />
+            <path d="M 470 144 L 470 246" stroke="#FCFBF8" stroke-width="11" />
+            <path d="M 470 144 L 470 246" stroke="#E04F26" stroke-width="7" />
+
+            <!-- 3C. 22 AWG K1 12V COIL PAIR: J_K1_COIL (Left Edge) -> routed cleanly OUTSIDE Board 3 up to K1 Coil A1/A2 -->
+            <path d="M 184 468 L 154 468 L 154 166 L 548 166 L 548 144" stroke="#FCFBF8" stroke-width="7" />
+            <path d="M 184 468 L 154 468 L 154 166 L 548 166 L 548 144" stroke="#D68416" stroke-width="3.2" stroke-dasharray="6 3" />
+
+            <!-- 3D. 16 AWG Motor 1 Branch: T3 P1 -> F2 -> RS03 #1(+) & T3 P2 -> RS03 #1(-) -->
+            <path d="M 722 246 L 722 144" stroke="#FCFBF8" stroke-width="9" />
+            <path d="M 722 246 L 722 144" stroke="#C82E31" stroke-width="5.2" />
+            <path d="M 768 246 L 768 144" stroke="#FCFBF8" stroke-width="9" />
+            <path d="M 768 246 L 768 144" stroke="#2A2F38" stroke-width="5.2" />
+
+            <!-- 3E. 16 AWG Motor 2 Branch: T4 P1 -> F3 -> RS03 #2(+) & T4 P2 -> RS03 #2(-) -->
+            <path d="M 846 246 L 846 184 L 916 184 L 916 144" stroke="#FCFBF8" stroke-width="9" />
+            <path d="M 846 246 L 846 184 L 916 184 L 916 144" stroke="#C82E31" stroke-width="5.2" />
+            <path d="M 892 246 L 892 198 L 1012 198 L 1012 144" stroke="#FCFBF8" stroke-width="9" />
+            <path d="M 892 246 L 892 198 L 1012 198 L 1012 144" stroke="#2A2F38" stroke-width="5.2" />
+
+            <!-- 3F. 18 AWG E-Stop Loop: J_ESTOP -> SW_ESTOP (Left Panel) -->
+            <path d="M 184 524 L 122 524" stroke="#FCFBF8" stroke-width="7.5" />
+            <path d="M 184 524 L 122 524" stroke="#D68416" stroke-width="4" />
+            <path d="M 184 542 L 122 542" stroke="#FCFBF8" stroke-width="7.5" />
+            <path d="M 184 542 L 122 542" stroke="#B86B0C" stroke-width="4" />
+
+            <!-- 3G. 22 AWG 6-Pin JST-XH Harness: Board 2 J7 -> Board 3 J7_B3 -->
+            <path d="M 122 612 L 184 612" stroke="#FCFBF8" stroke-width="9.5" />
+            <path d="M 122 612 L 184 612" stroke="#2568B5" stroke-width="5.5" />
+
+            <!-- 3H. 16 AWG R_DUMP Loop: J_DUMP -> KSD9700 + R_DUMP (Right Off-Board Plate) -->
+            <path d="M 934 504 L 992 504" stroke="#FCFBF8" stroke-width="9" />
+            <path d="M 934 504 L 992 504" stroke="#C82E31" stroke-width="5.2" />
+            <path d="M 934 524 L 992 524" stroke="#FCFBF8" stroke-width="9" />
+            <path d="M 934 524 L 992 524" stroke="#B5432A" stroke-width="5.2" />
+
+            <!-- Wire Gauge Badges -->
+            <g class="mono" font-size="8.8" font-weight="800">
+              <rect x="130" y="177" width="84" height="16" rx="3" fill="#181A1F" />
+              <text x="172" y="188" text-anchor="middle" fill="#FCFBF8">12 AWG IN</text>
+
+              <rect x="404" y="177" width="88" height="16" rx="3" fill="#C82E31" />
+              <text x="448" y="188" text-anchor="middle" fill="#FCFBF8">12 AWG K1 LOOP</text>
+
+              <rect x="262" y="158" width="128" height="16" rx="3" fill="#D68416" />
+              <text x="326" y="169" text-anchor="middle" fill="#181A1F">22 AWG K1 12V COIL</text>
+
+              <rect x="708" y="177" width="76" height="16" rx="3" fill="#181A1F" />
+              <text x="746" y="188" text-anchor="middle" fill="#FCFBF8">16 AWG M1</text>
+
+              <rect x="920" y="176" width="76" height="16" rx="3" fill="#181A1F" />
+              <text x="958" y="187" text-anchor="middle" fill="#FCFBF8">16 AWG M2</text>
+
+              <rect x="128" y="502" width="44" height="14" rx="2.5" fill="#D68416" />
+              <text x="150" y="512" text-anchor="middle" fill="#181A1F" font-size="7.8">18 AWG</text>
+
+              <rect x="942" y="483" width="44" height="14" rx="2.5" fill="#B5432A" />
+              <text x="964" y="493" text-anchor="middle" fill="#FCFBF8" font-size="7.8">16 AWG</text>
+            </g>
+          </g>
+
+          <!-- ===================================================================== -->
+          <!-- ANIMATED CURRENT FLOW OVERLAYS (HIDDEN BY DEFAULT)                    -->
+          <!-- ===================================================================== -->
+          <g id="flow-pre-g" style="display:none;">
+            <path class="flow-anim" d="M 226 144 L 226 318 L 424 318 L 424 468 L 526 468 L 526 392 L 484 392 L 484 318 L 622 318" stroke="#FFD166" stroke-width="5.5" />
+            <rect x="330" y="708" width="460" height="22" rx="4" fill="#8A5007" />
+            <text x="560" y="722.5" text-anchor="middle" fill="#FFF8E7" font-size="10.5" font-weight="800" class="mono">PRECHARGE (1.1 s): K1 OPEN · K2 CLOSED → ≤1.02 A via 47 Ω charges C_BUS1/2 to ~47 V</text>
+          </g>
+          <g id="flow-run-g" style="display:none;">
+            <path class="flow-anim" d="M 226 144 L 226 318 L 424 318 L 424 115 L 470 115 L 470 318 L 846 318 L 846 184 L 916 184 L 916 144" stroke="#45E08A" stroke-width="6" />
+            <path class="flow-anim" d="M 722 318 L 722 144" stroke="#45E08A" stroke-width="6" />
+            <rect x="305" y="708" width="510" height="22" rx="4" fill="#165B3D" />
+            <text x="560" y="722.5" text-anchor="middle" fill="#E9FFF3" font-size="10.5" font-weight="800" class="mono">RUN MODE (20 A): K1 CLOSED · K2 OFF → Full Motor Power via 12 AWG Busbars &amp; T1→T2→T3/T4</text>
+          </g>
+          <g id="flow-chop-g" style="display:none;">
+            <path class="flow-anim" d="M 722 144 L 722 318 L 846 318 L 846 420 L 916 420 L 916 504 L 1036 504 L 1036 524 L 876 524 L 876 478 L 828 478 L 828 374 L 768 374 L 768 144" stroke="#FF5A5F" stroke-width="5.5" />
+            <rect x="295" y="708" width="530" height="22" rx="4" fill="#9E1E22" />
+            <text x="560" y="722.5" text-anchor="middle" fill="#FFF0F0" font-size="10.5" font-weight="800" class="mono">REGEN AT 54.5 V: D_BLK BLOCKS 0 A TO PSU1 · Q_CHOP DUMPS ≤3.63 A VIA J_DUMP → 15 Ω R_DUMP</text>
+          </g>
+
+          <!-- ===================================================================== -->
+          <!-- OFF-BOARD HARDWARE BLOCKS                                             -->
+          <!-- ===================================================================== -->
+          <!-- PSU1 + XT60 + F1 -->
+          <g class="off-hit" id="hw-psu" onclick="selectItem('psu')">
+            <rect class="outline-ring" x="34" y="34" width="234" height="110" rx="6" fill="#FCFBF8" stroke="#434954" stroke-width="1.8" />
+            <rect x="34" y="34" width="234" height="22" rx="5" fill="#434954" />
+            <text x="44" y="49" fill="#FCFBF8" font-size="10.2" font-weight="800" class="mono">PSU1 (48 V) → XT60 → F1 (15 A DC)</text>
+            <rect x="46" y="66" width="96" height="64" rx="4" fill="#F4F1EA" stroke="#8C8475" stroke-width="1.2" />
+            <text x="94" y="88" text-anchor="middle" font-size="11" font-weight="800">PSU1 SMPS</text>
+            <text x="94" y="102" text-anchor="middle" font-size="9.5" fill="#434954" class="mono">48 V / 15–20 A</text>
+            <text x="105" y="123" text-anchor="middle" font-size="9" font-weight="800" class="mono">-V (GND_PWR)</text>
+            <!-- F1 -->
+            <rect x="164" y="66" width="92" height="64" rx="4" fill="#FCEAEA" stroke="#C82E31" stroke-width="1.4" />
+            <text x="210" y="86" text-anchor="middle" font-size="10.5" font-weight="800" fill="#9E1E22">F1 (15 A DC)</text>
+            <text x="210" y="100" text-anchor="middle" font-size="8.8" fill="#6E2224" class="mono">10×38 gPV</text>
+            <text x="226" y="123" text-anchor="middle" font-size="9" font-weight="800" fill="#C82E31" class="mono">+48V_RAW ↓</text>
+            <line x1="142" y1="88" x2="164" y2="88" stroke="#C82E31" stroke-width="3.5" />
+          </g>
+
+          <!-- Bolted DC Contactor K1 -->
+          <g class="off-hit" id="hw-k1" onclick="selectItem('k1')">
+            <rect class="outline-ring" x="342" y="34" width="242" height="110" rx="6" fill="#FCFBF8" stroke="#C82E31" stroke-width="2" />
+            <rect x="342" y="34" width="242" height="22" rx="5" fill="#C82E31" />
+            <text x="352" y="49" fill="#FCFBF8" font-size="10.2" font-weight="800" class="mono">OFF-BOARD K1 BOLTED DC CONTACTOR</text>
+            <text x="415" y="72" text-anchor="middle" font-size="9.5" font-weight="800" fill="#181A1F">MZJ-50A / SW80 (≥60 V DC · 30–50 A)</text>
+            <!-- Heavy Power Studs A & B -->
+            <circle cx="424" cy="112" r="14" fill="#E6B88A" stroke="#7A4B2A" stroke-width="2" />
+            <circle cx="424" cy="112" r="5" fill="#434954" />
+            <text x="424" y="92" text-anchor="middle" font-size="8.5" font-weight="800" class="mono">STUD A</text>
+
+            <circle cx="470" cy="112" r="14" fill="#E6B88A" stroke="#7A4B2A" stroke-width="2" />
+            <circle cx="470" cy="112" r="5" fill="#434954" />
+            <text x="470" y="92" text-anchor="middle" font-size="8.5" font-weight="800" class="mono">STUD B</text>
+            <!-- Contactor switch bridge symbol -->
+            <line x1="436" y1="112" x2="458" y2="103" stroke="#C82E31" stroke-width="2.8" />
+            <text x="447" y="138" text-anchor="middle" font-size="8.5" font-weight="800" fill="#C82E31" class="mono">M5/M8 POWER STUDS</text>
+
+            <!-- Separate 12V Coil Terminals -->
+            <rect x="518" y="84" width="56" height="52" rx="4" fill="#FDF3E2" stroke="#D68416" stroke-width="1.4" />
+            <text x="546" y="102" text-anchor="middle" font-size="8.5" font-weight="800" fill="#8A5007" class="mono">12V COIL</text>
+            <text x="546" y="114" text-anchor="middle" font-size="8.2" fill="#8A5007" class="mono">A1+ / A2-</text>
+            <text x="546" y="129" text-anchor="middle" font-size="7.8" fill="#434954" class="mono">← J_K1_COIL</text>
+          </g>
+
+          <!-- Motor 1: F2 -> XT30 -> RS03 #1 -->
+          <g class="off-hit" id="hw-m1" onclick="selectItem('m1')">
+            <rect class="outline-ring" x="660" y="34" width="184" height="110" rx="6" fill="#FCFBF8" stroke="#434954" stroke-width="1.8" />
+            <rect x="660" y="34" width="184" height="22" rx="5" fill="#1E7E56" />
+            <text x="670" y="49" fill="#FCFBF8" font-size="10.2" font-weight="800" class="mono">MOTOR 1 · F2 → XT30 → RS03</text>
+            <rect x="672" y="66" width="160" height="32" rx="4" fill="#E5F4EC" stroke="#1E7E56" stroke-width="1.2" />
+            <text x="752" y="86" text-anchor="middle" font-size="10.5" font-weight="800" fill="#165B3D">RobStride RS03 #1</text>
+            <rect x="676" y="106" width="76" height="28" rx="3" fill="#FCEAEA" stroke="#C82E31" stroke-width="1.2" />
+            <text x="714" y="123" text-anchor="middle" font-size="8.8" font-weight="800" fill="#9E1E22" class="mono">F2 7.5-10A</text>
+            <text x="786" y="124" text-anchor="middle" font-size="9" font-weight="800" class="mono">GND (-)</text>
+          </g>
+
+          <!-- Motor 2: F3 -> XT30 -> RS03 #2 -->
+          <g class="off-hit" id="hw-m2" onclick="selectItem('m2')">
+            <rect class="outline-ring" x="876" y="34" width="212" height="110" rx="6" fill="#FCFBF8" stroke="#434954" stroke-width="1.8" />
+            <rect x="876" y="34" width="212" height="22" rx="5" fill="#1E7E56" />
+            <text x="886" y="49" fill="#FCFBF8" font-size="10.2" font-weight="800" class="mono">MOTOR 2 · F3 → XT30 → RS03</text>
+            <rect x="888" y="66" width="188" height="32" rx="4" fill="#E5F4EC" stroke="#1E7E56" stroke-width="1.2" />
+            <text x="982" y="86" text-anchor="middle" font-size="10.5" font-weight="800" fill="#165B3D">RobStride RS03 #2</text>
+            <rect x="890" y="106" width="78" height="28" rx="3" fill="#FCEAEA" stroke="#C82E31" stroke-width="1.2" />
+            <text x="929" y="123" text-anchor="middle" font-size="8.8" font-weight="800" fill="#9E1E22" class="mono">F3 7.5-10A</text>
+            <text x="1024" y="124" text-anchor="middle" font-size="9" font-weight="800" class="mono">GND (-)</text>
+          </g>
+
+          <!-- Left Off-Board: SW_ESTOP & Board 2 J7 -->
+          <g class="off-hit" id="hw-estop" onclick="selectItem('estop')">
+            <rect class="outline-ring" x="26" y="478" width="114" height="82" rx="6" fill="#FCEAEA" stroke="#C82E31" stroke-width="1.8" />
+            <circle cx="83" cy="506" r="16" fill="#C82E31" stroke="#7A1417" stroke-width="2" />
+            <text x="83" y="510" text-anchor="middle" fill="#FCFBF8" font-size="8" font-weight="800" class="mono">E-STOP</text>
+            <text x="83" y="538" text-anchor="middle" font-size="10" font-weight="800" fill="#9E1E22">SW_ESTOP (NC)</text>
+            <text x="83" y="551" text-anchor="middle" font-size="8.4" fill="#434954" class="mono">Breaks +12V_AUX</text>
+          </g>
+
+          <g class="off-hit" id="hw-b2" onclick="selectItem('j7')">
+            <rect class="outline-ring" x="26" y="576" width="114" height="74" rx="6" fill="#E8F1FA" stroke="#2568B5" stroke-width="1.8" />
+            <text x="83" y="601" text-anchor="middle" font-size="10.2" font-weight="800" fill="#1C4B82">BOARD 2 (J7)</text>
+            <text x="83" y="615" text-anchor="middle" font-size="8.6" fill="#434954" class="mono">6-Pin JST-XH</text>
+            <text x="83" y="629" text-anchor="middle" font-size="8.2" fill="#434954" class="mono">12V, GND, K1/K2,</text>
+            <text x="83" y="640" text-anchor="middle" font-size="8.2" fill="#434954" class="mono">ESTOP, CHOP</text>
+          </g>
+
+          <!-- Right Off-Board: R_DUMP + KSD9700 on Al Plate -->
+          <g class="off-hit" id="hw-rdump" onclick="selectItem('rdump')">
+            <rect class="outline-ring" x="978" y="450" width="116" height="196" rx="6" fill="#FCFBF8" stroke="#B5432A" stroke-width="1.8" />
+            <rect x="978" y="450" width="116" height="22" rx="5" fill="#B5432A" />
+            <text x="1036" y="465" text-anchor="middle" fill="#FCFBF8" font-size="9.5" font-weight="800" class="mono">R_DUMP PLATE</text>
+            <rect x="992" y="486" width="88" height="26" rx="4" fill="#FDF3E2" stroke="#D68416" stroke-width="1.3" />
+            <text x="1036" y="502" text-anchor="middle" font-size="8.6" font-weight="800" fill="#8A5007" class="mono">KSD9700 130°C</text>
+            <rect x="992" y="524" width="88" height="72" rx="4" fill="#E2A44D" stroke="#7A4B2A" stroke-width="1.6" />
+            <text x="1036" y="553" text-anchor="middle" font-size="11.5" font-weight="800" fill="#181A1F">15 Ω / 100 W</text>
+            <text x="1036" y="568" text-anchor="middle" font-size="8.6" fill="#434954" class="mono">RX24 Gold Al</text>
+            <text x="1036" y="582" text-anchor="middle" font-size="8.4" fill="#434954" class="mono">≤ 3.63 A Pulse</text>
+            <text x="1036" y="616" text-anchor="middle" font-size="8.2" font-weight="700" fill="#9E1E22" class="mono">≥25mm AIR GAP</text>
+            <text x="1036" y="629" text-anchor="middle" font-size="8" fill="#434954" class="mono">150×100×3mm Al</text>
+          </g>
+
+          <!-- ===================================================================== -->
+          <!-- ON-BOARD 3 PCB COMPONENTS (CLICKABLE)                                 -->
+          <!-- ===================================================================== -->
+
+          <!-- T1: HB9500SS-9.5-2P (BOM #80 — 1 of 4) -->
+          <g class="comp-hit sel" id="hw-t1" onclick="selectItem('t1')">
+            <rect class="outline-ring" x="200" y="246" width="96" height="44" rx="4" fill="#181A1F" stroke="#F3A96B" stroke-width="2" />
+            <!-- Barrier fins -->
+            <line x1="248" y1="246" x2="248" y2="290" stroke="#5A6170" stroke-width="2" />
+            <!-- Screw heads -->
+            <circle cx="226" cy="268" r="9" fill="#B8C2CC" stroke="#434954" stroke-width="1.5" />
+            <line x1="221" y1="263" x2="231" y2="273" stroke="#181A1F" stroke-width="1.6" />
+            <line x1="231" y1="263" x2="221" y2="273" stroke="#181A1F" stroke-width="1.6" />
+            <circle cx="272" cy="268" r="9" fill="#B8C2CC" stroke="#434954" stroke-width="1.5" />
+            <line x1="267" y1="263" x2="277" y2="273" stroke="#181A1F" stroke-width="1.6" />
+            <line x1="277" y1="263" x2="267" y2="273" stroke="#181A1F" stroke-width="1.6" />
+            <text x="226" y="256" text-anchor="middle" fill="#FF9E9E" font-size="8.2" font-weight="800" class="mono">P1(+)</text>
+            <text x="272" y="256" text-anchor="middle" fill="#B6D6EB" font-size="8.2" font-weight="800" class="mono">P2(-)</text>
+            <rect x="218" y="279" width="60" height="14" rx="2.5" fill="#FFD166" />
+            <text x="248" y="289.5" text-anchor="middle" fill="#181A1F" font-size="9.2" font-weight="900" class="mono">T1 · IN</text>
+          </g>
+
+          <!-- D_BLK (MBRF30100CT + HS_BLK) -->
+          <g class="comp-hit" id="hw-dblk" onclick="selectItem('dblk')">
+            <rect class="outline-ring" x="316" y="284" width="66" height="58" rx="4" fill="#2A2F38" stroke="#9AA3B0" stroke-width="1.8" />
+            <!-- Heatsink fins -->
+            <rect x="320" y="288" width="58" height="12" rx="1.5" fill="#5A6270" />
+            <text x="349" y="314" text-anchor="middle" fill="#FCFBF8" font-size="9.5" font-weight="800" class="mono">D_BLK</text>
+            <text x="349" y="325" text-anchor="middle" fill="#FFD09B" font-size="7.8" class="mono">P1+P3 → P2</text>
+            <text x="349" y="336" text-anchor="middle" fill="#9AC7B3" font-size="7.4" class="mono">MBRF30100</text>
+          </g>
+
+          <!-- T2: HB9500SS-9.5-2P (BOM #80 — 2 of 4 — BOTH PINS +48V!) -->
+          <g class="comp-hit" id="hw-t2" onclick="selectItem('t2')">
+            <rect class="outline-ring" x="398" y="246" width="98" height="44" rx="4" fill="#181A1F" stroke="#FF6B6B" stroke-width="2.2" />
+            <line x1="447" y1="246" x2="447" y2="290" stroke="#5A6170" stroke-width="2" />
+            <circle cx="424" cy="268" r="9" fill="#B8C2CC" stroke="#434954" stroke-width="1.5" />
+            <line x1="419" y1="263" x2="429" y2="273" stroke="#181A1F" stroke-width="1.6" />
+            <line x1="429" y1="263" x2="419" y2="273" stroke="#181A1F" stroke-width="1.6" />
+            <circle cx="470" cy="268" r="9" fill="#B8C2CC" stroke="#434954" stroke-width="1.5" />
+            <line x1="465" y1="263" x2="475" y2="273" stroke="#181A1F" stroke-width="1.6" />
+            <line x1="475" y1="263" x2="465" y2="273" stroke="#181A1F" stroke-width="1.6" />
+            <text x="424" y="256" text-anchor="middle" fill="#FF9E9E" font-size="7.8" font-weight="800" class="mono">P1→K1</text>
+            <text x="470" y="256" text-anchor="middle" fill="#FF9E9E" font-size="7.8" font-weight="800" class="mono">P2←K1</text>
+            <rect x="406" y="279" width="82" height="14" rx="2.5" fill="#FF6B6B" />
+            <text x="447" y="289.5" text-anchor="middle" fill="#FCFBF8" font-size="8.8" font-weight="900" class="mono">T2 · K1 LOOP</text>
+          </g>
+
+          <!-- C_BUS1 & C_BUS2 (2x 2200uF / 100V) -->
+          <g class="comp-hit" id="hw-cbus" onclick="selectItem('cbus')">
+            <circle class="outline-ring" cx="544" cy="342" r="24" fill="#1F3654" stroke="#85B3E6" stroke-width="2" />
+            <text x="544" y="339" text-anchor="middle" fill="#FCFBF8" font-size="8.5" font-weight="800" class="mono">C_BUS1</text>
+            <text x="544" y="350" text-anchor="middle" fill="#B6D6EB" font-size="7.5" class="mono">2200µF</text>
+            <text x="544" y="326" text-anchor="middle" fill="#FFD166" font-size="9" font-weight="900">+</text>
+
+            <circle class="outline-ring" cx="622" cy="342" r="24" fill="#1F3654" stroke="#85B3E6" stroke-width="2" />
+            <text x="622" y="339" text-anchor="middle" fill="#FCFBF8" font-size="8.5" font-weight="800" class="mono">C_BUS2</text>
+            <text x="622" y="350" text-anchor="middle" fill="#B6D6EB" font-size="7.5" class="mono">2200µF</text>
+            <text x="622" y="326" text-anchor="middle" fill="#FFD166" font-size="9" font-weight="900">+</text>
+          </g>
+
+          <!-- T3: HB9500SS-9.5-2P (BOM #80 — 3 of 4 — Motor 1) -->
+          <g class="comp-hit" id="hw-t3" onclick="selectItem('t3')">
+            <rect class="outline-ring" x="696" y="246" width="96" height="44" rx="4" fill="#181A1F" stroke="#F3A96B" stroke-width="2" />
+            <line x1="744" y1="246" x2="744" y2="290" stroke="#5A6170" stroke-width="2" />
+            <circle cx="722" cy="268" r="9" fill="#B8C2CC" stroke="#434954" stroke-width="1.5" />
+            <line x1="717" y1="263" x2="727" y2="273" stroke="#181A1F" stroke-width="1.6" />
+            <line x1="727" y1="263" x2="717" y2="273" stroke="#181A1F" stroke-width="1.6" />
+            <circle cx="768" cy="268" r="9" fill="#B8C2CC" stroke="#434954" stroke-width="1.5" />
+            <line x1="763" y1="263" x2="773" y2="273" stroke="#181A1F" stroke-width="1.6" />
+            <line x1="773" y1="263" x2="763" y2="273" stroke="#181A1F" stroke-width="1.6" />
+            <text x="722" y="256" text-anchor="middle" fill="#FF9E9E" font-size="8.2" font-weight="800" class="mono">P1(+)</text>
+            <text x="768" y="256" text-anchor="middle" fill="#B6D6EB" font-size="8.2" font-weight="800" class="mono">P2(-)</text>
+            <rect x="710" y="279" width="68" height="14" rx="2.5" fill="#FFD166" />
+            <text x="744" y="289.5" text-anchor="middle" fill="#181A1F" font-size="9" font-weight="900" class="mono">T3 · MOT1</text>
+          </g>
+
+          <!-- T4: HB9500SS-9.5-2P (BOM #80 — 4 of 4 — Motor 2) -->
+          <g class="comp-hit" id="hw-t4" onclick="selectItem('t4')">
+            <rect class="outline-ring" x="820" y="246" width="96" height="44" rx="4" fill="#181A1F" stroke="#F3A96B" stroke-width="2" />
+            <line x1="868" y1="246" x2="868" y2="290" stroke="#5A6170" stroke-width="2" />
+            <circle cx="846" cy="268" r="9" fill="#B8C2CC" stroke="#434954" stroke-width="1.5" />
+            <line x1="841" y1="263" x2="851" y2="273" stroke="#181A1F" stroke-width="1.6" />
+            <line x1="851" y1="263" x2="841" y2="273" stroke="#181A1F" stroke-width="1.6" />
+            <circle cx="892" cy="268" r="9" fill="#B8C2CC" stroke="#434954" stroke-width="1.5" />
+            <line x1="887" y1="263" x2="897" y2="273" stroke="#181A1F" stroke-width="1.6" />
+            <line x1="897" y1="263" x2="887" y2="273" stroke="#181A1F" stroke-width="1.6" />
+            <text x="846" y="256" text-anchor="middle" fill="#FF9E9E" font-size="8.2" font-weight="800" class="mono">P1(+)</text>
+            <text x="892" y="256" text-anchor="middle" fill="#B6D6EB" font-size="8.2" font-weight="800" class="mono">P2(-)</text>
+            <rect x="834" y="279" width="68" height="14" rx="2.5" fill="#FFD166" />
+            <text x="868" y="289.5" text-anchor="middle" fill="#181A1F" font-size="9" font-weight="900" class="mono">T4 · MOT2</text>
+          </g>
+
+          <!-- U_P1: XL7015 Buck Module -->
+          <g class="comp-hit" id="hw-xl" onclick="selectItem('xl')">
+            <rect class="outline-ring" x="236" y="438" width="84" height="58" rx="4" fill="#184C6E" stroke="#7CC4F5" stroke-width="1.6" />
+            <text x="278" y="460" text-anchor="middle" fill="#FCFBF8" font-size="9.8" font-weight="800" class="mono">XL7015</text>
+            <text x="278" y="473" text-anchor="middle" fill="#C7E7FF" font-size="8.2" class="mono">48V → 12.0V</text>
+            <text x="278" y="486" text-anchor="middle" fill="#FFD166" font-size="7.6" class="mono">80V Max Buck</text>
+          </g>
+
+          <!-- J_K2_COIL / J_K2_SW + R_PRE Precharge Block (Off-Board MY4N-J 12VDC) -->
+          <g class="comp-hit" id="hw-k2" onclick="selectItem('k2')">
+            <rect class="outline-ring" x="398" y="440" width="66" height="58" rx="4" fill="#268C4A" stroke="#A6F0BE" stroke-width="1.6" />
+            <text x="431" y="462" text-anchor="middle" fill="#FCFBF8" font-size="8.6" font-weight="800" class="mono">J_K2_SW</text>
+            <text x="431" y="475" text-anchor="middle" fill="#E3FFEE" font-size="7.4" class="mono">+ J_K2_COIL</text>
+            <text x="431" y="489" text-anchor="middle" fill="#FFD166" font-size="7.1" class="mono">→ MY4N-J (4S)</text>
+
+            <rect class="outline-ring" x="482" y="446" width="54" height="46" rx="3" fill="#EAE6DC" stroke="#8C8475" stroke-width="1.6" />
+            <text x="509" y="467" text-anchor="middle" fill="#181A1F" font-size="9" font-weight="900" class="mono">R_PRE</text>
+            <text x="509" y="480" text-anchor="middle" fill="#434954" font-size="8" class="mono">47Ω 10W</text>
+
+            <rect x="356" y="480" width="32" height="24" rx="3" fill="#2A2F38" stroke="#9AA3B0" stroke-width="1.2" />
+            <text x="372" y="495" text-anchor="middle" fill="#FCFBF8" font-size="7.8" font-weight="800" class="mono">Q_K2</text>
+          </g>
+
+          <!-- Q_K1 (TIP122) + J_K1_COIL (Left Edge above J_ESTOP) -->
+          <g class="comp-hit" id="hw-qk1" onclick="selectItem('qk1')">
+            <rect class="outline-ring" x="380" y="556" width="70" height="42" rx="4" fill="#2A2F38" stroke="#FFD166" stroke-width="1.6" />
+            <text x="415" y="574" text-anchor="middle" fill="#FCFBF8" font-size="9.2" font-weight="800" class="mono">Q_K1</text>
+            <text x="415" y="587" text-anchor="middle" fill="#FFD166" font-size="8" class="mono">TIP122</text>
+
+            <!-- Small Green KF301-2P J_K1_COIL on Left Edge -->
+            <rect class="outline-ring" x="180" y="450" width="36" height="38" rx="3" fill="#268C4A" stroke="#A6F0BE" stroke-width="1.5" />
+            <text x="198" y="467" text-anchor="middle" fill="#FCFBF8" font-size="7.2" font-weight="800" class="mono">J_K1</text>
+            <text x="198" y="478" text-anchor="middle" fill="#E3FFEE" font-size="6.8" class="mono">COIL</text>
+          </g>
+
+          <!-- J_ESTOP (KF301-2P) on Left Edge of Board 3 -->
+          <g class="comp-hit" id="hw-jestop" onclick="selectItem('estop')">
+            <rect class="outline-ring" x="180" y="512" width="34" height="42" rx="3" fill="#268C4A" stroke="#A6F0BE" stroke-width="1.5" />
+            <text x="197" y="531" text-anchor="middle" fill="#FCFBF8" font-size="7.2" font-weight="800" class="mono">J_ES</text>
+            <text x="197" y="542" text-anchor="middle" fill="#E3FFEE" font-size="7" class="mono">2P</text>
+          </g>
+
+          <!-- J7_B3 (6-Pin JST-XH) on Left-Bottom Edge -->
+          <g class="comp-hit" id="hw-j7" onclick="selectItem('j7')">
+            <rect class="outline-ring" x="180" y="584" width="34" height="62" rx="3" fill="#FCFBF8" stroke="#2568B5" stroke-width="1.8" />
+            <text x="197" y="613" text-anchor="middle" fill="#181A1F" font-size="8" font-weight="900" class="mono">J7</text>
+            <text x="197" y="625" text-anchor="middle" fill="#2568B5" font-size="7.2" font-weight="800" class="mono">6P</text>
+          </g>
+
+          <!-- R_BLEED & LED_HV -->
+          <g class="comp-hit" id="hw-ledhv" onclick="selectItem('ledhv')">
+            <rect class="outline-ring" x="572" y="446" width="114" height="36" rx="4" fill="#153327" stroke="#FF6B6B" stroke-width="1.4" />
+            <circle cx="592" cy="464" r="7" fill="#FF3B30" stroke="#FFB3AE" stroke-width="1.5" />
+            <text x="638" y="461" text-anchor="middle" fill="#FCFBF8" font-size="8.6" font-weight="800" class="mono">LED_HV (48V)</text>
+            <text x="638" y="473" text-anchor="middle" fill="#FFC5C5" font-size="7.6" class="mono">+ R_BLEED 10k</text>
+          </g>
+
+          <!-- Brake Chopper Sense + TL431 + LM393P + BD139/140 -->
+          <g class="comp-hit" id="hw-chop" onclick="selectItem('chop')">
+            <!-- Kelvin Divider -->
+            <rect class="outline-ring" x="580" y="496" width="58" height="66" rx="4" fill="#282342" stroke="#D8A7FF" stroke-width="1.5" />
+            <text x="609" y="514" text-anchor="middle" fill="#F2E2FF" font-size="8.2" font-weight="800" class="mono">KELVIN</text>
+            <text x="609" y="527" text-anchor="middle" fill="#D8A7FF" font-size="7.8" class="mono">200k /</text>
+            <text x="609" y="538" text-anchor="middle" fill="#D8A7FF" font-size="7.8" class="mono">9.70k</text>
+            <text x="609" y="553" text-anchor="middle" fill="#9AC7B3" font-size="7.2" class="mono">54.5V/52.1</text>
+
+            <!-- TL431 + LM393P -->
+            <rect class="outline-ring" x="664" y="546" width="74" height="64" rx="4" fill="#1E2530" stroke="#9AA3B0" stroke-width="1.6" />
+            <text x="701" y="567" text-anchor="middle" fill="#FCFBF8" font-size="9" font-weight="800" class="mono">LM393P</text>
+            <text x="701" y="580" text-anchor="middle" fill="#FFD166" font-size="7.8" class="mono">+ TL431</text>
+            <text x="701" y="593" text-anchor="middle" fill="#9AC7B3" font-size="7.2" class="mono">C_REF=DNP</text>
+            <text x="701" y="604" text-anchor="middle" fill="#5BB8E8" font-size="7.2" class="mono">ChA+ChB</text>
+
+            <!-- Totem Pole BD139/BD140 -->
+            <rect class="outline-ring" x="758" y="554" width="44" height="46" rx="4" fill="#2A2F38" stroke="#F4B740" stroke-width="1.4" />
+            <text x="780" y="572" text-anchor="middle" fill="#FCFBF8" font-size="7.8" font-weight="800" class="mono">BD139</text>
+            <text x="780" y="584" text-anchor="middle" fill="#FCFBF8" font-size="7.8" font-weight="800" class="mono">BD140</text>
+            <text x="780" y="595" text-anchor="middle" fill="#F4B740" font-size="7.2" class="mono">22 Ω</text>
+
+            <!-- Q_CHOP IRF540N -->
+            <rect class="outline-ring" x="802" y="452" width="54" height="58" rx="4" fill="#2A2F38" stroke="#FF8A65" stroke-width="1.8" />
+            <rect x="806" y="456" width="46" height="10" rx="1.5" fill="#6E7785" />
+            <text x="829" y="481" text-anchor="middle" fill="#FCFBF8" font-size="8.6" font-weight="800" class="mono">Q_CHOP</text>
+            <text x="829" y="493" text-anchor="middle" fill="#FFD09B" font-size="7.8" class="mono">IRF540N</text>
+            <text x="829" y="504" text-anchor="middle" fill="#9AC7B3" font-size="7" class="mono">Mica Pad!</text>
+
+            <!-- D_FW HER308 / SR3100 -->
+            <rect x="872" y="462" width="28" height="30" rx="3" fill="#181A1F" stroke="#FF8A65" stroke-width="1.3" />
+            <line x1="874" y1="467" x2="898" y2="467" stroke="#FCFBF8" stroke-width="2" />
+            <text x="886" y="483" text-anchor="middle" fill="#FCFBF8" font-size="7.4" font-weight="800" class="mono">D_FW</text>
+          </g>
+
+          <!-- J_DUMP (KF301-2P) on Right Edge of Board 3 -->
+          <g class="comp-hit" id="hw-jdump" onclick="selectItem('rdump')">
+            <rect class="outline-ring" x="904" y="492" width="34" height="44" rx="3" fill="#268C4A" stroke="#A6F0BE" stroke-width="1.5" />
+            <text x="921" y="511" text-anchor="middle" fill="#FCFBF8" font-size="7" font-weight="800" class="mono">J_DMP</text>
+            <text x="921" y="523" text-anchor="middle" fill="#E3FFEE" font-size="7" class="mono">2P</text>
+          </g>
+
+        </svg>
+      </div>
+
+      <!-- 3-TYPE CONDUCTOR LEGEND -->
+      <div class="legend-bar">
+        <div class="leg-box">
+          <div class="leg-head">
+            <span class="swatch-rect" style="width:18px;height:10px;background:repeating-linear-gradient(45deg,#C96426,#C96426 3px,#E08B4F 3px,#E08B4F 5px);border:1px solid #7D3008;"></span>
+            1. Reinforced 12 AWG PCB Busbars (ON-PCB)
+          </div>
+          <div class="leg-desc"><strong>8–10 mm</strong> copper pour (solder mask open) + <strong>bare 12 AWG copper wire soldered flat</strong>. Carries <strong>15–30 A</strong> (+3 °C rise @ 20 A). Top Cu = <code>+48V</code> islands; Bottom Cu = <code>GND_PWR</code> return.</div>
+        </div>
+        <div class="leg-box">
+          <div class="leg-head">
+            <span class="swatch-rect" style="width:18px;height:6px;background:#E8A331;"></span>
+            2. Normal PCB Traces (ON-PCB)
+          </div>
+          <div class="leg-desc">Standard <strong>0.3–1.5 mm</strong> copper tracks under green solder mask. Used for pre-diode <code>XL7015</code> tap, <code>12 V</code> coils, <code>K2 + 47 Ω</code> precharge (≤1.02 A), Kelvin sense (0.3 mm), and <code>Q_CHOP</code> drain (1.5 mm, ≤3.63 A).</div>
+        </div>
+        <div class="leg-box">
+          <div class="leg-head">
+            <span class="swatch-rect" style="width:18px;height:7px;background:#C82E31;border:1.5px solid #181A1F;"></span>
+            3. Off-Board Insulated Wires (OUTSIDE PCB)
+          </div>
+          <div class="leg-desc">Physical cables screwed into <code>T1–T4</code> &amp; <code>5× KF301-2P</code> blocks: <strong>12 AWG</strong> (<code>PSU1→F1→T1</code> &amp; <code>T2↔K1</code> loop), <strong>16 AWG</strong> (<code>T3/T4→F2/F3→RS03</code> &amp; <code>J_DUMP→R_DUMP</code>), <strong>18 AWG</strong> (E-Stop &amp; <code>J_K2_SW↔MY4N-J</code> 4-pole series), <strong>22 AWG</strong> (<code>K1/K2</code> coils &amp; <code>J7</code>).</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== RIGHT: INTERACTIVE INSPECTOR ==================== -->
+    <aside class="card" id="inspector">
+      <div class="card-bar">
+        <span class="eyebrow">Selected Node Inspector</span>
+        <span class="mono" style="font-size:10.5px;color:var(--muted);" id="insp-id">BOM #80</span>
+      </div>
+      <div class="insp-body" id="insp-content">
+        <!-- Populated by JS -->
+      </div>
+    </aside>
+  </div>
+
+  <!-- ==================== BOTTOM: BUSBAR CROSS-SECTION & T1-T4 TABLE ==================== -->
+  <div class="bottom-grid">
+    <!-- Left: PCB Busbar Cross-Section -->
+    <div class="card">
+      <div class="card-bar">
+        <span class="eyebrow">Why Busbars + Bare 12 AWG Wire? (Cross-Section View)</span>
+        <div class="fab-tabs">
+          <button class="fab-btn active" id="fab-pth" onclick="setFab('pth')">Path A: China 2-Layer PTH (Recommended)</button>
+          <button class="fab-btn" id="fab-1l" onclick="setFab('1l')">Path B: Local 1-Layer / Non-PTH</button>
+        </div>
+      </div>
+      <div class="xsec-wrap">
+        <svg id="xsec-svg" viewBox="0 0 560 175" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;background:#FCFBF8;border:1px solid var(--rule);border-radius:5px;">
+          <!-- Dynamic content populated by JS -->
+        </svg>
+        <div id="fab-note" class="callout good"></div>
+      </div>
+    </div>
+
+    <!-- Right: Clickable T1-T4 Summary Table -->
+    <div class="card">
+      <div class="card-bar">
+        <span class="eyebrow">T1–T4 Quick Reference (Click Any Row to Highlight on PCB)</span>
+        <span class="mono" style="font-size:10.5px;color:var(--ink-2);">4× HB9500SS-9.5-2P (28 EGP)</span>
+      </div>
+      <table class="quick-tbl">
+        <thead>
+          <tr>
+            <th>Block</th>
+            <th>Pin 1 (Left)</th>
+            <th>Pin 2 (Right)</th>
+            <th>Off-Board Wire</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr id="row-t1" class="row-sel" onclick="selectItem('t1')">
+            <td class="mono"><strong>T1</strong><br><span style="font-size:10px;color:var(--muted);">Main In</span></td>
+            <td><span class="net-tag">+48V_RAW</span><br>→ D_BLK P1+P3 &amp; XL7015</td>
+            <td><span class="net-tag">GND_PWR</span><br>→ Bottom GND Busbar</td>
+            <td><strong>12 AWG</strong> from PSU1 → XT60 → F1 (15A)</td>
+          </tr>
+          <tr id="row-t2" onclick="selectItem('t2')">
+            <td class="mono"><strong style="color:#C82E31;">T2 ★</strong><br><span style="font-size:10px;color:#C82E31;">K1 Loop</span></td>
+            <td><span class="net-tag">+48V_PRE_K1</span><br>← D_BLK P2 &amp; J_K2_SW P1</td>
+            <td><span class="net-tag">+48V_BUS</span><br>→ C_BUS1/2, R_PRE, T3/T4</td>
+            <td><strong>12 AWG ×2 Red</strong> ring-lug loop to off-board <strong>K1</strong> studs</td>
+          </tr>
+          <tr id="row-t3" onclick="selectItem('t3')">
+            <td class="mono"><strong>T3</strong><br><span style="font-size:10px;color:var(--muted);">Motor 1</span></td>
+            <td><span class="net-tag">+48V_BUS</span><br>← Top +48V Busbar</td>
+            <td><span class="net-tag">GND_PWR</span><br>← Bottom GND Busbar</td>
+            <td><strong>16 AWG</strong> → off-board F2 (7.5–10A) → XT30 → RS03 #1</td>
+          </tr>
+          <tr id="row-t4" onclick="selectItem('t4')">
+            <td class="mono"><strong>T4</strong><br><span style="font-size:10px;color:var(--muted);">Motor 2</span></td>
+            <td><span class="net-tag">+48V_BUS</span><br>← Top +48V Busbar</td>
+            <td><span class="net-tag">GND_PWR</span><br>← Bottom GND Busbar</td>
+            <td><strong>16 AWG</strong> → off-board F3 (7.5–10A) → XT30 → RS03 #2</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<script>
+const ITEMS = {
+  t1: {
+    bom: 'BOM #80 (Block 1 of 4)',
+    badges: [['ON BOARD 3 PCB', 'b-pcb'], ['12 AWG BUSBAR EDGE', 'b-bus']],
+    title: 'T1 — 48 V Main Power Input (HB9500SS-9.5-2P)',
+    sub: 'Far-left 30 A barrier block on Board 3 top edge. Entry gateway for the main 48 V / 15–20 A power trunk from PSU1.',
+    pins: [
+      ['P1 (Left)', '+48V_RAW', '12 AWG red wire from off-board F1 (15 A DC) ← XT60 ← PSU1 (+48V)', 'Top Busbar Island #1 → D_BLK Anodes (P1+P3) + 0.8 mm normal pre-diode tap → XL7015 IN+'],
+      ['P2 (Right)', 'GND_PWR', '12 AWG black wire from off-board XT60 ← PSU1 (-V / COM)', 'Bottom GND_PWR Busbar Island #4 → C_BUS1/2 (-), Q_CHOP Source, T3/T4 P2']
+    ],
+    noteType: 'good',
+    note: '<strong>Pre-Diode Rule:</strong> XL7015 taps directly off T1 P1 via a normal 0.8 mm trace BEFORE D_BLK and K1 so +12V_AUX stays alive even when E-Stop opens K1!'
+  },
+  t2: {
+    bom: 'BOM #80 (Block 2 of 4)',
+    badges: [['ON BOARD 3 PCB', 'b-pcb'], ['BOTH PINS = +48V!', 'b-bus']],
+    title: 'T2 — Off-Board Contactor K1 Loop (HB9500SS-9.5-2P)',
+    sub: 'NOT +48V and GND! Both pins of T2 are positive +48 V. T2 breaks the top copper busbar so current detours off-board through bolted contactor K1’s heavy studs and returns to Board 3.',
+    pins: [
+      ['P1 (Left · TO K1)', '+48V_PRE_K1', 'Short 12 AWG red wire + ring lug OUT to off-board K1 main power Stud A', 'Top Busbar Island #2 ← D_BLK Cathode (P2) + 1.0 mm normal trace → K2 Precharge COM'],
+      ['P2 (Right · FROM K1)', '+48V_BUS', 'Short 12 AWG red wire + ring lug BACK from off-board K1 main power Stud B', 'Top Busbar Island #3 → C_BUS1/2 (+), T3 P1, T4 P1 + 1.0 mm normal trace ← R_PRE (47 Ω)']
+    ],
+    noteType: 'danger',
+    note: '<strong>Never connect GND_PWR to T2!</strong> Think of T2 like a jumper break in the +48 V rail: K1 bridges T2 P1 ↔ T2 P2 during Run Mode (20 A), and K2 + R_PRE (47 Ω) bridges T2 P1 ↔ T2 P2 during the 1.1 s Precharge (≤ 1.02 A).'
+  },
+  t3: {
+    bom: 'BOM #80 (Block 3 of 4)',
+    badges: [['ON BOARD 3 PCB', 'b-pcb'], ['12 AWG BUSBAR EDGE', 'b-bus']],
+    title: 'T3 — Motor 1 Power Output (HB9500SS-9.5-2P)',
+    sub: 'Post-capacitor 30 A output terminal feeding RobStride RS03 #1 via its off-board branch fuse F2.',
+    pins: [
+      ['P1 (Left)', '+48V_BUS', '16 AWG red wire → off-board F2 (7.5–10 A gPV) → XT30 → RS03 #1 (+)', 'Top +48V_BUS Busbar Island #3 right after C_BUS1/2 (+)'],
+      ['P2 (Right)', 'GND_PWR', '16 AWG black wire → XT30 → RS03 #1 (-)', 'Bottom GND_PWR Busbar Island #4 right beside C_BUS1/2 (-)']
+    ],
+    noteType: 'good',
+    note: '<strong>Low-Inductance Layout:</strong> Placing T3 & T4 immediately downstream of C_BUS1/2 keeps the high-di/dt motor PWM loop tight and minimizes voltage ringing.'
+  },
+  t4: {
+    bom: 'BOM #80 (Block 4 of 4)',
+    badges: [['ON BOARD 3 PCB', 'b-pcb'], ['12 AWG BUSBAR EDGE', 'b-bus']],
+    title: 'T4 — Motor 2 Power Output (HB9500SS-9.5-2P)',
+    sub: 'Far-right 30 A output terminal feeding RobStride RS03 #2 via its off-board branch fuse F3.',
+    pins: [
+      ['P1 (Left)', '+48V_BUS', '16 AWG red wire → off-board F3 (7.5–10 A gPV) → XT30 → RS03 #2 (+)', 'Top +48V_BUS Busbar Island #3 (parallel with T3 P1)'],
+      ['P2 (Right)', 'GND_PWR', '16 AWG black wire → XT30 → RS03 #2 (-)', 'Bottom GND_PWR Busbar Island #4 (parallel with T3 P2)']
+    ],
+    noteType: 'good',
+    note: '<strong>Off-Board Fuses F2/F3:</strong> Because 10×38 solar gPV holders are bulky, F2 & F3 bolt off-board right next to F1 in Zone A instead of crowding Board 3 PCB.'
+  },
+  dblk: {
+    bom: 'BOM #64 + #65',
+    badges: [['ON BOARD 3 PCB', 'b-pcb'], ['12 AWG BUSBAR EDGE', 'b-bus']],
+    title: 'D_BLK — MBRF30100CT Blocking Schottky + Heatsink',
+    sub: '100 V / 30 A isolated TO-220F dual Schottky diode acting as a one-way valve so motor regen NEVER flows backward into PSU1.',
+    pins: [
+      ['P1 + P3 (Tied!)', '+48V_RAW', '— (On PCB)', 'Tied together on Top Busbar Island #1 from T1 P1 (splits 20 A cleanly across both internal dies)'],
+      ['P2 (Center)', '+48V_PRE_K1', '— (On PCB)', 'Exits onto Top Busbar Island #2 straight into T2 P1 (TO K1)']
+    ],
+    noteType: 'good',
+    note: '<strong>Thermal Clearance:</strong> Reserve 45 × 35 mm PCB keepout for HS_BLK (40×30×20 mm finned heatsink). TO-220F plastic body is self-isolated — use thermal paste, no mica needed.'
+  },
+  cbus: {
+    bom: 'BOM #74',
+    badges: [['ON BOARD 3 PCB', 'b-pcb'], ['12 AWG BUSBAR EDGE', 'b-bus']],
+    title: 'C_BUS1 & C_BUS2 — 2× 2200 µF / 100 V 105 °C Caps',
+    sub: '4,400 µF parallel bus reservoir directly bridging the Top +48V_BUS busbar and Bottom GND_PWR busbar on the motor side of K1.',
+    pins: [
+      ['+ Pads', '+48V_BUS', '— (On PCB)', 'Soldered directly into Top +48V_BUS Busbar Island #3 + Kelvin V_SENSE upper tap (0.3 mm)'],
+      ['- Pads', 'GND_PWR', '— (On PCB)', 'Soldered directly into Bottom GND_PWR Busbar Island #4 + Kelvin quiet ground return (0.3 mm)']
+    ],
+    noteType: 'danger',
+    note: '<strong>Kelvin Rule:</strong> Tap R_S1 (chopper upper divider) and R_S4 (chopper lower ground) directly at C_BUS1 + and - pads — NEVER mid-busbar where 20 A creates I·R voltage error!'
+  },
+  k1: {
+    bom: 'BOM #66',
+    badges: [['OFF-BOARD CHASSIS', 'b-off'], ['12 AWG + 22 AWG', 'b-bom']],
+    title: 'K1 — Bolted DC Power Contactor (MZJ-50A / SW80)',
+    sub: 'Bolted directly to the Zone A chassis backplate (never on PCB!). Separates heavy 48 V / 20 A switching arcs away from PCB traces.',
+    pins: [
+      ['Stud A (M5/M8)', '+48V_PRE_K1', '12 AWG red wire w/ ring lug ← Board 3 T2 P1', 'Off-board heavy mechanical contact IN'],
+      ['Stud B (M5/M8)', '+48V_BUS', '12 AWG red wire w/ ring lug → Board 3 T2 P2', 'Off-board heavy mechanical contact OUT'],
+      ['Coil A1+ / A2-', '+12V_ESTOP_SAFE', '22 AWG pair ← Board 3 J_K1_COIL (green KF301-2P)', 'Driven by TIP122 (Q_K1) after hardwired NC E-Stop']
+    ],
+    noteType: 'danger',
+    note: '<strong>Two Separate Connections:</strong> Thick 12 AWG main power studs go to <strong>T2</strong>; thin 22 AWG 12 V coil wires go to <strong>J_K1_COIL</strong> (never mix them!).'
+  },
+  psu: {
+    bom: 'BOM #60, #61, #98',
+    badges: [['OFF-BOARD CHASSIS', 'b-off'], ['12 AWG TRUNK', 'b-bom']],
+    title: 'PSU1 (48 V / 15–20 A) → XT60 → F1 (15 A DC)',
+    sub: 'Zone A chassis-mounted 48 V SMPS feeding Board 3 T1 through polarized XT60 plug and off-board 10×38 DC-rated gPV fuse F1.',
+    pins: [
+      ['PSU1 +V → F1', '+48V_RAW', '12 AWG red wire → Board 3 T1 P1', 'Protected at 15 A DC (≥60 V DC rated, never AC glass fuse)'],
+      ['PSU1 -V (COM)', 'GND_PWR', '12 AWG black wire → Board 3 T1 P2', 'Floating 48 V return (MUST read OL to PE and GND_LOGIC!)']
+    ],
+    noteType: 'good',
+    note: 'Keep PSU1 chassis earth (⏚) bonded to PE (< 1.0 Ω), while keeping PSU1 DC -V (GND_PWR) strictly floating from PE.'
+  },
+  m1: {
+    bom: 'BOM #76, #77',
+    badges: [['OFF-BOARD MOTORS', 'b-off'], ['16 AWG BRANCH', 'b-bom']],
+    title: 'Motor 1 Branch: F2 (7.5–10 A DC) → XT30 → RS03 #1',
+    sub: 'Stationary base-mounted RobStride RS03 actuator #1 fed from Board 3 T3 via off-board 10×38 gPV fuse holder F2 and Amass XT30 plug.',
+    pins: [
+      ['MOT1+', '+48V_BUS', '16 AWG red wire ← Board 3 T3 P1 (via off-board F2)', 'Per-motor short-circuit protection'],
+      ['MOT1-', 'GND_PWR', '16 AWG black wire ← Board 3 T3 P2', '15–25 cm zero-flex stationary run on extrusion tower']
+    ],
+    noteType: 'good',
+    note: 'CAN_H / CAN_L / GND_PWR for RS03 #1 come from Board 2 J_CAN1 (KF301-3P), NOT Board 3.'
+  },
+  m2: {
+    bom: 'BOM #76, #77',
+    badges: [['OFF-BOARD MOTORS', 'b-off'], ['16 AWG BRANCH', 'b-bom']],
+    title: 'Motor 2 Branch: F3 (7.5–10 A DC) → XT30 → RS03 #2',
+    sub: 'Stationary base-mounted RobStride RS03 actuator #2 fed from Board 3 T4 via off-board 10×38 gPV fuse holder F3 and Amass XT30 plug.',
+    pins: [
+      ['MOT2+', '+48V_BUS', '16 AWG red wire ← Board 3 T4 P1 (via off-board F3)', 'Per-motor short-circuit protection'],
+      ['MOT2-', 'GND_PWR', '16 AWG black wire ← Board 3 T4 P2', '15–25 cm zero-flex stationary run on extrusion tower']
+    ],
+    noteType: 'good',
+    note: 'Both motors share the exact same +48V_BUS and GND_PWR busbar edge right beside C_BUS1/2.'
+  },
+  xl: {
+    bom: 'BOM #62, #63',
+    badges: [['ON BOARD 3 PCB', 'b-pcb'], ['NORMAL TRACE (0.8 mm)', 'b-bom']],
+    title: 'U_P1 — XL7015 (5–80 V → 12.0 V) Aux Buck',
+    sub: 'Generates +12V_AUX for Board 2 LM7805, K1/K2 coils, and the Brake Chopper. Uses normal 0.8 mm PCB traces (< 0.8 A max).',
+    pins: [
+      ['IN+', '+48V_RAW', '— (On PCB)', 'Normal 0.8 mm trace tapped at T1 P1 BEFORE D_BLK & K1!'],
+      ['OUT+', '+12V_AUX', '— (On PCB)', 'Normal 0.6–0.8 mm amber trace → J_ESTOP P1, J7_B3 P1, Chopper']
+    ],
+    noteType: 'danger',
+    note: '<strong>Bench Gate:</strong> Trim XL7015 output to exactly 12.00 V on a bench supply BEFORE soldering or connecting Board 2!'
+  },
+  k2: {
+    bom: 'BOM #66, #67, #69, #70',
+    badges: [['OFF-BOARD MY4N-J + ON-PCB R_PRE', 'b-off'], ['4-POLE SERIES (12 V/GAP)', 'b-bom']],
+    title: 'Off-Board K2 (MY4N-J 4PDT 12VDC + PYF14A) + J_K2_SW / J_K2_COIL + R_PRE (47 Ω / 10 W)',
+    sub: 'LOCKED off-board Zone A precharge relay beside K1 with ALL 4 NO poles wired in series (9→5→10→6→11→7→12→8 = 12 V/gap, below 14 V DC arc threshold!), bridging T2 P1 to on-board R_PRE (47 Ω / 10 W) for 1.1 s (≤ 1.02 A).',
+    pins: [
+      ['J_K2_SW P1 / P2', '+48V_PRE_K1 / PRE_RES_IN', '18 AWG loop → PYF14A P9 (COM1) & P8 (NO4)', '3× short 18 AWG series jumpers on socket: 5→10, 6→11, 7→12 (12 V/gap!)'],
+      ['R_PRE (47 Ω / 10 W)', 'PRE_RES_IN → +48V_BUS', '— (On Board 3 PCB)', '1.0 mm normal trace from J_K2_SW P2 → R_PRE → T2 P2 / C_BUS1/2 (+)'],
+      ['J_K2_COIL P1 / P2', '+12V_ESTOP_SAFE / K2_COIL_LOW', '22 AWG → PYF14A P14 (+) & P13 (-)', 'Driven by Q_K2 (BD139, ~75 mA) + D_FLY2 (1N4007) after NC E-Stop']
+    ],
+    noteType: 'good',
+    note: '<strong>Arc-Proof Precharge:</strong> 4 NO poles in series splits 48 V to 12 V/gap (< 14 V silver-contact DC arc minimum) while 47 Ω caps current strictly to 1.02 A. Verify <strong>12VDC</strong> coil stamp (~160 Ω) & P14+/P13- LED polarity!'
+  },
+  qk1: {
+    bom: 'BOM #81 + #70',
+    badges: [['ON BOARD 3 PCB', 'b-pcb'], ['NORMAL TRACE + 22 AWG', 'b-bom']],
+    title: 'Q_K1 (TIP122) + J_K1_COIL (KF301-2P)',
+    sub: 'Locked default Darlington low-side driver (hFE ≥ 1,000, up to 3 A cold coil) feeding off-board bolted K1’s 12 V coil via small green 2P terminal.',
+    pins: [
+      ['J_K1_COIL P1', '+12V_ESTOP_SAFE', '22 AWG wire → K1 Coil A1+', 'Comes AFTER hardwired NC SW_ESTOP!'],
+      ['J_K1_COIL P2', 'K1_COIL_LOW', '22 AWG wire → K1 Coil A2-', 'Pulled to GND_PWR by TIP122 Collector (Pin 2) + D_FLY1 clamp']
+    ],
+    noteType: 'good',
+    note: '<strong>Pinout Check:</strong> TIP122 TO-220 is <code>1:B, 2:C, 3:E</code> (different from BD139 TO-126 <code>1:E, 2:C, 3:B</code>).'
+  },
+  estop: {
+    bom: 'BOM #69 + #70',
+    badges: [['OFF-BOARD PANEL + J_ESTOP', 'b-off'], ['18 AWG LOOP', 'b-bom']],
+    title: 'SW_ESTOP (NC Mushroom) ↔ J_ESTOP (KF301-2P)',
+    sub: 'Hardwired safety break in +12V_AUX before BOTH K1 and K2 coils (zero software override).',
+    pins: [
+      ['J_ESTOP P1', '+12V_AUX', '18 AWG wire out to NC mushroom button contact 1', 'Fed from XL7015 OUT+'],
+      ['J_ESTOP P2', '+12V_ESTOP_SAFE', '18 AWG wire back from NC mushroom contact 2', 'Feeds K1 Coil+, K2 Coil+, and Board 2 PC817 #2 sense tap (J7 P5)']
+    ],
+    noteType: 'danger',
+    note: 'Pressing E-Stop physically kills +12V_ESTOP_SAFE → K1 & K2 drop open immediately while XL7015 & Brake Chopper remain live on +48V_RAW.'
+  },
+  j7: {
+    bom: 'BOM #78',
+    badges: [['ON BOARD 3 PCB', 'b-pcb'], ['22 AWG 6P RIBBON', 'b-bom']],
+    title: 'J7_B3 (6-Pin JST-XH) ↔ Board 2 J7',
+    sub: 'Low-current GND_PWR control link between Board 2 (right of isolation gap) and Board 3.',
+    pins: [
+      ['P1 / P2', '+12V_AUX / GND_PWR', 'Powers Board 2 LM7805 & MCP2551 (Right side)', '0.6 mm normal trace from XL7015'],
+      ['P3 / P4', 'ISO_EN_K1 / ISO_EN_K2', 'Opto-isolated enables from ESP32', '0.4 mm normal trace → Q_K1 (TIP122) & Q_K2 (BD139)'],
+      ['P5 / P6', 'ESTOP_TAP / CHOP_SINK', 'Status feedback to Board 2 PC817 #2 & #3', '0.4 mm normal trace from J_ESTOP P2 & LM393P Ch B P7']
+    ],
+    noteType: 'good',
+    note: '100% inside GND_PWR domain — zero connection to GND_LOGIC.'
+  },
+  ledhv: {
+    bom: 'BOM #75, #79',
+    badges: [['ON BOARD 3 PCB', 'b-pcb'], ['NORMAL TRACE (0.5 mm)', 'b-bom']],
+    title: 'LED_HV (48V LIVE) + R_BLEED (10 kΩ / 2 W)',
+    sub: 'Hardwired capacitor voltage indicator & safety drain directly across C_BUS1/2. Visible through clear acrylic lid window.',
+    pins: [
+      ['Top End', '+48V_BUS', '— (On PCB)', '0.5 mm normal trace from C_BUS1/2 (+) via 15 kΩ / 0.5 W (~3.1 mA)'],
+      ['Bottom End', 'GND_PWR', '— (On PCB)', 'Returns to GND_PWR busbar; R_BLEED drains caps < 5 V in ~100 s']
+    ],
+    noteType: 'danger',
+    note: 'Never touch Board 3 until LED_HV is completely dark AND multimeter confirms < 5 V across C_BUS1/2!'
+  },
+  chop: {
+    bom: 'BOM #82–#96',
+    badges: [['ON BOARD 3 PCB', 'b-pcb'], ['NORMAL TRACES (0.3–1.5 mm)', 'b-bom']],
+    title: '6-Stage Pure-Hardware Brake Chopper (54.5 V / 52.1 V)',
+    sub: 'Kelvin sense (200 kΩ / 9.70 kΩ) → TL431 (C_REF DNP) → Dual LM393P → BD139/BD140 → IRF540N (100 V / 33 A) + HER308/SR3100.',
+    pins: [
+      ['Kelvin Tap', 'V_SENSE (0.3 mm)', '— (On PCB)', 'Dedicated quiet traces straight to C_BUS1 + and - pads'],
+      ['Q_CHOP S (P3)', 'GND_PWR', '— (On PCB)', 'Tied cleanly to Bottom GND_PWR Busbar'],
+      ['Q_CHOP D (P2)', 'CHOP_DRAIN (1.5 mm)', '— (On PCB)', '1.5 mm trace (≤3.63 A pulse) → J_DUMP P2 & D_FW Anode']
+    ],
+    noteType: 'danger',
+    note: '<strong>Mica Pad Mandatory:</strong> IRF540N metal tab is Drain (55 V switching). Use a mica pad + nylon shoulder washer on HS_CHOP!'
+  },
+  rdump: {
+    bom: 'BOM #70, #94, #95, #96',
+    badges: [['OFF-BOARD AL PLATE + J_DUMP', 'b-off'], ['16 AWG LOOP', 'b-bom']],
+    title: 'J_DUMP (KF301-2P) ↔ Off-Board R_DUMP (15 Ω / 100 W)',
+    sub: 'Gold aluminum-housed dump resistor bolted onto 150×100×3 mm aluminum plate with 130 °C NC thermal cutoff KSD9700 in series.',
+    pins: [
+      ['J_DUMP P1', '+48V_BUS', '16 AWG wire → KSD9700 (130 °C NC) → R_DUMP End 1', '1.5 mm PCB trace from +48V_BUS + D_FW Cathode'],
+      ['J_DUMP P2', 'CHOP_DRAIN', '16 AWG wire ← R_DUMP End 2', '1.5 mm PCB trace from Q_CHOP (IRF540N) Drain + D_FW Anode']
+    ],
+    noteType: 'danger',
+    note: '<strong>Thermal Keepout:</strong> Keep ≥ 25 mm air clearance around R_DUMP from ABS walls & wires; clamps ≤ 3.63 A peak (198 W pulse).'
+  }
+};
+
+function selectItem(id) {
+  const d = ITEMS[id];
+  if (!d) return;
+
+  // Highlight selected SVG group
+  document.querySelectorAll('.comp-hit, .off-hit').forEach(el => el.classList.remove('sel'));
+  const targetMap = {
+    t1:'hw-t1', t2:'hw-t2', t3:'hw-t3', t4:'hw-t4', dblk:'hw-dblk', cbus:'hw-cbus',
+    k1:'hw-k1', psu:'hw-psu', m1:'hw-m1', m2:'hw-m2', xl:'hw-xl', k2:'hw-k2',
+    qk1:'hw-qk1', estop:'hw-estop', j7:'hw-j7', ledhv:'hw-ledhv', chop:'hw-chop', rdump:'hw-rdump'
+  };
+  const el = document.getElementById(targetMap[id]);
+  if (el) el.classList.add('sel');
+  if (id === 'estop') document.getElementById('hw-jestop')?.classList.add('sel');
+  if (id === 'rdump') document.getElementById('hw-jdump')?.classList.add('sel');
+  if (id === 'j7') document.getElementById('hw-b2')?.classList.add('sel');
+
+  // Highlight T1-T4 quick table row if applicable
+  ['t1','t2','t3','t4'].forEach(k => {
+    const r = document.getElementById('row-' + k);
+    if (r) r.classList.toggle('row-sel', k === id);
+  });
+
+  document.getElementById('insp-id').textContent = d.bom;
+
+  const badgesHtml = d.badges.map(([txt, cls]) => `<span class="badge ${cls}">${txt}</span>`).join('');
+  const rowsHtml = d.pins.map(([pin, net, ext, pcb]) => `
+    <tr>
+      <td class="mono" style="font-weight:800;white-space:nowrap;">${pin}</td>
+      <td><span class="net-tag">${net}</span></td>
+      <td>${pcb}<div style="color:var(--muted);margin-top:3px;font-size:10.6px;"><strong>Wire:</strong> ${ext}</div></td>
+    </tr>
+  `).join('');
+
+  document.getElementById('insp-content').innerHTML = `
+    <div class="badge-row">${badgesHtml}</div>
+    <div>
+      <h2 class="insp-title">${d.title}</h2>
+      <p class="insp-sub">${d.sub}</p>
+    </div>
+    <table class="pin-table">
+      <thead><tr><th>Pin</th><th>Net</th><th>PCB &amp; Off-Board Connection</th></tr></thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>
+    <div class="callout ${d.noteType}">${d.note}</div>
+  `;
+}
+
+function setMode(mode) {
+  document.querySelectorAll('.pill-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+
+  const gBus = document.getElementById('layer-busbar');
+  const gTr  = document.getElementById('layer-traces');
+  const gWir = document.getElementById('layer-wires');
+  const fPre = document.getElementById('flow-pre-g');
+  const fRun = document.getElementById('flow-run-g');
+  const fChp = document.getElementById('flow-chop-g');
+
+  [gBus, gTr, gWir].forEach(g => g.classList.remove('layer-dim', 'layer-soft'));
+  [fPre, fRun, fChp].forEach(f => f.style.display = 'none');
+
+  if (mode === 'busbar') {
+    gTr.classList.add('layer-dim');
+    gWir.classList.add('layer-dim');
+  } else if (mode === 'traces') {
+    gBus.classList.add('layer-dim');
+    gWir.classList.add('layer-dim');
+  } else if (mode === 'wires') {
+    gBus.classList.add('layer-dim');
+    gTr.classList.add('layer-dim');
+  } else if (mode === 'flow-pre') {
+    gBus.classList.add('layer-soft');
+    gTr.classList.add('layer-soft');
+    gWir.classList.add('layer-soft');
+    fPre.style.display = 'block';
+  } else if (mode === 'flow-run') {
+    gTr.classList.add('layer-dim');
+    fRun.style.display = 'block';
+  } else if (mode === 'flow-chop') {
+    fChp.style.display = 'block';
+  }
+}
+
+function setFab(mode) {
+  document.getElementById('fab-pth').classList.toggle('active', mode === 'pth');
+  document.getElementById('fab-1l').classList.toggle('active', mode === '1l');
+
+  const svg = document.getElementById('xsec-svg');
+  const note = document.getElementById('fab-note');
+
+  if (mode === 'pth') {
+    svg.innerHTML = `
+      <!-- Top Solder Mask Cutaway + Exposed Top Copper + Bare 12 AWG Wire (+48V) -->
+      <rect x="40" y="64" width="480" height="44" rx="2" fill="#D5CC9E" stroke="#8C8475" stroke-width="1.4" />
+      <text x="280" y="90" text-anchor="middle" font-size="11" font-weight="800" fill="#4A4430" class="mono">FR-4 FIBERGLASS CORE (1.6 mm INSULATION BETWEEN +48V &amp; GND_PWR)</text>
+
+      <!-- Green solder mask left & right of open window -->
+      <rect x="40" y="55" width="90" height="9" fill="#1D4334" />
+      <rect x="430" y="55" width="90" height="9" fill="#1D4334" />
+      <rect x="40" y="108" width="90" height="9" fill="#1D4334" />
+      <rect x="430" y="108" width="90" height="9" fill="#1D4334" />
+
+      <!-- Top Copper Pour (8-10 mm wide, mask open) -->
+      <rect x="130" y="54" width="300" height="10" fill="#D96B27" stroke="#7D3008" stroke-width="1" />
+      <!-- Solder Fillet + Bare 12 AWG Wire on TOP (+48V_BUS) -->
+      <path d="M 225 54 Q 250 38 280 38 Q 310 38 335 54 Z" fill="#C4CCD4" stroke="#6F7683" stroke-width="1" />
+      <circle cx="280" cy="36" r="14" fill="#E68A45" stroke="#7D3008" stroke-width="1.8" />
+      <text x="280" y="40" text-anchor="middle" font-size="8.5" font-weight="900" fill="#181A1F" class="mono">12AWG</text>
+      <text x="442" y="34" font-size="9.5" font-weight="800" fill="#964112" class="mono">TOP Cu (+48V Busbar)</text>
+      <text x="442" y="46" font-size="8.5" fill="#434954" class="mono">8–10mm Mask-Open + Wire</text>
+
+      <!-- Bottom Copper Pour (8-10 mm wide, mask open) -->
+      <rect x="130" y="108" width="300" height="10" fill="#5D829C" stroke="#294354" stroke-width="1" />
+      <!-- Solder Fillet + Bare 12 AWG Wire on BOTTOM (GND_PWR) -->
+      <path d="M 225 118 Q 250 134 280 134 Q 310 134 335 118 Z" fill="#C4CCD4" stroke="#6F7683" stroke-width="1" />
+      <circle cx="280" cy="136" r="14" fill="#E68A45" stroke="#7D3008" stroke-width="1.8" />
+      <text x="280" y="140" text-anchor="middle" font-size="8.5" font-weight="900" fill="#181A1F" class="mono">12AWG</text>
+      <text x="442" y="140" font-size="9.5" font-weight="800" fill="#294354" class="mono">BOTTOM Cu (GND_PWR)</text>
+      <text x="442" y="152" font-size="8.5" fill="#434954" class="mono">8–10mm Mask-Open + Wire</text>
+
+      <text x="44" y="34" font-size="9" font-weight="800" fill="#1D4334" class="mono">Normal 0.3–1.5mm</text>
+      <text x="44" y="46" font-size="8.5" fill="#434954" class="mono">traces stay covered</text>
+    `;
+    note.className = 'callout good';
+    note.innerHTML = '<strong>China 2-Layer PTH (Nouri / JLCPCB):</strong> Keeping <code>+48V</code> busbars on Top Cu and <code>GND_PWR</code> busbar on Bottom Cu lets <code>T1–T4</code> sit in one neat row with <strong>zero trace crossings</strong>, stacked low-inductance return, and only <strong>+3 °C rise at 20 A</strong> (3.31 mm² bare 12 AWG + 0.35 mm² 1 oz copper)!';
+  } else {
+    svg.innerHTML = `
+      <!-- Single-Layer Bottom-Only Reinforced Busbars Side-by-Side -->
+      <rect x="40" y="44" width="480" height="44" rx="2" fill="#D5CC9E" stroke="#8C8475" stroke-width="1.4" />
+      <text x="280" y="70" text-anchor="middle" font-size="11" font-weight="800" fill="#4A4430" class="mono">FR-4 SUBSTRATE (TOP = SILKSCREEN / COMPONENTS ONLY · ZERO HIGH-CURRENT VIAS!)</text>
+
+      <!-- Bottom Left: +48V Busbar -->
+      <rect x="65" y="88" width="185" height="11" fill="#D96B27" stroke="#7D3008" stroke-width="1" />
+      <path d="M 110 99 Q 130 116 157 116 Q 184 116 204 99 Z" fill="#C4CCD4" stroke="#6F7683" stroke-width="1" />
+      <circle cx="157" cy="118" r="14" fill="#E68A45" stroke="#7D3008" stroke-width="1.8" />
+      <text x="157" y="122" text-anchor="middle" font-size="8.5" font-weight="900" fill="#181A1F" class="mono">12AWG</text>
+      <text x="157" y="152" text-anchor="middle" font-size="9.5" font-weight="800" fill="#964112" class="mono">BOTTOM: +48V (10–12mm)</text>
+
+      <!-- Clearance Gap -->
+      <line x1="255" y1="95" x2="305" y2="95" stroke="#C82E31" stroke-width="1.8" stroke-dasharray="3 2" />
+      <text x="280" y="114" text-anchor="middle" font-size="8.8" font-weight="800" fill="#C82E31" class="mono">≥ 2.0 mm</text>
+      <text x="280" y="125" text-anchor="middle" font-size="8" fill="#434954" class="mono">AIR GAP</text>
+
+      <!-- Bottom Right: GND_PWR Busbar -->
+      <rect x="310" y="88" width="185" height="11" fill="#5D829C" stroke="#294354" stroke-width="1" />
+      <path d="M 355 99 Q 375 116 402 116 Q 429 116 449 99 Z" fill="#C4CCD4" stroke="#6F7683" stroke-width="1" />
+      <circle cx="402" cy="118" r="14" fill="#E68A45" stroke="#7D3008" stroke-width="1.8" />
+      <text x="402" y="122" text-anchor="middle" font-size="8.5" font-weight="900" fill="#181A1F" class="mono">12AWG</text>
+      <text x="402" y="152" text-anchor="middle" font-size="9.5" font-weight="800" fill="#294354" class="mono">BOTTOM: GND_PWR (10–12mm)</text>
+    `;
+    note.className = 'callout';
+    note.innerHTML = '<strong>Local Non-PTH (Metanoia) / 1-Layer Safeguard:</strong> Never rely on hand-soldered wire vias for 20 A! Run <strong>both</strong> +48V and GND_PWR side-by-side on <strong>Bottom copper only</strong> (10–12 mm wide, ≥ 2 mm gap) with bare 12 AWG wire soldered flat along the bottom side of T1–T4 pins.';
+  }
+}
+
+// Initialize defaults
+selectItem('t2');
+setFab('pth');
+</script>
+</body>
+</html>

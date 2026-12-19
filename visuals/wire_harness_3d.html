@@ -1,0 +1,3289 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Rehab Robot — 3D Wire Harness &amp; Routing Visualizer (Rev 2.2 / 2.3)</title>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"
+  }
+}
+</script>
+<style>
+  :root {
+    --bg-canvas: #E9E6DF;
+    --surface: rgba(249, 248, 245, 0.94);
+    --surface-solid: #F9F8F5;
+    --surface-2: #EFECE4;
+    --surface-hover: #E5E1D7;
+    --ink: #171A1F;
+    --ink-2: #464C57;
+    --muted: #707784;
+    --border: #D2CDC1;
+    --border-strong: #ABA495;
+    --shadow: 0 8px 26px rgba(20, 24, 30, 0.09), 0 1px 3px rgba(20, 24, 30, 0.06);
+
+    /* Domain Semantic Colors (Matte Industrial CAD Palette) */
+    --c-logic: #2563EB;
+    --c-logic-soft: rgba(37, 99, 235, 0.11);
+    --c-pwr: #C82E31;
+    --c-pwr-soft: rgba(200, 46, 49, 0.11);
+    --c-can: #C96A12;
+    --c-pe: #1D8A4E;
+    --c-pe-soft: rgba(29, 138, 78, 0.12);
+    --c-accent: #171A1F;
+    --c-accent-ink: #F9F8F5;
+  }
+
+  [data-theme="dark"] {
+    --bg-canvas: #16191F;
+    --surface: rgba(28, 32, 39, 0.94);
+    --surface-solid: #1C2027;
+    --surface-2: #242933;
+    --surface-hover: #2C3340;
+    --ink: #EDF0F5;
+    --ink-2: #B1B8C5;
+    --muted: #7E8796;
+    --border: #313845;
+    --border-strong: #495264;
+    --shadow: 0 10px 30px rgba(0, 0, 0, 0.42), 0 1px 3px rgba(0, 0, 0, 0.30);
+
+    --c-logic: #5390F5;
+    --c-logic-soft: rgba(83, 144, 245, 0.16);
+    --c-pwr: #E05255;
+    --c-pwr-soft: rgba(224, 82, 85, 0.16);
+    --c-can: #E38B29;
+    --c-pe: #34B36D;
+    --c-pe-soft: rgba(52, 179, 109, 0.16);
+    --c-accent: #EDF0F5;
+    --c-accent-ink: #16191F;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg-canvas); color: var(--ink);
+    font-family: "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 12px; line-height: 1.38;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+  .mono {
+    font-family: "JetBrains Mono", "Cascadia Code", "Consolas", monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  #viewport {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    cursor: grab;
+  }
+  #viewport:active { cursor: grabbing; }
+
+  /* 3D Projected Minimal Callout Pins */
+  #labels-layer {
+    position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 5;
+  }
+  .pin-label {
+    position: absolute;
+    transform: translate(-50%, -100%);
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--border-strong);
+    border-radius: 3px;
+    padding: 2px 6px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+    display: flex; align-items: center; gap: 4px;
+  }
+  .pin-label::after {
+    content: "";
+    position: absolute; left: 50%; bottom: -5px;
+    width: 1px; height: 5px; background: var(--border-strong);
+  }
+  .pin-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+
+  /* Hover Tooltip */
+  #hover-tip {
+    position: fixed; z-index: 50; pointer-events: none;
+    background: var(--surface-solid); color: var(--ink);
+    border: 1px solid var(--border-strong); border-radius: 4px;
+    padding: 5px 9px; font-size: 11px; font-weight: 600;
+    box-shadow: var(--shadow);
+    display: none; white-space: nowrap;
+  }
+  #hover-tip .tip-sub { font-size: 10px; color: var(--muted); font-weight: 500; margin-top: 1px; }
+
+  /* Top Compact Header Bar */
+  #topbar {
+    position: fixed; top: 10px; left: 10px; right: 10px; z-index: 20;
+    height: 42px;
+    background: var(--surface);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    box-shadow: var(--shadow);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 11px; gap: 10px;
+  }
+  .tb-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .stamp {
+    background: var(--c-accent); color: var(--c-accent-ink);
+    font-size: 10px; font-weight: 800; letter-spacing: 0.08em;
+    padding: 3px 7px; border-radius: 3px; flex-shrink: 0;
+  }
+  .tb-title {
+    font-size: 13px; font-weight: 800; letter-spacing: -0.015em;
+    white-space: nowrap;
+  }
+  .tb-sub {
+    font-size: 11px; color: var(--muted); font-weight: 500;
+    margin-left: 6px; white-space: nowrap;
+  }
+  .tb-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+  .iso-strip {
+    display: flex; align-items: center; gap: 6px;
+    padding: 3px 8px; border-radius: 4px;
+    background: var(--surface-2); border: 1px solid var(--border);
+    font-size: 10.5px; color: var(--ink-2);
+  }
+  .iso-ok { color: var(--c-pe); font-weight: 700; }
+
+  .btn {
+    border: 1px solid var(--border-strong);
+    background: var(--surface-solid);
+    color: var(--ink);
+    padding: 4px 9px; border-radius: 4px;
+    font-size: 11px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+    transition: background 0.12s, border-color 0.12s, color 0.12s;
+    white-space: nowrap;
+  }
+  .btn:hover { background: var(--surface-hover); }
+  .btn.active {
+    background: var(--c-accent); color: var(--c-accent-ink); border-color: var(--c-accent);
+  }
+
+  /* Left Collapsible Control Rail */
+  #controls-panel {
+    position: fixed; top: 60px; left: 10px; z-index: 18;
+    width: 258px; max-height: calc(100vh - 122px);
+    background: var(--surface);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    box-shadow: var(--shadow);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  body.table-open #controls-panel,
+  body.table-open #inspect-drawer {
+    max-height: calc(100vh - 404px);
+  }
+  #controls-panel.collapsed { width: auto; max-height: 34px; }
+  #controls-panel.collapsed .panel-body { display: none; }
+  .panel-hdr {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 10px; border-bottom: 1px solid var(--border);
+    background: var(--surface-2);
+    font-size: 10px; font-weight: 800; letter-spacing: 0.06em;
+    text-transform: uppercase; color: var(--ink-2);
+  }
+  .panel-hdr button {
+    background: none; border: none; color: var(--ink-2);
+    cursor: pointer; font-size: 12px; font-weight: 700; padding: 0 4px;
+    border-radius: 3px;
+  }
+  .panel-hdr button:hover { background: var(--surface-hover); color: var(--ink); }
+  .panel-body {
+    padding: 8px 10px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
+  }
+
+  .ctrl-sec { display: flex; flex-direction: column; gap: 4px; }
+  .ctrl-lbl {
+    font-size: 9.5px; font-weight: 800; letter-spacing: 0.06em;
+    text-transform: uppercase; color: var(--muted);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+
+  .dom-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 4px 7px; border-radius: 4px;
+    border: 1px solid var(--border); background: var(--surface-solid);
+    cursor: pointer; transition: background 0.12s, opacity 0.12s;
+  }
+  .dom-row:hover { background: var(--surface-hover); }
+  .dom-row.off { opacity: 0.42; }
+  .dom-left { display: flex; align-items: center; gap: 7px; }
+  .swatch { width: 9px; height: 9px; border-radius: 2px; flex-shrink: 0; }
+  .swatch-pe {
+    background: repeating-linear-gradient(45deg, #16A34A, #16A34A 3px, #EAB308 3px, #EAB308 6px);
+  }
+  .dom-name { font-size: 11px; font-weight: 700; }
+  .dom-meta { font-size: 9.5px; color: var(--muted); }
+  .dom-pill {
+    font-size: 9px; font-weight: 800; padding: 1px 5px; border-radius: 3px;
+    background: var(--surface-2); color: var(--ink-2);
+  }
+
+  .seg {
+    display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 4px; padding: 2px; gap: 2px;
+  }
+  .seg button {
+    border: none; background: transparent; color: var(--ink-2);
+    font-size: 10px; font-weight: 700; padding: 3.5px 3px;
+    border-radius: 3px; cursor: pointer; transition: all 0.12s;
+  }
+  .seg button:hover { color: var(--ink); }
+  .seg button.active {
+    background: var(--surface-solid); color: var(--ink);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.10);
+    border: 1px solid var(--border);
+  }
+
+  .slider-row { display: flex; flex-direction: column; gap: 2px; }
+  .slider-top { display: flex; justify-content: space-between; font-size: 10px; color: var(--ink-2); font-weight: 600; }
+  input[type="range"] {
+    width: 100%; height: 4px; accent-color: var(--c-logic);
+    cursor: pointer; background: var(--border); border-radius: 2px;
+  }
+  .pose-actions { display: flex; gap: 5px; margin-top: 2px; }
+  .pose-actions .btn { flex: 1; justify-content: center; padding: 3.5px 6px; font-size: 10px; }
+
+  /* Bottom Camera Presets Dock */
+  #cam-dock {
+    position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 18;
+    display: flex; align-items: center; gap: 4px; flex-wrap: nowrap;
+    max-width: calc(100vw - 24px); overflow-x: auto;
+    background: var(--surface); backdrop-filter: blur(8px);
+    border: 1px solid var(--border); border-radius: 6px;
+    padding: 4px; box-shadow: var(--shadow);
+  }
+  .cam-btn {
+    border: 1px solid transparent; background: transparent; color: var(--ink-2);
+    padding: 4.5px 9px; border-radius: 4px; font-size: 11px; font-weight: 600;
+    cursor: pointer; white-space: nowrap; transition: all 0.12s;
+  }
+  .cam-btn:hover { background: var(--surface-hover); color: var(--ink); }
+  .cam-btn.active {
+    background: var(--c-accent); color: var(--c-accent-ink);
+  }
+
+  /* Right Click-to-Inspect Drawer */
+  #inspect-drawer {
+    position: fixed; top: 60px; right: 10px; z-index: 19;
+    width: 316px; max-height: calc(100vh - 122px);
+    background: var(--surface); backdrop-filter: blur(8px);
+    border: 1px solid var(--border); border-radius: 6px;
+    box-shadow: var(--shadow);
+    display: none; flex-direction: column; overflow: hidden;
+  }
+  #inspect-drawer.open { display: flex; }
+  .ins-hdr {
+    padding: 9px 11px; border-bottom: 1px solid var(--border);
+    background: var(--surface-2);
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+  }
+  .ins-badges { display: flex; align-items: center; gap: 5px; margin-bottom: 3px; flex-wrap: wrap; }
+  .badge {
+    font-size: 9px; font-weight: 800; letter-spacing: 0.04em;
+    padding: 2px 5px; border-radius: 3px; text-transform: uppercase;
+    display: inline-block; white-space: nowrap;
+  }
+  .b-logic { background: var(--c-logic-soft); color: var(--c-logic); border: 1px solid var(--c-logic); }
+  .b-pwr { background: var(--c-pwr-soft); color: var(--c-pwr); border: 1px solid var(--c-pwr); }
+  .b-pe { background: var(--c-pe-soft); color: var(--c-pe); border: 1px solid var(--c-pe); }
+  .b-id { background: var(--c-accent); color: var(--c-accent-ink); }
+  .ins-title { font-size: 12.5px; font-weight: 800; line-height: 1.25; }
+  .ins-close {
+    border: none; background: transparent; color: var(--muted);
+    font-size: 16px; line-height: 1; cursor: pointer; padding: 2px 5px; border-radius: 3px;
+  }
+  .ins-close:hover { background: var(--surface-hover); color: var(--ink); }
+  .ins-body {
+    padding: 10px 11px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
+    user-select: text;
+  }
+  .spec-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .spec-cell {
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 4px; padding: 5px 7px;
+  }
+  .spec-cell.wide { grid-column: 1 / -1; }
+  .spec-k { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+  .spec-v { font-size: 11px; font-weight: 600; color: var(--ink); margin-top: 1px; }
+  .pin-list {
+    background: var(--surface-solid); border: 1px solid var(--border);
+    border-radius: 4px; padding: 6px 8px; font-size: 10px; color: var(--ink-2);
+    line-height: 1.48;
+  }
+  .redline-box {
+    background: var(--c-pwr-soft); border-left: 3px solid var(--c-pwr);
+    border-radius: 0 4px 4px 0; padding: 6px 8px;
+    font-size: 10.5px; color: var(--ink);
+  }
+  .redline-box strong { color: var(--c-pwr); display: block; font-size: 9.5px; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 2px; }
+  .ins-foot {
+    padding: 7px 11px; border-top: 1px solid var(--border);
+    display: flex; gap: 6px; background: var(--surface-2);
+  }
+  .ins-foot .btn { flex: 1; justify-content: center; }
+
+  /* Bottom Collapsible Harness Cut & Termination Table Drawer (Fits cleanly without horizontal overflow!) */
+  #table-drawer {
+    position: fixed; left: 10px; right: 10px; bottom: 54px; z-index: 25;
+    height: 276px; max-height: 40vh;
+    background: var(--surface-solid);
+    border: 1px solid var(--border-strong); border-radius: 6px;
+    box-shadow: var(--shadow);
+    display: none; flex-direction: column; overflow: hidden;
+  }
+  #table-drawer.open { display: flex; }
+  .tbl-hdr {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 6px 11px; border-bottom: 1px solid var(--border);
+    background: var(--surface-2); flex-wrap: wrap;
+  }
+  .tbl-title { font-size: 11px; font-weight: 800; letter-spacing: 0.02em; }
+  .tbl-filters { display: flex; align-items: center; gap: 4px; }
+  .tbl-wrap { overflow-y: auto; overflow-x: auto; flex: 1; user-select: text; }
+  table { width: 100%; border-collapse: collapse; font-size: 10.5px; table-layout: fixed; }
+  thead th {
+    position: sticky; top: 0; z-index: 2;
+    background: var(--surface-2); color: var(--ink-2);
+    text-align: left; padding: 5px 7px; font-size: 9.5px;
+    font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em;
+    border-bottom: 1px solid var(--border-strong);
+  }
+  tbody td {
+    padding: 5px 7px; border-bottom: 1px solid var(--border); vertical-align: top;
+    word-wrap: break-word; overflow-wrap: break-word;
+  }
+  tbody tr { cursor: pointer; transition: background 0.1s; }
+  tbody tr:hover { background: var(--surface-hover); }
+  tbody tr.selected { background: var(--c-logic-soft); }
+
+  #hint-pill {
+    position: fixed; top: 60px; right: 10px; z-index: 15;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 4px; padding: 4px 8px;
+    font-size: 10px; color: var(--muted);
+    pointer-events: none;
+  }
+
+  #status-overlay {
+    position: fixed; inset: 0; z-index: 100;
+    background: var(--bg-canvas);
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column; gap: 8px;
+    font-size: 13px; font-weight: 600; color: var(--ink-2);
+  }
+  #status-overlay.hidden { display: none; }
+
+  @media (max-width: 1180px) {
+    .tb-sub { display: none; }
+  }
+  @media (max-width: 900px) {
+    .iso-strip { display: none; }
+    #controls-panel { width: 228px; }
+    #inspect-drawer { width: 274px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="status-overlay">
+  <div class="mono" id="status-msg">Initializing 3D CAD Studio &amp; Wire Harness Geometry...</div>
+</div>
+
+<div id="viewport"></div>
+<div id="labels-layer"></div>
+<div id="hover-tip"></div>
+
+<!-- Top Header Bar -->
+<header id="topbar">
+  <div class="tb-left">
+    <span class="stamp mono">REV 2.2 / 2.3</span>
+    <span class="tb-title">Upper-Limb Rehab Robot · 3D Harness Visualizer</span>
+    <span class="tb-sub">STEP-Calibrated · Rear-Mast 2-Zone</span>
+  </div>
+  <div class="tb-right">
+    <div class="iso-strip mono" title="Mandatory Multimeter Isolation Invariants">
+      <span>GND_L↔GND_P: <b class="iso-ok">OL</b></span>
+      <span>·</span>
+      <span>PE↔GND: <b class="iso-ok">OL</b></span>
+      <span>·</span>
+      <span>PE↔Mast: <b class="iso-ok">&lt;1Ω</b></span>
+    </div>
+    <button class="btn" id="btn-table">Cut &amp; Termination Table</button>
+    <button class="btn" id="btn-theme">Dark Studio</button>
+    <button class="btn" id="btn-reset">Reset View</button>
+  </div>
+</header>
+
+<!-- Left Collapsible Control Panel -->
+<aside id="controls-panel">
+  <div class="panel-hdr">
+    <span>Inspector &amp; Scene Controls</span>
+    <button id="btn-collapse" title="Collapse Panel">−</button>
+  </div>
+  <div class="panel-body">
+
+    <div class="ctrl-sec">
+      <div class="ctrl-lbl"><span>Electrical Domains</span><span class="mono">Never Bridge</span></div>
+      <div class="dom-row" data-domain="logic">
+        <div class="dom-left">
+          <span class="swatch" style="background: var(--c-logic);"></span>
+          <div>
+            <div class="dom-name">GND_LOGIC</div>
+            <div class="dom-meta">3.3V / 5V · ESP32, Arm, USB</div>
+          </div>
+        </div>
+        <span class="dom-pill mono">ON</span>
+      </div>
+      <div class="dom-row" data-domain="pwr">
+        <div class="dom-left">
+          <span class="swatch" style="background: var(--c-pwr);"></span>
+          <div>
+            <div class="dom-name">GND_PWR</div>
+            <div class="dom-meta">48V Bus, 12V Aux, 1M CAN</div>
+          </div>
+        </div>
+        <span class="dom-pill mono">ON</span>
+      </div>
+      <div class="dom-row" data-domain="pe">
+        <div class="dom-left">
+          <span class="swatch swatch-pe"></span>
+          <div>
+            <div class="dom-name">PE / Mains</div>
+            <div class="dom-meta">220V AC · 16AWG Mast Earth</div>
+          </div>
+        </div>
+        <span class="dom-pill mono">ON</span>
+      </div>
+    </div>
+
+    <div class="ctrl-sec">
+      <div class="ctrl-lbl"><span>Enclosure Placement</span><span class="mono" id="place-tag">Rear Mast</span></div>
+      <div class="seg" id="seg-placement">
+        <button data-val="mast" class="active" title="Bolted to the back of the vertical aluminum extrusion">Back of Mast</button>
+        <button data-val="desk" title="On desk beside extrusion clamp">On-Desk</button>
+        <button data-val="under" title="Mounted under desk + weighted top-of-desk Operator Pod">Under + Pod</button>
+      </div>
+    </div>
+
+    <div class="ctrl-sec">
+      <div class="ctrl-lbl"><span>Enclosure Lid / Cutaway</span></div>
+      <div class="seg" id="seg-lid">
+        <button data-val="window" class="active">Clear Window</button>
+        <button data-val="open">Lid Open</button>
+        <button data-val="xray">X-Ray</button>
+      </div>
+    </div>
+
+    <div class="ctrl-sec">
+      <div class="ctrl-lbl"><span>Hollow Arm Tubes &amp; Callouts</span></div>
+      <div class="seg" id="seg-arm">
+        <button data-val="solid" class="active">Solid Tubes</button>
+        <button data-val="xray">Tube X-Ray</button>
+      </div>
+      <div class="seg" id="seg-labels" style="margin-top:2px;">
+        <button data-val="on" class="active">3D Callouts On</button>
+        <button data-val="off">Callouts Off</button>
+      </div>
+    </div>
+
+    <div class="ctrl-sec">
+      <div class="ctrl-lbl"><span>2D Planar Arm Pose</span><span class="mono" id="pose-readout">X:390 Z:0</span></div>
+      <div class="slider-row">
+        <div class="slider-top"><span>Reach X (mm)</span><span class="mono" id="val-x">390</span></div>
+        <input type="range" id="slider-x" min="265" max="480" value="390" step="1" />
+      </div>
+      <div class="slider-row">
+        <div class="slider-top"><span>Sweep Z (mm)</span><span class="mono" id="val-z">0</span></div>
+        <input type="range" id="slider-z" min="-145" max="145" value="0" step="1" />
+      </div>
+      <div class="pose-actions">
+        <button class="btn" id="btn-anim">▶ Sweep Workspace</button>
+        <button class="btn" id="btn-home">Center</button>
+      </div>
+    </div>
+
+  </div>
+</aside>
+
+<div id="hint-pill">Click any 3D wire harness or hardware block to inspect specs · Orbit / Pan / Scroll</div>
+
+<!-- Right Click-to-Inspect Engineering Drawer -->
+<aside id="inspect-drawer">
+  <div class="ins-hdr">
+    <div>
+      <div class="ins-badges" id="ins-badges"></div>
+      <div class="ins-title" id="ins-title"></div>
+    </div>
+    <button class="ins-close" id="ins-close" title="Close">&times;</button>
+  </div>
+  <div class="ins-body" id="ins-body"></div>
+  <div class="ins-foot">
+    <button class="btn" id="ins-focus">Focus Camera</button>
+    <button class="btn" id="ins-clear">Clear Selection</button>
+  </div>
+</aside>
+
+<!-- Bottom Collapsible Harness Cut & Termination Table -->
+<section id="table-drawer">
+  <div class="tbl-hdr">
+    <div class="tbl-title">Master Wire Harness Cut &amp; Termination Reference (16 Harnesses · Click Row to Highlight in 3D)</div>
+    <div class="tbl-filters">
+      <button class="btn active" data-tfilter="all">All (16)</button>
+      <button class="btn" data-tfilter="logic">GND_LOGIC (6)</button>
+      <button class="btn" data-tfilter="pwr">GND_PWR (7)</button>
+      <button class="btn" data-tfilter="pe">PE / Mains (3)</button>
+      <button class="btn" id="btn-table-close">Close</button>
+    </div>
+  </div>
+  <div class="tbl-wrap">
+    <table>
+      <colgroup>
+        <col style="width:4.5%" />
+        <col style="width:14%" />
+        <col style="width:7.5%" />
+        <col style="width:11.5%" />
+        <col style="width:12.5%" />
+        <col style="width:17%" />
+        <col style="width:9.5%" />
+        <col style="width:5.5%" />
+        <col style="width:18%" />
+      </colgroup>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Harness Name</th>
+          <th>Domain</th>
+          <th>Gauge / Cores</th>
+          <th>Sleeving &amp; Shield</th>
+          <th>From → To Connectors</th>
+          <th>Max V / I</th>
+          <th>Cut</th>
+          <th>Safety Red Line</th>
+        </tr>
+      </thead>
+      <tbody id="harness-tbody"></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- Bottom Camera Presets Dock -->
+<nav id="cam-dock">
+  <button class="cam-btn active" data-preset="overview">1. Full Robot Overview</button>
+  <button class="cam-btn" data-preset="mast">2. Coaxial Motor Mast (48V+CAN)</button>
+  <button class="cam-btn" data-preset="arm">3. Hollow Arm &amp; Handle Routing</button>
+  <button class="cam-btn" data-preset="enclosure">4. Inside Enclosure (2-Zone)</button>
+  <button class="cam-btn" data-preset="board2">5. Board 2 4–6 mm Isolation Slot</button>
+  <button class="cam-btn" data-preset="pe">6. PE Earth Mast Bond</button>
+</nav>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const MM = 0.01; // 1 Three.js unit = 100 mm
+
+/* ============================================================================
+ * 1. VERIFIED ENGINEERING KNOWLEDGE DATABASE (Rev 2.2 / 2.3 Source-of-Truth)
+ * ============================================================================ */
+const HARNESS_LIST = [
+  {
+    id: 'H01', name: 'AC_MAINS · Single 220V Cord', domain: 'pe', domainLabel: 'PE / Mains',
+    gauge: '3× 0.75 mm² (18 AWG)', sleeving: 'Molded 3-Prong Earthed IEC Cord',
+    fromTo: 'Wall 220V Outlet → Zone A J_IEC (IEC320-C14 Fused 5A)',
+    rating: '220 V AC / 5 A Fused', cut: '1.80 m',
+    pins: 'L (Brown) · N (Blue) · PE ⏚ (Green/Yellow)',
+    redline: 'Single AC cord powers BOTH PSU1 (48V) & PSU_5V (5V). Zero 220V AC wires ever enter Zone B or touch any PCB.'
+  },
+  {
+    id: 'H02', name: 'AC_INT_BUS · Dual SMPS Mains', domain: 'pe', domainLabel: 'PE / Mains',
+    gauge: '16 AWG Brown (L) + Blue (N)', sleeving: 'Insulated Crimp Lugs + Heat-Shrink Boots',
+    fromTo: 'J_IEC Rocker → PSU1 (L/N) + PSU_5V (L/N)',
+    rating: '220 V AC / 4.2 A Peak', cut: '0.24 m',
+    pins: 'L → PSU1 L & PSU_5V L · N → PSU1 N & PSU_5V N (100% inside Zone A)',
+    redline: 'Insulated fork/ring crimps mandatory (HW_CR). Zero exposed copper strands and zero raw 220V pins on Board 1.'
+  },
+  {
+    id: 'H03', name: 'PE_EARTH · Mast Chassis Bond', domain: 'pe', domainLabel: 'PE / Mains',
+    gauge: '16 AWG Green/Yellow Stranded', sleeving: 'Braided PET Sleeve + PG13.5 Gland',
+    fromTo: 'J_IEC ⏚ → PSU1 ⏚ → PSU_5V ⏚ → 40×80 Vertical Mast Lug',
+    rating: 'Fault Earth (< 1.0 Ω)', cut: '0.40 m',
+    pins: 'Continuous ⏚ chain → M4/M5 crimp ring lug + serrated star lock washer on sanded bare Al',
+    redline: 'Sand 10×10 mm bare patch if anodized! Confirm IEC ⏚ ↔ Mast < 1.0 Ω AND PE ↔ GND_LOGIC = OL AND PE ↔ GND_PWR = OL.'
+  },
+  {
+    id: 'H04', name: 'PWR_48V_TRUNK · High-Current Loop', domain: 'pwr', domainLabel: 'GND_PWR',
+    gauge: '12 AWG Red/Black Silicone', sleeving: 'Silicone + M5/M6 Ring Lugs + 12AWG Busbar',
+    fromTo: 'PSU1 (+48V/COM) → F1 (15A DC) → B3 T1 → D_BLK → T2 → K1 → T3 → C_BUS',
+    rating: '48 V nom (60 V max) / 15 A DC', cut: '0.48 m',
+    pins: 'XL7015 (+12V_AUX) tapped at T1 AFTER F1 and BEFORE D_BLK & K1',
+    redline: 'Use DC-rated ≥60V fuses (REJECT 250V AC glass!) & 100V caps (REJECT 63V!). D_BLK blocks regen into PSU1 (0 A back-feed).'
+  },
+  {
+    id: 'H05', name: 'CHOP_DUMP · Brake Resistor Pair', domain: 'pwr', domainLabel: 'GND_PWR',
+    gauge: '2× 16 AWG Silicone (High-Temp)', sleeving: 'High-Temp Sleeving (≥25 mm Clearance)',
+    fromTo: 'Board 3 J_DUMP (IRF540N / +48V_MOT) → R_DUMP (15Ω/100W) + KSD9700',
+    rating: '54.5V ON / 52.1V OFF · 3.63A', cut: '0.22 m',
+    pins: '+48V_MOT → TH_CUT (130°C NC KSD9700) → RX24 15Ω/100W → IRF540N Drain (HER308/SR3100 across dump)',
+    redline: 'Mount R_DUMP on 150×100×3 mm Al plate ≥25 mm from ABS walls & looms. Verify KSD9700 = 0 Ω (NC). Reject IRFZ44N/IRF3205.'
+  },
+  {
+    id: 'H06', name: 'MOT1_PWR · Top Coaxial RS03', domain: 'pwr', domainLabel: 'GND_PWR',
+    gauge: '2× 16 AWG Silicone (Red/Black)', sleeving: 'Braided PET Sleeve + T-Slot Mast Clips',
+    fromTo: 'Board 3 F2 (7.5A DC) / T4 → Rear PG13.5 → Top RS03 (ID 1, XT30/XT60)',
+    rating: '48 V DC / 7.5 A Fused', cut: '0.62 m',
+    pins: '+48V_M1 (Red, F2 7.5A ≥60V DC) · GND_PWR (Black)',
+    redline: '100% STATIONARY on 40×80 vertical extrusion mast (300 mm) — zero flexing! Exits Rear/Zone A opposite 3.3V arm I2C.'
+  },
+  {
+    id: 'H07', name: 'MOT2_PWR · Bottom Coaxial RS03', domain: 'pwr', domainLabel: 'GND_PWR',
+    gauge: '2× 16 AWG Silicone (Red/Black)', sleeving: 'Braided PET Sleeve + T-Slot Mast Clips',
+    fromTo: 'Board 3 F3 (7.5A DC) / T5 → Rear PG13.5 → Bottom RS03 (ID 2, XT30/XT60)',
+    rating: '48 V DC / 7.5 A Fused', cut: '0.50 m',
+    pins: '+48V_M2 (Red, F3 7.5A ≥60V DC) · GND_PWR (Black)',
+    redline: '100% STATIONARY on vertical mast (205 mm mount span). Independent 7.5A DC branch fuse isolates single-motor faults.'
+  },
+  {
+    id: 'H08', name: 'CAN_BUS · 1 Mbps RS03 Daisy-Chain', domain: 'pwr', domainLabel: 'GND_PWR',
+    gauge: '24 AWG Shielded Twisted Pair', sleeving: 'Braided PET Sleeve · Stubs < 15 cm',
+    fromTo: 'Board 2 Side 2 (MCP2551 + NUP2105L) → Rear PG13.5 → RS03 ID 2 → RS03 ID 1',
+    rating: '1 Mbps Diff · 5 V (GND_PWR)', cut: '0.72 m',
+    pins: 'GH1.25: CAN_H · CAN_L · GND_PWR · 120 Ω termination at Board 2 JP1 & top RS03',
+    redline: 'Protected by monolithic NUP2105L (SOT-23-3, ±24 V, ±30 kV ESD, 350 W, ≤30 pF; P1:CANH P2:CANL P3:GND_PWR). NEVER use direct P6KE6.8CA (~3500 pF ruins 1 Mbps CAN).'
+  },
+  {
+    id: 'H09', name: 'ESTOP_LOOP · Hardwired NC Break', domain: 'pwr', domainLabel: 'GND_PWR',
+    gauge: '2-Core 18 AWG Flexible', sleeving: 'Sleeved Orange/Red Jacket (Zone A Only)',
+    fromTo: 'Board 3 J_ESTOP (+12V_AUX) → SW_ESTOP (40mm NC) → BOTH K1 & K2 Coils',
+    rating: '+12.0 V_AUX / ~0.5 A Coils', cut: '0.30 / 0.90 m',
+    pins: 'Series NC break BEFORE both K1 & K2 coils + post-switch tap to PC817 #2 (ESTOP_IN)',
+    redline: 'Zero software override! Stays strictly in Zone A (GND_PWR); cuts BOTH K1 & K2 while XL7015 keeps Brake Chopper live.'
+  },
+  {
+    id: 'H10', name: 'J7_INTER · B2 Power ↔ Board 3', domain: 'pwr', domainLabel: 'GND_PWR',
+    gauge: '6-Core 22 AWG (JST-XH)', sleeving: 'Keyed 6-Pin JST-XH Harness',
+    fromTo: 'Board 2 Side 2 J7 ↔ Board 3 J7_B3',
+    rating: '12 V DC / < 250 mA', cut: '0.20 m',
+    pins: '1:+12V_AUX | 2:GND_PWR | 3:EN_K1(Q_K1) | 4:EN_K2(Q_K2) | 5:ESTOP_TAP | 6:CHOP_SINK(LM393 ChB)',
+    redline: 'Strictly confined to Zone A (GND_PWR). Never loop beneath Board 2\'s 4–6 mm no-copper isolation slot!'
+  },
+  {
+    id: 'H11', name: 'ISO_5V_IN · Isolated 5V/3A Feed', domain: 'logic', domainLabel: 'GND_LOGIC',
+    gauge: '2× 18 AWG Red/Blue', sleeving: 'Insulated Grommet Crossing Zone A→B',
+    fromTo: 'PSU_5V Secondary (-V/+V, 3kV Iso) → Partition Grommet → Board 1 J_5VIN',
+    rating: '5.0 V DC / 3.0 A (4.80 V Rail)', cut: '0.22 m',
+    pins: '+5V_ISO → D_OR1 (1N5819 back-feed blocker) → SW_LOGIC → F_5V (1A PTC) | -V → GND_LOGIC',
+    redline: 'Verify PSU_5V -V ↔ PE = OL and -V ↔ 48V COM = OL before powering! D_OR1 guarantees zero back-feed into Laptop USB-C.'
+  },
+  {
+    id: 'H12', name: 'J6_INTER · Board 1 ↔ B2 Logic', domain: 'logic', domainLabel: 'GND_LOGIC',
+    gauge: '10-Core 24 AWG (JST-XH)', sleeving: 'Keyed 10-Pin JST-XH Harness',
+    fromTo: 'Board 1 J6 ↔ Board 2 Side 1 J6_IN',
+    rating: '5.0 V & 3.3 V / < 120 mA', cut: '0.20 m',
+    pins: '1:+5V_LOGIC(REQ for 6N137 RX P8/7) | 2:+3.3V | 3:GND_L | 4:CAN_TX(4) | 5:CAN_RX(5) | 6:EN_K1(14) | 7:EN_K2(7) | 8:ESTOP(15) | 9:CHOP(16) | 10:GND_L',
+    redline: 'Pin 1 (+5V_LOGIC) is MANDATORY for U_B1B (6N137 RX Pin 8 & 7); Pin 6 pulls up to +3.3V via 470 Ω. Confined strictly to Zone B.'
+  },
+  {
+    id: 'H13', name: 'J_PANEL · Front LEDs & SW_LOGIC', domain: 'logic', domainLabel: 'GND_LOGIC',
+    gauge: '8-Pin JST-XH + 2C 22 AWG', sleeving: 'Bundled Zone B Harness (All 6 Panel LEDs + SW_LOGIC)',
+    fromTo: 'Board 1 J_PANEL & SW_LOGIC → 6× 5mm Panel LEDs + MTS-101 Toggle',
+    rating: '3.3 V / 5 V · ~4 mA/LED', cut: '0.22 / 0.90 m',
+    pins: '1:COMMS(GPIO39,100Ω) | 2:READY(40,330Ω) | 3:ARMED(17,330Ω) | 4:CHOPPER(41,330Ω) | 5:FAULT(42,330Ω) | 6:GND_L (+ HW LOGIC 5V White 1kΩ)',
+    redline: 'Zero 48V or 220V wires on operator panel! All current-limiting resistors sit ON Board 1. Red 48V LIVE LED stays in Zone A.'
+  },
+  {
+    id: 'H14', name: 'USB_HOST · Direct Laptop USB-C', domain: 'logic', domainLabel: 'GND_LOGIC',
+    gauge: 'Shielded USB-C Data Cable', sleeving: 'Factory Shielded Jacket + Strain Relief',
+    fromTo: 'Board 1 ESP32-S3 Native USB-C (GPIO19/20) → Windows Host Laptop',
+    rating: '5 V / 500 mA · 100/200 Hz', cut: '1.00 m',
+    pins: 'Native USB CDC (100 Hz IK commands + CRC16 heartbeat, 200 Hz telemetry)',
+    redline: 'Laptop floats safely on GND_LOGIC island (5 kVrms / 3 kV isolated from 48V & 220V). D_OR1 blocks PSU_5V back-feed.'
+  },
+  {
+    id: 'H15', name: 'CAB_ARM_I2C · Hollow Arm Bus', domain: 'logic', domainLabel: 'GND_LOGIC',
+    gauge: '5-Core STRANDED Shielded 24 AWG', sleeving: 'PET Sleeve + Ø50/46mm Hollow Tubes + Grommets',
+    fromTo: 'Board 1 J1_ARM → PG9 → Tube1(300)/Tube2(200) → TCA9548A → 3× AS5600',
+    rating: '3.3 V DC / < 60 mA · 400 kHz', cut: '1.45 m',
+    pins: 'J1_ARM: 1:+3.3V | 2:GND_L (+ Shield @ B1 ONLY!) | 3:SDA(GPIO8) | 4:SCL(GPIO9) | 5:RST(GPIO10)',
+    redline: 'REJECT solid-core wall CAT6! Terminate shield drain at Board 1 J1_ARM Pin 2 ONLY. Deburred rubber grommets at Ø20mm tube exits.'
+  },
+  {
+    id: 'H16', name: 'HANDLE_UI · Velostat Grip (+ ENC1 Foot Pedal J5)', domain: 'logic', domainLabel: 'GND_LOGIC',
+    gauge: '1× 2-Core 26 AWG Stranded (Arm) + 2 m 2×22 AWG (Floor FS-1)', sleeving: 'Velostat Inside Ø50/46mm Tubes · FS-1 Exits ENC1 Bottom',
+    fromTo: 'Board 1 J4 (Velostat) → Hollow Arm → C_Handle | J5 → Floor OUMIK FS-1 Pedal',
+    rating: '3.3 V DC / < 2 mA (Patient Safe)', cut: '1.35 m Arm + 2.0 m Pedal',
+    pins: 'J4: +3.3V / Velostat → R3(10k) → GS6002-SR (SOP-8) → R4(10k)+C6(1µF) 15.9Hz → ADS1115 | J5: OUMIK FS-1 (COM→GND_L, NO→GPIO6, C_DEAD 100nF)',
+    redline: 'Velostat + copper foil sealed under Kapton/PU wrap. Zero Deadman wires in arm (FS-1 Therapist Foot Pedal plugs directly into ENC1 J5!). Strictly reject LM358!'
+  }
+];
+
+const HARDWARE_DB = {
+  RS03_TOWER: {
+    id: 'M1 / M2', name: 'Coaxial Dual-RS03 Actuator Tower', domain: 'pwr', domainLabel: 'GND_PWR (Stationary)',
+    gauge: '2× RobStride RS03 (ID 1 Top, ID 2 Bot)', sleeving: 'Machined Al Coaxial Brackets on Vertical Mast',
+    fromTo: '48V via F2/F3 (XT30) · 1 Mbps CAN Daisy-Chain (GH1.25)',
+    rating: '48 V (15–60 V) · 20 N·m Rated / 60 N·m Peak', cut: '9:1 QDD + 14-bit Enc',
+    pins: 'Built-in FOC + 14-bit encoders; set ID 1, ID 2, canTimeout=100ms, verify damper=0 & 120 Ω jumper.',
+    redline: 'Coaxial stationary mounting on the vertical mast means 48V motor power & 1 Mbps CAN NEVER flex on the moving arm!'
+  },
+  ENC1_BOX: {
+    id: 'ENC1', name: 'Two-Zone Insulated Enclosure (320×230×130 mm)', domain: 'pe', domainLabel: 'ABS / PC / PETG',
+    gauge: 'Ventilated Insulating Enclosure', sleeving: 'Clear Polycarbonate Inspection Window on Service Lid',
+    fromTo: 'Bolted Rear of Aluminum Mast (Default) · On-Desk · Under-Desk + Pod',
+    rating: 'Strict Zone A (Mains/48V) | Zone B (3.3V/5V)', cut: '320 × 230 × 130 mm',
+    pins: 'Opposite Cable Faces: Rear/Mast = IEC, PE, 48V, CAN | Front/Operator = USB-C, Arm 3.3V, Panel LEDs, SW_LOGIC.',
+    redline: 'Avoid low-temp PLA near R_DUMP/PSU1! Never run 48V or 220V cables through the same wall opening as 3.3V I2C arm cables.'
+  },
+  PSU1_48V: {
+    id: 'PSU1', name: '48 V / 15–20 A Enclosed SMPS (720–960 W)', domain: 'pwr', domainLabel: 'Zone A · 220V → 48V',
+    gauge: 'Industrial Fan-Cooled SMPS', sleeving: 'Aligned Side Exhaust Louvers (≥20 mm Gap)',
+    fromTo: 'J_IEC (220V AC) → PSU1 → Off-Board F1 (15A DC) → Board 3 T1',
+    rating: '48.0 V DC / 15–20 A Cont.', cut: '215 × 115 × 50 mm',
+    pins: 'AC: L, N, ⏚ (PE) | DC: +V (+48V), -V/COM (GND_PWR floating!)',
+    redline: 'MANDATORY BENCH CHECK: Verify ⏚ (PE) ↔ -V (COM) = OL on multimeter! Keep 48V DC bus floating from mains Protective Earth.'
+  },
+  PSU_5V: {
+    id: 'PSU_5V', name: '5 V / 3 A Mini Metal-Cage SMPS (15 W)', domain: 'logic', domainLabel: '3 kV Iso · Zone A → B',
+    gauge: 'Enclosed Screw-Terminal Mini SMPS', sleeving: 'Shared J_IEC Mains Inlet (Single AC Cord!)',
+    fromTo: 'J_IEC (220V AC) → 3 kV Barrier → Partition Grommet → Board 1 J_5VIN',
+    rating: '5.0 V DC / 3.0 A (3,000 mA)', cut: '85 × 58 × 33 mm',
+    pins: 'AC: L, N, ⏚ (PE) | Isolated DC Out: +V → D_OR1 (1N5819), -V → GND_LOGIC',
+    redline: 'Replaces weak 1W B1205 & unsafe raw HLK-5M05 on Board 1. Verify -V ↔ PE = OL and -V ↔ 48V COM = OL before powering!'
+  },
+  BOARD3: {
+    id: 'BOARD 3', name: '48 V Power, Precharge & Hardware Brake Chopper PCB', domain: 'pwr', domainLabel: 'Zone A · GND_PWR',
+    gauge: 'Reinforced 12 AWG Busbar Edge + Standard Control Area', sleeving: 'M3 Nylon Standoffs · Overhead Vent ≥20 mm',
+    fromTo: 'T1–T4 High-Current Terminals · J7 ↔ B2 · J_K1_COIL · J_K2_COIL/SW → MY4N-J · J_DUMP → R_DUMP · J_ESTOP',
+    rating: '48 V Bus · 54.5 V ON / 52.1 V OFF Fixed', cut: '~130 × 95 mm',
+    pins: 'D_BLK (MBRF30100CT + 40×30×20 HS) · 2× 2200µF/100V · XL7015 (80V→12V) · R_PRE (47Ω/10W) + J_K2_SW/COIL (off-board MY4N-J 12VDC 4-pole series) · Fixed 8.2k+1.5k → TL431 → Dual LM393P → BD139/140 → IRF540N · Hardwired Red 48V LIVE LED (15kΩ/0.5W)',
+    redline: 'No 3296W trimmer (fixed 8.2k+1.5k = 50.5–56.1V guaranteed)! Red 48V LIVE LED across C_BUS stays lit ~100s until R_BLEED drains <12V.'
+  },
+  K1_CONT: {
+    id: 'K1 + K2 + F1', name: 'Off-Board K1 DC Contactor, K2 MY4N-J Precharge & F1 15A PV Fuse', domain: 'pwr', domainLabel: 'Zone A · Bolted Chassis',
+    gauge: 'MZJ-50A (≥60V DC / 50A) + MY4N-J 12VDC (PYF14A) + 10×38 PV Fuse', sleeving: '12 AWG K1 Ring-Lugs + 18 AWG K2 4-Pole Series',
+    fromTo: 'PSU1 → F1 (15A DC) → B3 T1 → D_BLK → T2 ↔ K1 (parallel K2 MY4N-J 4-pole series + 47Ω) → C_BUS',
+    rating: 'K1 ≥60V DC · K2 4×28V Series (12V/gap)', cut: 'Off-Board Chassis Mount',
+    pins: 'Precharge Sequence: E-Stop clear → K2 MY4N-J (4 NO poles in series = 12V/gap, 47Ω, ≤1.02A) 1.1s → K1 close (<2V spark-free!) → wait 50ms → K2 open.',
+    redline: 'LOCKED Default: Q_K1 = TIP122 (1:B 2:C 3:E, ≤3A coil), Q_K2 = BD139 (~75mA MY4N-J P14+/P13-)! Strictly reject single 28V JQX-15F, Songle SRD-12VDC cubes, or SSR-40DD.'
+  },
+  RDUMP_HS: {
+    id: 'R_DUMP', name: 'Off-Board 15 Ω / 100 W Brake Resistor & Thermal Cutoff', domain: 'pwr', domainLabel: 'Zone A · Thermal Zone',
+    gauge: 'RX24 15Ω/100W + KSD9700 (130°C NC) + HY510 Paste', sleeving: '150×100×3 mm Al Plate on ≥15 mm Ceramic Standoffs',
+    fromTo: 'Board 3 J_DUMP (16 AWG Silicone) · Motor Side of K1',
+    rating: '198 W Peak Regen (3.63 A @ 54.5 V)', cut: '150 × 100 × 3 mm Plate',
+    pins: 'Clamped KSD9700 (130°C NC) in series breaks dump circuit if IRF540N ever fails shorted.',
+    redline: 'Maintain ≥25 mm air clearance from ABS/PETG walls and ALL wire looms, with top convection vents directly overhead!'
+  },
+  BOARD2: {
+    id: 'BOARD 2', name: 'Galvanic Isolation & 1 Mbps CAN Bridge PCB', domain: 'pe', domainLabel: '4–6 mm Barrier · 5 kVrms',
+    gauge: 'Milled 4–6 mm No-Copper Creepage Slot', sleeving: 'M3 NYLON Standoffs ONLY (≥10 mm Tall)',
+    fromTo: 'Side 1: J6 (GND_LOGIC) ↔ 5 kVrms Optos ↔ Side 2: J7 & CAN (GND_PWR)',
+    rating: '5,000 Vrms Isolation · 10 Mbps CAN', cut: '~85 × 70 mm',
+    pins: '2× 6N137 (U_B1B Pin 8/7 MUST tie to +5V_LOGIC, 470Ω pull-ups!) · 4× PC817C (K1, K2, ESTOP, CHOP) · MCP2551 (5V) · LM7805 · NUP2105L (±24V / ±30kV / 350W CAN TVS, SOT-23-3).',
+    redline: 'ZERO metal standoffs, metal plates, or cross-zone wire bundles may touch or bridge beneath the 4–6 mm air slot! Reject ADuM1200ARZ.'
+  },
+  BOARD1: {
+    id: 'BOARD 1', name: 'Control & Patient-Safe Logic PCB (ESP32-S3)', domain: 'logic', domainLabel: 'Zone B · GND_LOGIC',
+    gauge: '3.3 V / 5 V Patient-Safe Island', sleeving: 'M3 Nylon Standoffs · BAT54S ESD Clamps',
+    fromTo: 'J_5VIN · USB-C · J6 ↔ B2 · J_PANEL · J1_ARM · J4 · J5',
+    rating: '500 Hz Real-Time Loop · 3.3 V / 4.80 V', cut: '~110 × 80 mm',
+    pins: 'ESP32-S3 DevKitC-1 (socketed) · GS6002-SR (SOP-8, RF Filter) + R4(10k)/C6(1µF) 15.9Hz · ADS1115 (0x48, I2C1) · D_OR1 (1N5819) + 1A PTC + 100µF · BZ1 (GPIO18 + R_BZ_PD 10k) · J5 FS-1 + C_DEAD 100nF · 5× BAT54S.',
+    redline: 'Strictly reject LM358 (clips at 1.8V on 3.3V!) and non-isolated 48V/12V bucks. Panel LED resistors (100Ω/330Ω) sit ON Board 1.'
+  },
+  SW_ESTOP: {
+    id: 'SW_ESTOP', name: 'Industrial 40 mm NC Latching Mushroom E-Stop', domain: 'pwr', domainLabel: 'Hardwired Safety (+12V_AUX)',
+    gauge: 'Ø22.5 mm Cutout · ≥55 mm Clear Palm Zone', sleeving: 'Zero Raised Bezel / Rim Obstructing Strike',
+    fromTo: 'Series NC Break on +12V_AUX (Zone A) → BOTH K1 & K2 Coils',
+    rating: '12 V DC / ≥5 A Contacts (LA38 / XB2)', cut: '40 mm Red Mushroom',
+    pins: 'NC contact cuts power to K1 & K2 coils simultaneously; post-switch voltage monitored by PC817 #2 → ESP32 GPIO15.',
+    redline: 'Must be unobstructed for an instant open-palm strike. Twist-to-release; triggers 1× 600 ms BZ1 edge tone & solid Red FAULT LED.'
+  },
+  PANEL_LEDS: {
+    id: 'J_PANEL', name: 'Operator Status Panel (SW_LOGIC + 6× 5 mm LEDs)', domain: 'logic', domainLabel: 'Zone B · IEC 60073 Safe',
+    gauge: '6× Ø8.0 mm Chrome Bezels + Ø6.5 mm MTS-101', sleeving: '3.3 V / 5 V GND_LOGIC Only (Zero HV!)',
+    fromTo: 'Board 1 J_PANEL (8-Pin JST-XH) + Inline SW_LOGIC',
+    rating: '~4 mA / LED · 8-State FSM (S0–S7)', cut: 'Front / Operator Face',
+    pins: 'HW LOGIC 5V (White, 1kΩ) · COMMS (Blue, GPIO39, 100Ω) · READY (Yellow, GPIO40) · ARMED (Green, GPIO17) · CHOPPER (Orange, GPIO41, 150ms stretch) · FAULT (Red, GPIO42).',
+    redline: 'Blue LED requires 100 Ω (Vf≈3.0V) for daylight brightness. Hardware 48V LIVE Red LED NEVER shares this header (stays in Zone A!).'
+  },
+  PE_LUG: {
+    id: 'PE_BOND', name: 'Vertical Mast Protective Earth Bond Point', domain: 'pe', domainLabel: 'PE ⏚ · Frame Earthing',
+    gauge: 'M4/M5 Crimp Ring Lug + Serrated Star Lock Washer', sleeving: 'Sanded 10×10 mm Bare Shiny Aluminum Patch',
+    fromTo: 'IEC C14 ⏚ → PSU1 ⏚ → PSU_5V ⏚ → Vertical Extrusion Mast',
+    rating: '< 1.0 Ω Across Entire Aluminum Frame', cut: 'Mast Rear-Side T-Slot Face',
+    pins: 'Star lock washer bites through aluminum oxide to maintain low-impedance chassis earth across mast & clamp rails.',
+    redline: 'Verify <1.0 Ω from IEC ⏚ to mast AND clamp rails, while BOTH GND_LOGIC ↔ PE = OL and GND_PWR ↔ PE = OL!'
+  },
+  ARM_SENSORS: {
+    id: 'U2 + S1–S3', name: 'Arm-Mounted TCA9548A Mux & 3× AS5600 Encoders', domain: 'logic', domainLabel: 'Zone B · 3.3V Patient Safe',
+    gauge: 'TCA9548A (0x70) + 3× AS5600 (0x36) + 6×2.5 mm Diametric Magnets', sleeving: '3D-Printed Insulating Boxes on Nylon Standoffs',
+    fromTo: 'Board 1 J1_ARM → Hollow Tubes (CAB_ARM 5C) → Arm Mux → 3 Passive Joints',
+    rating: '3.3 V DC · 12-bit Magnetic Contactless', cut: 'Collapses 12 Wires → 5',
+    pins: 'S1: 5-Bar Wrist Yaw · S2: Lower Handle Pivot · S3: Forearm Cradle Pivot. Local 4.7kΩ pull-ups & 100nF caps.',
+    redline: 'ZERO PCB copper may touch bare aluminum tubes! Verify magnets are DIAMETRIC (side-to-side poles), NOT flat axial!'
+  },
+  HANDLE_END: {
+    id: 'END-EFF', name: 'Ergonomic Handle (Velostat Grip) & Forearm Cradle', domain: 'logic', domainLabel: 'Patient Contact · 3.3V Safe',
+    gauge: 'Velostat 10×5 cm + Copper Foil + Kapton/PU (Zero Arm Deadman Wires)', sleeving: '4-Spring Articulated Forearm Cradle Pad',
+    fromTo: 'Handle → J4 (GS6002-SR → R4 10k/C6 1µF → ADS1115) | Therapist Foot Pedal FS-1 → ENC1 J5',
+    rating: '3.3 V / < 2 mA · Full 0.02–3.28 V Swing', cut: 'Vertical C-Frame Grip',
+    pins: 'Layer stack: Kapton/PU Outer → Copper Foil (+3.3V) → Velostat (cut 3–4mm wider!) → Copper Foil (R3 10k) → Handle.',
+    redline: 'Patient contacts ONLY insulated 3.3V GND_LOGIC behind 5 kVrms optos & 3 kV PSU_5V barrier. Lifting Therapist Foot Pedal (FS-1) immediately drops torque to 0 Nm.'
+  },
+  LAPTOP: {
+    id: 'HOST PC', name: 'Windows Rehab Host Laptop (Game UI + CV)', domain: 'logic', domainLabel: 'GND_LOGIC · Direct USB-C',
+    gauge: 'Native USB-C CDC Link to ESP32-S3', sleeving: 'Factory Shielded USB-C (Zero Cable Mods)',
+    fromTo: 'Windows Laptop ↔ Zone B Front USB-C ↔ ESP32-S3 (GPIO19/20)',
+    rating: '100 Hz Targets + CRC16 · 200 Hz Telemetry', cut: 'Desk Rear-Right Zone',
+    pins: 'Runs gamified rehab UI, webcam posture CV, inverse kinematics, and friendly therapy audio (BZ1 stays silent during normal therapy).',
+    redline: 'D_OR1 (1N5819) prevents PSU_5V back-feeding laptop USB port. Laptop timeout >100 ms drops K1 & sounds 2× BZ1 safety chirps.'
+  }
+};
+
+const INSPECT_DB = { ...HARDWARE_DB };
+for (const h of HARNESS_LIST) INSPECT_DB[h.id] = h;
+
+/* ============================================================================
+ * 2. APPLICATION STATE
+ * ============================================================================ */
+const state = {
+  theme: 'light',
+  domains: { logic: true, pwr: true, pe: true },
+  placement: 'mast', // 'mast' (Back of Aluminum Extrusion - DEFAULT), 'desk', 'under'
+  lidMode: 'window', // 'window', 'open', 'xray'
+  armXray: false,
+  labelsOn: true,
+  wristX: 390,
+  wristZ: 0,
+  animating: false,
+  animT: 0,
+  selectedId: null,
+  hoveredId: null,
+  activePreset: 'overview',
+  tableFilter: 'all'
+};
+
+/* ============================================================================
+ * 3. THREE.JS STUDIO RENDERER, CAMERA & LIGHTING (VRAM-SAFE CONFIG)
+ * ============================================================================ */
+const viewport = document.getElementById('viewport');
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'default' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.06;
+viewport.appendChild(renderer.domElement);
+
+renderer.domElement.addEventListener('webglcontextlost', e => {
+  e.preventDefault();
+});
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#E9E6DF');
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
+scene.environment = envRT.texture;
+scene.environmentIntensity = 0.62;
+pmrem.dispose();
+
+const camera = new THREE.PerspectiveCamera(37, window.innerWidth / window.innerHeight, 0.05, 80);
+camera.position.set(6.5, 5.4, 9.8);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.maxDistance = 26;
+controls.minDistance = 0.55;
+controls.target.set(1.75, 1.45, -0.15);
+controls.update();
+
+const hemiLight = new THREE.HemisphereLight(0xffffff, 0xc8c3b8, 0.72);
+scene.add(hemiLight);
+
+const keyLight = new THREE.DirectionalLight(0xfffaf2, 1.6);
+keyLight.position.set(6.5, 11.5, 7.5);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(1024, 1024);
+keyLight.shadow.camera.near = 1;
+keyLight.shadow.camera.far = 30;
+keyLight.shadow.camera.left = -8;
+keyLight.shadow.camera.right = 12;
+keyLight.shadow.camera.top = 8;
+keyLight.shadow.camera.bottom = -7;
+keyLight.shadow.bias = -0.0005;
+scene.add(keyLight);
+
+const fillLight = new THREE.DirectionalLight(0xdce7f8, 0.55);
+fillLight.position.set(-8.0, 5.5, -5.0);
+scene.add(fillLight);
+
+const rimLight = new THREE.DirectionalLight(0xfff4e6, 0.42);
+rimLight.position.set(-4.0, 4.0, 6.0);
+scene.add(rimLight);
+
+// Studio Reference Grid
+function makeStudioGrid(isLight) {
+  const g = new THREE.GridHelper(24, 48, isLight ? 0xb8b2a5 : 0x363e4d, isLight ? 0xd8d3c8 : 0x242a35);
+  g.position.y = -2.35;
+  g.material.opacity = 0.45;
+  g.material.transparent = true;
+  return g;
+}
+let studioGrid = makeStudioGrid(true);
+scene.add(studioGrid);
+
+/* ============================================================================
+ * 4. PROCEDURAL TEXTURES & PERSISTENT SHARED MATERIALS (ZERO SHADER LEAKS!)
+ * ============================================================================ */
+function makePEStripeTexture() {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 128;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#EAB308';
+  ctx.fillRect(0, 0, 128, 128);
+  ctx.fillStyle = '#15803D';
+  ctx.beginPath();
+  ctx.moveTo(0, 0); ctx.lineTo(64, 0); ctx.lineTo(128, 64); ctx.lineTo(128, 128); ctx.lineTo(64, 128); ctx.lineTo(0, 64);
+  ctx.closePath(); ctx.fill();
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(28, 2);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function makeBraidTexture(baseColor, accentColor) {
+  const c = document.createElement('canvas');
+  c.width = 64; c.height = 64;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = baseColor;
+  ctx.fillRect(0, 0, 64, 64);
+  ctx.strokeStyle = accentColor;
+  ctx.lineWidth = 3.5;
+  for (let i = -64; i < 128; i += 14) {
+    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + 64, 64); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(i + 64, 0); ctx.lineTo(i, 64); ctx.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(32, 2);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function makeBoard2HazardTexture() {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#181A1F';
+  ctx.fillRect(0, 0, 128, 256);
+  ctx.strokeStyle = '#EAB308';
+  ctx.lineWidth = 10;
+  for (let y = -128; y < 384; y += 28) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(128, y + 72); ctx.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function makePanelLegendTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 180;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#242932';
+  ctx.fillRect(0, 0, 512, 180);
+  ctx.strokeStyle = '#4B5563';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(8, 8, 496, 164);
+
+  ctx.fillStyle = '#E5E7EB';
+  ctx.font = 'bold 16px Inter, sans-serif';
+  ctx.fillText('ZONE B · SAFE OPERATOR PANEL (GND_LOGIC 3.3V / 5V)', 22, 34);
+
+  const labels = ['LOGIC 5V', 'COMMS', 'READY', 'ARMED', 'CHOPPER', 'FAULT'];
+  ctx.font = 'bold 13px monospace';
+  ctx.textAlign = 'center';
+  labels.forEach((lbl, i) => {
+    const x = 62 + i * 64;
+    ctx.fillStyle = '#CBD5E1';
+    ctx.fillText(lbl, x, 134);
+  });
+  ctx.fillStyle = '#93C5FD';
+  ctx.fillText('SW_LOGIC', 456, 134);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function makeLaptopScreenTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 320;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#181C23';
+  ctx.fillRect(0, 0, 512, 320);
+
+  ctx.fillStyle = '#222834';
+  ctx.fillRect(0, 0, 512, 38);
+  ctx.fillStyle = '#E2E8F0';
+  ctx.font = 'bold 14px Inter, sans-serif';
+  ctx.fillText('REHAB ROBOT HOST · 500 Hz FOC TELEMETRY', 14, 24);
+  ctx.fillStyle = '#34D399';
+  ctx.font = 'bold 12px monospace';
+  ctx.fillText('USB-C OK · CAN 1Mbps', 348, 24);
+
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(16, 52, 240, 248);
+  ctx.beginPath();
+  ctx.arc(136, 176, 82, 0, Math.PI * 2);
+  ctx.strokeStyle = '#3B82F6';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(136, 176, 44, 0, Math.PI * 2);
+  ctx.strokeStyle = '#475569';
+  ctx.setLineDash([4, 4]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#22C55E';
+  ctx.beginPath(); ctx.arc(178, 148, 8, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#94A3B8';
+  ctx.font = '11px monospace';
+  ctx.fillText('2D XY WORKSPACE TARGET', 48, 286);
+
+  const cards = [
+    ['BUS VOLTAGE', '48.1 V DC', '#60A5FA'],
+    ['CHOPPER TRIP', '54.5 V (OFF)', '#F59E0B'],
+    ['RS03 ID1 / ID2', 'ARMED · 14-BIT', '#34D399'],
+    ['GRIP VELOSTAT', 'ADS1115 · 1.42V', '#CBD5E1'],
+    ['SAFETY DOMAIN', 'GND_LOGIC ISO', '#34D399']
+  ];
+  cards.forEach((cd, i) => {
+    const y = 52 + i * 49;
+    ctx.fillStyle = '#222834';
+    ctx.fillRect(270, y, 226, 42);
+    ctx.fillStyle = '#94A3B8';
+    ctx.font = 'bold 10px monospace';
+    ctx.fillText(cd[0], 280, y + 16);
+    ctx.fillStyle = cd[2];
+    ctx.font = 'bold 13px monospace';
+    ctx.fillText(cd[1], 280, y + 34);
+  });
+
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+const TEX = {
+  peStripe: makePEStripeTexture(),
+  braidPwr: makeBraidTexture('#261c1e', '#b92629'),
+  braidCan: makeBraidTexture('#3a2c1c', '#d97706'),
+  braidLogic: makeBraidTexture('#1e2c44', '#2563eb'),
+  hazardSlot: makeBoard2HazardTexture(),
+  panelLegend: makePanelLegendTexture(),
+  laptopScreen: makeLaptopScreenTexture()
+};
+
+const MAT = {
+  desk: new THREE.MeshStandardMaterial({ color: 0xcabaa4, roughness: 0.72, metalness: 0.02, transparent: true, opacity: 0.88 }),
+  aluExtrusion: new THREE.MeshStandardMaterial({ color: 0xbec5ce, roughness: 0.36, metalness: 0.78 }),
+  aluGroove: new THREE.MeshStandardMaterial({ color: 0x3b424c, roughness: 0.72, metalness: 0.45 }),
+  aluMachined: new THREE.MeshStandardMaterial({ color: 0xcdd4de, roughness: 0.28, metalness: 0.82 }),
+  aluBareSanded: new THREE.MeshStandardMaterial({ color: 0xeef4fa, roughness: 0.12, metalness: 0.96 }),
+  darkEndCap: new THREE.MeshStandardMaterial({ color: 0x22262d, roughness: 0.72, metalness: 0.10 }),
+  steelDark: new THREE.MeshStandardMaterial({ color: 0x3a404a, roughness: 0.42, metalness: 0.75 }),
+  brass: new THREE.MeshStandardMaterial({ color: 0xc79b44, roughness: 0.34, metalness: 0.84 }),
+  copper: new THREE.MeshStandardMaterial({ color: 0xc66d3b, roughness: 0.28, metalness: 0.88 }),
+  armTube: new THREE.MeshStandardMaterial({ color: 0x5c626b, roughness: 0.40, metalness: 0.58, side: THREE.DoubleSide }),
+  armTubeInner: new THREE.MeshStandardMaterial({ color: 0x262a31, roughness: 0.78, metalness: 0.3, side: THREE.BackSide, transparent: true, opacity: 0.22 }),
+  armTubeXray: new THREE.MeshPhysicalMaterial({
+    color: 0x8a95a6, roughness: 0.22, metalness: 0.15,
+    transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide
+  }),
+  armJoint: new THREE.MeshStandardMaterial({ color: 0x454b54, roughness: 0.46, metalness: 0.55 }),
+  handleBody: new THREE.MeshStandardMaterial({ color: 0x262a31, roughness: 0.75, metalness: 0.08 }),
+  velostatKapton: new THREE.MeshStandardMaterial({ color: 0xb87324, roughness: 0.35, metalness: 0.22 }),
+  forearmPad: new THREE.MeshStandardMaterial({ color: 0x4c515a, roughness: 0.82, metalness: 0.05 }),
+  motorBody: new THREE.MeshStandardMaterial({ color: 0x2d323b, roughness: 0.38, metalness: 0.72 }),
+  motorCap: new THREE.MeshStandardMaterial({ color: 0x7e8794, roughness: 0.34, metalness: 0.76 }),
+  sensorBox: new THREE.MeshStandardMaterial({ color: 0x20252d, roughness: 0.68, metalness: 0.06 }),
+  nylonWhite: new THREE.MeshStandardMaterial({ color: 0xf1efe9, roughness: 0.55, metalness: 0.02 }),
+  rubberBlack: new THREE.MeshStandardMaterial({ color: 0x191c21, roughness: 0.88, metalness: 0.02 }),
+  encShell: new THREE.MeshStandardMaterial({ color: 0xd6d9de, roughness: 0.56, metalness: 0.04 }),
+  encShellXray: new THREE.MeshPhysicalMaterial({
+    color: 0xd6d9de, roughness: 0.35, metalness: 0.04,
+    transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide
+  }),
+  encDark: new THREE.MeshStandardMaterial({ color: 0x2a303a, roughness: 0.62, metalness: 0.12 }),
+  clearWindow: new THREE.MeshPhysicalMaterial({
+    color: 0xdceeff, roughness: 0.08, metalness: 0.02,
+    transparent: true, opacity: 0.24, depthWrite: false
+  }),
+  pcbGreen: new THREE.MeshStandardMaterial({ color: 0x1a5a3f, roughness: 0.50, metalness: 0.12 }),
+  pcbBlue: new THREE.MeshStandardMaterial({ color: 0x1d4e89, roughness: 0.48, metalness: 0.12 }),
+  termGreen: new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.50 }),
+  icBlack: new THREE.MeshStandardMaterial({ color: 0x1c1f24, roughness: 0.58, metalness: 0.10 }),
+  capBlack: new THREE.MeshStandardMaterial({ color: 0x1b2029, roughness: 0.40, metalness: 0.28 }),
+  resGold: new THREE.MeshStandardMaterial({ color: 0xb9852f, roughness: 0.34, metalness: 0.76 }),
+  ceramicWhite: new THREE.MeshStandardMaterial({ color: 0xefede7, roughness: 0.75, metalness: 0.02 }),
+  estopRed: new THREE.MeshStandardMaterial({ color: 0xc82528, roughness: 0.36, metalness: 0.06 }),
+  estopYellow: new THREE.MeshStandardMaterial({ color: 0xe6b41e, roughness: 0.45, metalness: 0.05 }),
+  hazardSlot: new THREE.MeshStandardMaterial({ map: TEX.hazardSlot, roughness: 0.65 }),
+  panelLegend: new THREE.MeshStandardMaterial({ map: TEX.panelLegend, roughness: 0.58 }),
+  laptopAlu: new THREE.MeshStandardMaterial({ color: 0xc8cdd4, roughness: 0.30, metalness: 0.75 }),
+  laptopScreen: new THREE.MeshStandardMaterial({ map: TEX.laptopScreen, roughness: 0.42, metalness: 0.05 })
+};
+
+// ONE persistent reusable material per Harness ID (ZERO material/shader allocation during animation or toggles!)
+const HARNESS_MATS = {
+  H01: new THREE.MeshStandardMaterial({ color: 0x22262e, roughness: 0.68, metalness: 0.05 }),
+  H02: new THREE.MeshStandardMaterial({ color: 0x2a2e38, roughness: 0.65, metalness: 0.05 }),
+  H03: new THREE.MeshStandardMaterial({ map: TEX.peStripe, roughness: 0.52, metalness: 0.04 }),
+  H04: new THREE.MeshStandardMaterial({ color: 0xc82e31, roughness: 0.48, metalness: 0.05 }),
+  H04_BLK: new THREE.MeshStandardMaterial({ color: 0x23272f, roughness: 0.52, metalness: 0.05 }),
+  H05: new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.48, metalness: 0.05 }),
+  H06: new THREE.MeshStandardMaterial({ map: TEX.braidPwr, roughness: 0.56, metalness: 0.06 }),
+  H07: new THREE.MeshStandardMaterial({ map: TEX.braidPwr, roughness: 0.56, metalness: 0.06 }),
+  H08: new THREE.MeshStandardMaterial({ map: TEX.braidCan, roughness: 0.54, metalness: 0.08 }),
+  H09: new THREE.MeshStandardMaterial({ color: 0xd95f18, roughness: 0.50, metalness: 0.05 }),
+  H10: new THREE.MeshStandardMaterial({ color: 0xea6a1f, roughness: 0.50, metalness: 0.05 }),
+  H11: new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.48, metalness: 0.05 }),
+  H12: new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.50, metalness: 0.06 }),
+  H13: new THREE.MeshStandardMaterial({ color: 0x60a5fa, roughness: 0.48, metalness: 0.05 }),
+  H14: new THREE.MeshStandardMaterial({ color: 0x2c4875, roughness: 0.54, metalness: 0.06 }),
+  H15: new THREE.MeshStandardMaterial({ map: TEX.braidLogic, roughness: 0.54, metalness: 0.06 }),
+  H16: new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.46, metalness: 0.06 })
+};
+
+/* ============================================================================
+ * 5. HELPER GEOMETRY BUILDERS & INTERACTIVE REGISTRY
+ * ============================================================================ */
+const pickableMeshes = [];
+const inspectGroups = new Map(); // id -> { domain, meshes: [], mats: Set }
+const domainGroups = { logic: [], pwr: [], pe: [] };
+const anchorNodes = {};
+
+function registerInspect(meshOrGroup, inspectId, domain) {
+  if (!inspectGroups.has(inspectId)) {
+    inspectGroups.set(inspectId, { domain, meshes: [], mats: new Set() });
+  }
+  const entry = inspectGroups.get(inspectId);
+  meshOrGroup.traverse(obj => {
+    if (obj.isMesh) {
+      obj.userData.inspectId = inspectId;
+      obj.userData.domain = domain;
+      pickableMeshes.push(obj);
+      entry.meshes.push(obj);
+    }
+  });
+}
+
+function makeAnchor(parent, name, x, y, z) {
+  const o = new THREE.Object3D();
+  o.position.set(x * MM, y * MM, z * MM);
+  parent.add(o);
+  anchorNodes[name] = o;
+  return o;
+}
+
+function getWorldPos(anchorName) {
+  const v = new THREE.Vector3();
+  anchorNodes[anchorName].getWorldPosition(v);
+  return v;
+}
+
+function buildTSlotExtrusion(wMm, dMm, lenMm, axis = 'y') {
+  const w = wMm * MM, d = dMm * MM, len = lenMm * MM;
+  const group = new THREE.Group();
+
+  const core = new THREE.Mesh(new THREE.BoxGeometry(w, len, d), MAT.aluExtrusion);
+  core.castShadow = true; core.receiveShadow = true;
+  group.add(core);
+
+  const slotW = 8 * MM, slotDepth = 1.6 * MM;
+  const slotsX = dMm > 60 ? [-20 * MM, 20 * MM] : [0];
+  const slotsZ = wMm > 60 ? [-20 * MM, 20 * MM] : [0];
+
+  slotsX.forEach(oz => {
+    const s1 = new THREE.Mesh(new THREE.BoxGeometry(slotDepth, len - 2 * MM, slotW), MAT.aluGroove);
+    s1.position.set(w / 2 + 0.1 * MM, 0, oz);
+    const s2 = s1.clone(); s2.position.x = -w / 2 - 0.1 * MM;
+    group.add(s1, s2);
+  });
+  slotsZ.forEach(ox => {
+    const s3 = new THREE.Mesh(new THREE.BoxGeometry(slotW, len - 2 * MM, slotDepth), MAT.aluGroove);
+    s3.position.set(ox, 0, d / 2 + 0.1 * MM);
+    const s4 = s3.clone(); s4.position.z = -d / 2 - 0.1 * MM;
+    group.add(s3, s4);
+  });
+
+  const capTop = new THREE.Mesh(new THREE.BoxGeometry(w + 1 * MM, 4 * MM, d + 1 * MM), MAT.darkEndCap);
+  capTop.position.y = len / 2 + 2 * MM;
+  const capBot = capTop.clone(); capBot.position.y = -len / 2 - 2 * MM;
+  group.add(capTop, capBot);
+
+  if (axis === 'x') group.rotation.z = Math.PI / 2;
+  if (axis === 'z') group.rotation.x = Math.PI / 2;
+  return group;
+}
+
+function buildCornerGusset(sizeMm = 32) {
+  const s = sizeMm * MM;
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0); shape.lineTo(s, 0); shape.lineTo(0, s); shape.closePath();
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: 26 * MM, bevelEnabled: false });
+  geo.translate(0, 0, -13 * MM);
+  const m = new THREE.Mesh(geo, MAT.aluMachined);
+  m.castShadow = true;
+  return m;
+}
+
+/* ============================================================================
+ * 6. DESK, CLAMP GANTRY & STATIONARY VERTICAL MAST (EXACT STEP CAD DIMENSIONS)
+ *    Table: 1000×600×40 | Roww: 40×80×500 | Columnn: 40×80×300 | C-links: 40×40
+ * ============================================================================ */
+const staticRobotGroup = new THREE.Group();
+scene.add(staticRobotGroup);
+
+// Desk Slab (Table.STEP: 1000 mm W × 600 mm D × 40 mm thick, Y = 0 top surface)
+const deskMesh = new THREE.Mesh(new THREE.BoxGeometry(1000 * MM, 40 * MM, 600 * MM), MAT.desk);
+deskMesh.position.set(430 * MM, -20 * MM, 0);
+deskMesh.receiveShadow = true;
+staticRobotGroup.add(deskMesh);
+
+const deskEdges = new THREE.LineSegments(
+  new THREE.EdgesGeometry(deskMesh.geometry),
+  new THREE.LineBasicMaterial({ color: 0x8f8373, transparent: true, opacity: 0.55 })
+);
+deskEdges.position.copy(deskMesh.position);
+staticRobotGroup.add(deskEdges);
+
+const clampGroup = new THREE.Group();
+staticRobotGroup.add(clampGroup);
+
+// Exact Compound_Base.STEP Clamp Spacing: 360.0 mm center-to-center (Z = ±180 mm)
+[-180, 180].forEach(zPos => {
+  // C link I.STEP: 40×40×300 mm vertical clamp leg
+  const vLeg = buildTSlotExtrusion(40, 40, 300, 'y');
+  vLeg.position.set(-95 * MM, -48 * MM, zPos * MM);
+  clampGroup.add(vLeg);
+
+  // Row Support.STEP: 40×80×100 mm upper desk resting block
+  const topArm = buildTSlotExtrusion(40, 80, 100, 'x');
+  topArm.position.set(-25 * MM, 20 * MM, zPos * MM);
+  clampGroup.add(topArm);
+
+  // C link II.STEP: 40×40×160 mm under-table clamp arm
+  const botArm = buildTSlotExtrusion(40, 40, 160, 'x');
+  botArm.position.set(-5 * MM, -145 * MM, zPos * MM);
+  clampGroup.add(botArm);
+
+  const g1 = buildCornerGusset(35);
+  g1.position.set(-75 * MM, -125 * MM, zPos * MM);
+  clampGroup.add(g1);
+
+  const screwX = 32 * MM;
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(8 * MM, 8 * MM, 175 * MM, 14), MAT.steelDark);
+  rod.position.set(screwX, -135 * MM, zPos * MM);
+  rod.castShadow = true;
+  clampGroup.add(rod);
+
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(20 * MM, 20 * MM, 15 * MM, 18), MAT.brass);
+  collar.position.set(screwX, -118 * MM, zPos * MM);
+  clampGroup.add(collar);
+
+  // Clamping Pad.STEP: Ø80.0 mm × 15.3 mm thick
+  const clampPad = new THREE.Mesh(new THREE.CylinderGeometry(40 * MM, 38 * MM, 15.3 * MM, 24), MAT.darkEndCap);
+  clampPad.position.set(screwX, -48 * MM, zPos * MM);
+  clampPad.castShadow = true;
+  clampGroup.add(clampPad);
+
+  // Handle PS.STEP: 95.0 mm × Ø10.0 mm T-handle
+  const tBar = new THREE.Mesh(new THREE.CylinderGeometry(5 * MM, 5 * MM, 95 * MM, 10), MAT.steelDark);
+  tBar.rotation.x = Math.PI / 2;
+  tBar.position.set(screwX, -220 * MM, zPos * MM);
+  clampGroup.add(tBar);
+});
+
+// Roww.STEP: 40×80×500 mm main horizontal crossbeam
+const crossBeam = buildTSlotExtrusion(40, 80, 500, 'z');
+crossBeam.position.set(-55 * MM, 80 * MM, 0);
+clampGroup.add(crossBeam);
+
+// Back Plate.STEP (126.5 × 185.0 × 12.0 mm) + Column Support Plate I (160×160×5 mm)
+const mastPlate = new THREE.Mesh(new THREE.BoxGeometry(12 * MM, 185 * MM, 126.5 * MM), MAT.aluMachined);
+mastPlate.position.set(-22 * MM, 142 * MM, 0);
+mastPlate.castShadow = true; mastPlate.receiveShadow = true;
+clampGroup.add(mastPlate);
+
+// Columnn.STEP: 40×80×300 mm stationary vertical aluminum extrusion mast (Y = 80..380 mm)
+const verticalMast = buildTSlotExtrusion(40, 80, 300, 'y');
+verticalMast.position.set(-48 * MM, 230 * MM, 0);
+clampGroup.add(verticalMast);
+
+// T-Slot Cable Clips along -Z face of 40×80 vertical mast
+[145, 225, 295, 360].forEach(yMm => {
+  const clip = new THREE.Mesh(new THREE.BoxGeometry(14 * MM, 10 * MM, 10 * MM), MAT.darkEndCap);
+  clip.position.set(-38 * MM, yMm * MM, -43 * MM);
+  clampGroup.add(clip);
+});
+
+// Mast PE Earth Bond Lug — Mounted cleanly in open bay on -Z face of 40×80 mast (Y = 296, clear of Mid Bearing & Top Mount)!
+const peLugGroup = new THREE.Group();
+peLugGroup.position.set(-48 * MM, 296 * MM, -40.5 * MM);
+clampGroup.add(peLugGroup);
+
+const sandedPatch = new THREE.Mesh(new THREE.BoxGeometry(20 * MM, 20 * MM, 1.4 * MM), MAT.aluBareSanded);
+peLugGroup.add(sandedPatch);
+const starWasher = new THREE.Mesh(new THREE.CylinderGeometry(8.0 * MM, 8.0 * MM, 1.6 * MM, 14), MAT.steelDark);
+starWasher.rotation.x = Math.PI / 2; starWasher.position.z = -1.4 * MM;
+peLugGroup.add(starWasher);
+const ringLug = new THREE.Mesh(new THREE.TorusGeometry(5.2 * MM, 1.8 * MM, 8, 16), MAT.brass);
+ringLug.position.z = -3.0 * MM;
+peLugGroup.add(ringLug);
+const lugBarrel = new THREE.Mesh(new THREE.CylinderGeometry(2.8 * MM, 2.8 * MM, 12 * MM, 10), MAT.brass);
+lugBarrel.rotation.z = Math.PI / 2; lugBarrel.position.set(-8 * MM, 0, -3.0 * MM);
+peLugGroup.add(lugBarrel);
+const peBolt = new THREE.Mesh(new THREE.CylinderGeometry(4.4 * MM, 4.4 * MM, 5.2 * MM, 6), MAT.aluMachined);
+peBolt.rotation.x = Math.PI / 2; peBolt.position.z = -4.6 * MM;
+peLugGroup.add(peBolt);
+
+makeAnchor(peLugGroup, 'PE_MAST_LUG', -14, 0, -3.0);
+registerInspect(peLugGroup, 'PE_LUG', 'pe');
+
+/* ============================================================================
+ * 7. COAXIAL DUAL-RS03 MOTOR TOWER (EXACT STEP DIMENSIONS: 205 mm MOUNT SPAN)
+ *    RS03: Ø95.9 mm | Motor Mount: 110×122×92.7 | Mid Bearing: Ø110×44 mm
+ * ============================================================================ */
+const COAX_X = 39;   // 55 mm forward of Back Plate (exact STEP: 973.8 - 918.8)
+const COAX_Z = 0;
+const Y_L1_TOP = 298; // Upper Proximal Link (Tube1: 300 mm)
+const Y_L1_BOT = 185; // Lower Proximal Link (Tube2: 200 mm)
+const Y_L2_TOP = 238; // Upper Distal Link (Tube2: 200 mm)
+const Y_L2_BOT = 148; // Lower Distal Link (Tube3: 300 mm)
+
+const motorTowerGroup = new THREE.Group();
+staticRobotGroup.add(motorTowerGroup);
+
+function buildRS03Actuator(yCenterMm, isTop) {
+  const g = new THREE.Group();
+  g.position.set(COAX_X * MM, yCenterMm * MM, COAX_Z * MM);
+
+  // RS03.STEP exact OD = 95.9 mm (r = 48 mm) × 53.5 mm body
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(48 * MM, 48 * MM, 53.5 * MM, 28), MAT.motorBody);
+  body.castShadow = true; body.receiveShadow = true;
+  g.add(body);
+
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2;
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(3.8 * MM, 44 * MM, 4.5 * MM), MAT.steelDark);
+    fin.position.set(Math.cos(a) * 48 * MM, 0, Math.sin(a) * 48 * MM);
+    fin.rotation.y = -a;
+    g.add(fin);
+  }
+
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(44 * MM, 46 * MM, 9 * MM, 26), MAT.motorCap);
+  cap.position.y = (isTop ? 30 : -30) * MM;
+  cap.castShadow = true;
+  g.add(cap);
+
+  const connBlock = new THREE.Mesh(new THREE.BoxGeometry(20 * MM, 18 * MM, 24 * MM), MAT.darkEndCap);
+  connBlock.position.set(-38 * MM, 0, -32 * MM);
+  connBlock.rotation.y = Math.PI / 4;
+  g.add(connBlock);
+
+  const xtPlug = new THREE.Mesh(new THREE.BoxGeometry(10 * MM, 9 * MM, 12 * MM), MAT.estopYellow);
+  xtPlug.position.set(-44 * MM, 4 * MM, -40 * MM);
+  g.add(xtPlug);
+
+  const canPlug = new THREE.Mesh(new THREE.BoxGeometry(8 * MM, 6 * MM, 10 * MM), MAT.nylonWhite);
+  canPlug.position.set(-44 * MM, -6 * MM, -40 * MM);
+  g.add(canPlug);
+
+  makeAnchor(g, isTop ? 'MOT1_PORT' : 'MOT2_PORT', -50, 4, -44);
+  makeAnchor(g, isTop ? 'CAN_M1' : 'CAN_M2', -50, -6, -44);
+
+  return g;
+}
+
+// Exact STEP Coaxial Brackets: Top Mount Y=340, Mid Bearing Housing (Ø110×44) Y=247.5, Bot Mount Y=135 (205 mm span!)
+[
+  { y: 340,   h: 24, w: 122, d: 110, r: 55 },
+  { y: 247.5, h: 44, w: 122, d: 110, r: 55 },
+  { y: 135,   h: 24, w: 122, d: 110, r: 55 }
+].forEach(b => {
+  const blk = new THREE.Mesh(new THREE.BoxGeometry(b.w * MM, b.h * MM, b.d * MM), MAT.aluMachined);
+  blk.position.set(10 * MM, b.y * MM, 0);
+  blk.castShadow = true; blk.receiveShadow = true;
+  motorTowerGroup.add(blk);
+
+  const bore = new THREE.Mesh(new THREE.CylinderGeometry(b.r * MM, b.r * MM, (b.h + 2) * MM, 28), MAT.aluMachined);
+  bore.position.set(COAX_X * MM, b.y * MM, 0);
+  motorTowerGroup.add(bore);
+});
+
+const outerShaft = new THREE.Mesh(new THREE.CylinderGeometry(24 * MM, 24 * MM, 185 * MM, 22), MAT.steelDark);
+outerShaft.position.set(COAX_X * MM, 240 * MM, 0);
+motorTowerGroup.add(outerShaft);
+
+const motorTop = buildRS03Actuator(382, true);
+const motorBot = buildRS03Actuator(94, false);
+motorTowerGroup.add(motorTop, motorBot);
+registerInspect(motorTowerGroup, 'RS03_TOWER', 'pwr');
+
+/* ============================================================================
+ * 8. ASYMMETRIC COAXIAL 5-BAR LINKAGE (EXACT STEP TUBE & HANDLE DIMENSIONS)
+ *    Tube1: 300mm | Tube2: 200mm | Tube3: 300mm | Tube5: 115mm | Tube7: 185mm
+ *    All hollow tubes: Ø50.0 mm OD / Ø46.0 mm ID (2.0 mm wall), Ø56.0 mm joints
+ * ============================================================================ */
+const L1_TOP = 300; // First Link (Tube1.STEP = 300.0 mm)
+const L2_TOP = 200; // Third Link (Tube2.STEP = 200.0 mm)
+const L1_BOT = 200; // Second Link (Tube2.STEP = 200.0 mm)
+const L2_BOT = 300; // Fourth Link (Tube3.STEP = 300.0 mm)
+const armGroup = new THREE.Group();
+scene.add(armGroup);
+
+const hollowTubeMeshes = [];
+
+function createHollowLinkMesh(lengthMm, outerRMm = 25, wallMm = 2.0) {
+  const group = new THREE.Group();
+  const len = lengthMm * MM;
+  const rOut = outerRMm * MM;
+  const rIn = (outerRMm - wallMm) * MM;
+
+  const outerGeo = new THREE.CylinderGeometry(rOut, rOut, len, 22, 1, true);
+  outerGeo.rotateZ(-Math.PI / 2);
+  outerGeo.translate(len / 2, 0, 0);
+  const outerMesh = new THREE.Mesh(outerGeo, MAT.armTube);
+  outerMesh.castShadow = true; outerMesh.receiveShadow = true;
+  group.add(outerMesh);
+  hollowTubeMeshes.push(outerMesh);
+
+  const innerGeo = new THREE.CylinderGeometry(rIn, rIn, len - 2 * MM, 16, 1, true);
+  innerGeo.rotateZ(-Math.PI / 2);
+  innerGeo.translate(len / 2, 0, 0);
+  group.add(new THREE.Mesh(innerGeo, MAT.armTubeInner));
+
+  [6 * MM, len - 6 * MM].forEach(px => {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(rOut, 1.4 * MM, 8, 18), MAT.armJoint);
+    ring.rotation.y = Math.PI / 2;
+    ring.position.x = px;
+    group.add(ring);
+  });
+
+  [36 * MM, len - 36 * MM].forEach(px => {
+    const grom = new THREE.Mesh(new THREE.TorusGeometry(5.5 * MM, 2.2 * MM, 8, 14), MAT.rubberBlack);
+    grom.position.set(px, 0, rOut * 0.92);
+    group.add(grom);
+  });
+
+  return group;
+}
+
+function createJointBarrel(heightMm, radiusMm = 26) {
+  const g = new THREE.Group();
+  const cyl = new THREE.Mesh(new THREE.CylinderGeometry(radiusMm * MM, radiusMm * MM, heightMm * MM, 24), MAT.armJoint);
+  cyl.castShadow = true; cyl.receiveShadow = true;
+  g.add(cyl);
+
+  const capTop = new THREE.Mesh(new THREE.CylinderGeometry((radiusMm - 2) * MM, (radiusMm - 1) * MM, 5 * MM, 22), MAT.darkEndCap);
+  capTop.position.y = (heightMm / 2 + 2.5) * MM;
+  const capBot = capTop.clone();
+  capBot.position.y = -(heightMm / 2 + 2.5) * MM;
+  g.add(capTop, capBot);
+  return g;
+}
+
+function createAS5600Housing() {
+  const g = new THREE.Group();
+  const box = new THREE.Mesh(new THREE.BoxGeometry(30 * MM, 14 * MM, 30 * MM), MAT.sensorBox);
+  box.castShadow = true;
+  g.add(box);
+  [[-11, -11], [11, -11], [-11, 11], [11, 11]].forEach(([sx, sz]) => {
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(2.2 * MM, 2.2 * MM, 6 * MM, 8), MAT.nylonWhite);
+    st.position.set(sx * MM, -9 * MM, sz * MM);
+    g.add(st);
+  });
+  const pcb = new THREE.Mesh(new THREE.BoxGeometry(22 * MM, 2 * MM, 22 * MM), MAT.pcbBlue);
+  pcb.position.y = 1 * MM;
+  g.add(pcb);
+  const mag = new THREE.Mesh(new THREE.CylinderGeometry(3.5 * MM, 3.5 * MM, 3 * MM, 12), MAT.aluBareSanded);
+  mag.position.y = -4 * MM;
+  g.add(mag);
+  registerInspect(g, 'ARM_SENSORS', 'logic');
+  return g;
+}
+
+// Exact STEP Hollow Tubes (Ø50.0 mm OD / Ø46.0 mm ID, 2.0 mm wall) & Ø56.0 mm Joint Barrels!
+const linkL1Top = createHollowLinkMesh(L1_TOP, 25, 2.0);
+const linkL1Bot = createHollowLinkMesh(L1_BOT, 25, 2.0);
+const linkL2Top = createHollowLinkMesh(L2_TOP, 25, 2.0);
+const linkL2Bot = createHollowLinkMesh(L2_BOT, 25, 2.0);
+armGroup.add(linkL1Top, linkL1Bot, linkL2Top, linkL2Bot);
+
+const barrelElbowTop = createJointBarrel(112, 28);
+const barrelElbowBot = createJointBarrel(96, 28);
+const barrelWrist = createJointBarrel(134, 28);
+armGroup.add(barrelElbowTop, barrelElbowBot, barrelWrist);
+
+const endEffectorGroup = new THREE.Group();
+armGroup.add(endEffectorGroup);
+
+// Tube5.STEP = 115.0 mm (Ø50/46 mm) Wrist-to-Mux Extension
+const wristExtTube = createHollowLinkMesh(115, 25, 2.0);
+wristExtTube.position.set(0, Y_L2_TOP * MM, 0);
+endEffectorGroup.add(wristExtTube);
+
+const as5600Wrist = createAS5600Housing();
+as5600Wrist.position.set(0, (Y_L2_TOP + 44) * MM, 0);
+endEffectorGroup.add(as5600Wrist);
+makeAnchor(as5600Wrist, 'AS5600_1', 0, 0, 0);
+
+// Cover_Mux.STEP (55×89×56 mm) 3D-Printed Insulated Mux Housing
+const muxGroup = new THREE.Group();
+muxGroup.position.set(112 * MM, Y_L2_TOP * MM, 0);
+endEffectorGroup.add(muxGroup);
+const muxBox = new THREE.Mesh(new THREE.BoxGeometry(55 * MM, 44 * MM, 52 * MM), MAT.sensorBox);
+muxBox.castShadow = true;
+muxGroup.add(muxBox);
+const muxPcb = new THREE.Mesh(new THREE.BoxGeometry(38 * MM, 2.5 * MM, 30 * MM), MAT.pcbBlue);
+muxPcb.position.y = 4 * MM;
+muxGroup.add(muxPcb);
+[[-18, -14], [18, -14], [-18, 14], [18, 14]].forEach(([sx, sz]) => {
+  const ns = new THREE.Mesh(new THREE.CylinderGeometry(2.2 * MM, 2.2 * MM, 6 * MM, 8), MAT.nylonWhite);
+  ns.position.set(sx * MM, -23 * MM, sz * MM);
+  muxGroup.add(ns);
+});
+const muxGrom = new THREE.Mesh(new THREE.TorusGeometry(6.5 * MM, 2.2 * MM, 8, 12), MAT.rubberBlack);
+muxGrom.rotation.y = Math.PI / 2;
+muxGrom.position.set(-28 * MM, 0, 0);
+muxGroup.add(muxGrom);
+registerInspect(muxGroup, 'ARM_SENSORS', 'logic');
+makeAnchor(muxGroup, 'MUX_IN', -28, 0, 0);
+makeAnchor(muxGroup, 'MUX_OUT', 26, 0, 0);
+
+// C_Handle.STEP exact dimensions: 140.0 mm tall × 82.0 mm deep × 65.2 mm wide
+const handleAssembly = new THREE.Group();
+handleAssembly.position.set(174 * MM, Y_L2_TOP * MM, 0);
+endEffectorGroup.add(handleAssembly);
+
+const cSpine = new THREE.Mesh(new THREE.BoxGeometry(18 * MM, 140 * MM, 32 * MM), MAT.handleBody);
+cSpine.position.set(-28 * MM, 4 * MM, 0); cSpine.castShadow = true;
+const cTop = new THREE.Mesh(new THREE.BoxGeometry(66 * MM, 18 * MM, 38 * MM), MAT.handleBody);
+cTop.position.set(0, 68 * MM, 0); cTop.castShadow = true;
+const cBot = new THREE.Mesh(new THREE.BoxGeometry(66 * MM, 16 * MM, 38 * MM), MAT.handleBody);
+cBot.position.set(0, -60 * MM, 0); cBot.castShadow = true;
+handleAssembly.add(cSpine, cTop, cBot);
+
+const gripCore = new THREE.Mesh(new THREE.CylinderGeometry(15 * MM, 16 * MM, 114 * MM, 22), MAT.handleBody);
+gripCore.position.set(14 * MM, 4 * MM, 0); gripCore.castShadow = true;
+handleAssembly.add(gripCore);
+
+const velostatWrap = new THREE.Mesh(new THREE.CylinderGeometry(16.8 * MM, 17.2 * MM, 72 * MM, 22), MAT.velostatKapton);
+velostatWrap.position.set(14 * MM, 4 * MM, 0);
+handleAssembly.add(velostatWrap);
+const cuRing1 = new THREE.Mesh(new THREE.TorusGeometry(17.0 * MM, 1.3 * MM, 8, 22), MAT.copper);
+cuRing1.rotation.x = Math.PI / 2; cuRing1.position.set(14 * MM, 39 * MM, 0);
+const cuRing2 = cuRing1.clone(); cuRing2.position.y = -31 * MM;
+handleAssembly.add(cuRing1, cuRing2);
+makeAnchor(handleAssembly, 'VELOSTAT_BOT', 14, -36, 0);
+makeAnchor(handleAssembly, 'C_BOT_ELBOW', -26, -58, 0);
+makeAnchor(handleAssembly, 'C_TOP_ELBOW', -26, 66, 0);
+
+const deadmanBezel = new THREE.Mesh(new THREE.CylinderGeometry(8.5 * MM, 9.5 * MM, 6 * MM, 14), MAT.steelDark);
+deadmanBezel.position.set(14 * MM, 79 * MM, 0);
+const deadmanCap = new THREE.Mesh(new THREE.CylinderGeometry(6.5 * MM, 6.5 * MM, 7 * MM, 14), MAT.estopRed);
+deadmanCap.position.set(14 * MM, 83 * MM, 0);
+handleAssembly.add(deadmanBezel, deadmanCap);
+makeAnchor(handleAssembly, 'DEADMAN_PT', 14, 70, 0);
+
+// Fifth Link Drop Joint (Tube6.STEP = 97×119 mm) + Sixth Link Forearm (Tube7.STEP = 185.0 mm, Ø50/46 mm!)
+const dropBarrel1 = createJointBarrel(86, 26);
+dropBarrel1.position.set(116 * MM, (Y_L2_TOP - 58) * MM, 0);
+endEffectorGroup.add(dropBarrel1);
+
+const dropHoriz = createHollowLinkMesh(72, 22, 2.0);
+dropHoriz.position.set(116 * MM, (Y_L2_TOP - 90) * MM, 0);
+endEffectorGroup.add(dropHoriz);
+
+const dropBarrel2 = createJointBarrel(92, 27);
+dropBarrel2.position.set(188 * MM, (Y_L2_TOP - 102) * MM, 0);
+endEffectorGroup.add(dropBarrel2);
+
+const as5600Handle = createAS5600Housing();
+as5600Handle.position.set(188 * MM, (Y_L2_TOP - 154) * MM, 0);
+endEffectorGroup.add(as5600Handle);
+makeAnchor(as5600Handle, 'AS5600_2', 0, 6, 0);
+
+// Tube7.STEP = 185.0 mm exact forearm hollow link (Ø50/46 mm)
+const forearmTube = createHollowLinkMesh(185, 25, 2.0);
+forearmTube.position.set(188 * MM, (Y_L2_TOP - 122) * MM, 0);
+endEffectorGroup.add(forearmTube);
+
+const cradleBarrel = createJointBarrel(78, 28);
+cradleBarrel.position.set(373 * MM, (Y_L2_TOP - 110) * MM, 0);
+endEffectorGroup.add(cradleBarrel);
+
+const as5600Cradle = createAS5600Housing();
+as5600Cradle.position.set(373 * MM, (Y_L2_TOP - 156) * MM, 0);
+endEffectorGroup.add(as5600Cradle);
+makeAnchor(as5600Cradle, 'AS5600_3', 0, 6, 0);
+
+// End_Effector_V2.STEP: Arm Support (230×143 mm) on 4× Spring.STEP (Ø9.3×52.9 mm)!
+const cradleGroup = new THREE.Group();
+cradleGroup.position.set(373 * MM, (Y_L2_TOP - 68) * MM, 0);
+endEffectorGroup.add(cradleGroup);
+
+const lowerFlange = new THREE.Mesh(new THREE.BoxGeometry(142 * MM, 10 * MM, 118 * MM), MAT.armJoint);
+lowerFlange.castShadow = true;
+cradleGroup.add(lowerFlange);
+
+const pivotHub = new THREE.Mesh(new THREE.CylinderGeometry(14 * MM, 14 * MM, 36 * MM, 14), MAT.aluMachined);
+pivotHub.rotation.x = Math.PI / 2; pivotHub.position.y = 26 * MM;
+cradleGroup.add(pivotHub);
+
+[[-48, -36], [48, -36], [-48, 36], [48, 36]].forEach(([sx, sz]) => {
+  const springPts = [];
+  for (let i = 0; i <= 22; i++) {
+    const t = i / 22;
+    const ang = t * Math.PI * 9;
+    springPts.push(new THREE.Vector3((sx + Math.cos(ang) * 4.6) * MM, (5 + t * 48) * MM, (sz + Math.sin(ang) * 4.6) * MM));
+  }
+  const spGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(springPts), 24, 1.3 * MM, 6, false);
+  cradleGroup.add(new THREE.Mesh(spGeo, MAT.aluMachined));
+});
+
+const forearmPad = new THREE.Mesh(new THREE.BoxGeometry(195 * MM, 26 * MM, 136 * MM), MAT.forearmPad);
+forearmPad.position.y = 62 * MM;
+forearmPad.castShadow = true; forearmPad.receiveShadow = true;
+cradleGroup.add(forearmPad);
+
+registerInspect(handleAssembly, 'HANDLE_END', 'logic');
+registerInspect(cradleGroup, 'HANDLE_END', 'logic');
+
+/* ============================================================================
+ * 9. ELECTRICAL ENCLOSURE (ENC1 320×230×130 mm) — CLEAN TWO-ZONE INTERNALS
+ * ============================================================================ */
+const encGroup = new THREE.Group();
+scene.add(encGroup);
+
+const encShellMeshes = [];
+const encLidGroup = new THREE.Group();
+const encBodyGroup = new THREE.Group();
+encGroup.add(encBodyGroup, encLidGroup);
+
+const W_ENC = 320 * MM, H_ENC = 130 * MM, D_ENC = 230 * MM, T_WALL = 5 * MM;
+
+const encFloor = new THREE.Mesh(new THREE.BoxGeometry(W_ENC, T_WALL, D_ENC), MAT.encShell);
+encFloor.position.set(0, T_WALL / 2, 0);
+encFloor.castShadow = true; encFloor.receiveShadow = true;
+encBodyGroup.add(encFloor);
+encShellMeshes.push(encFloor);
+
+const wallBack = new THREE.Mesh(new THREE.BoxGeometry(W_ENC, H_ENC - T_WALL, T_WALL), MAT.encShell);
+wallBack.position.set(0, H_ENC / 2, -D_ENC / 2 + T_WALL / 2);
+const wallFront = wallBack.clone(); wallFront.position.z = D_ENC / 2 - T_WALL / 2;
+const wallZoneA = new THREE.Mesh(new THREE.BoxGeometry(T_WALL, H_ENC - T_WALL, D_ENC - 2 * T_WALL), MAT.encShell);
+wallZoneA.position.set(-W_ENC / 2 + T_WALL / 2, H_ENC / 2, 0);
+const wallZoneB = wallZoneA.clone(); wallZoneB.position.x = W_ENC / 2 - T_WALL / 2;
+
+[wallBack, wallFront, wallZoneA, wallZoneB].forEach(w => {
+  w.castShadow = true; w.receiveShadow = true;
+  encBodyGroup.add(w);
+  encShellMeshes.push(w);
+});
+
+// Insulating ABS Zone A / Zone B Partition Rib (notched cleanly for Board 2 + rubber pass-through for isolated PSU_5V secondary)
+const partLower = new THREE.Mesh(new THREE.BoxGeometry(5 * MM, 20 * MM, D_ENC - 14 * MM), MAT.encDark);
+partLower.position.set(0, 15 * MM, 0);
+const partBack = new THREE.Mesh(new THREE.BoxGeometry(5 * MM, 86 * MM, 72 * MM), MAT.encDark);
+partBack.position.set(0, 62 * MM, -75 * MM);
+const partFront = new THREE.Mesh(new THREE.BoxGeometry(5 * MM, 86 * MM, 54 * MM), MAT.encDark);
+partFront.position.set(0, 62 * MM, 83 * MM);
+// Dedicated black rubber grommet in front partition rib for PSU_5V 3kV-isolated DC output into Zone B
+const isoGrom = new THREE.Mesh(new THREE.TorusGeometry(5.5 * MM, 2.2 * MM, 8, 12), MAT.rubberBlack);
+isoGrom.rotation.y = Math.PI / 2;
+isoGrom.position.set(0, 32 * MM, 76 * MM);
+encBodyGroup.add(partLower, partBack, partFront, isoGrom);
+
+// PSU1 Fan Louvers (Zone A outer end wall) & R_DUMP Top Convection Vents
+for (let i = 0; i < 6; i++) {
+  const lv = new THREE.Mesh(new THREE.BoxGeometry(6.5 * MM, 5 * MM, 56 * MM), MAT.rubberBlack);
+  lv.position.set(-160 * MM, (28 + i * 13) * MM, -42 * MM);
+  encBodyGroup.add(lv);
+}
+for (let i = 0; i < 5; i++) {
+  const rv = new THREE.Mesh(new THREE.BoxGeometry(54 * MM, 5 * MM, 6.5 * MM), MAT.rubberBlack);
+  rv.position.set(-54 * MM, (36 + i * 14) * MM, -115 * MM);
+  encBodyGroup.add(rv);
+}
+
+// Removable Service Lid + Bolted Clear Polycarbonate Window over Board 2 & Red 48V LIVE LED
+const lidY = H_ENC - 2.5 * MM;
+[
+  { w: 324, d: 72, x: 0, z: -80 },
+  { w: 324, d: 64, x: 0, z: 84 },
+  { w: 94,  d: 96, x: -115, z: 4 },
+  { w: 108, d: 96, x: 108,  z: 4 }
+].forEach(s => {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(s.w * MM, 5 * MM, s.d * MM), MAT.encShell);
+  m.position.set(s.x * MM, lidY, s.z * MM);
+  m.castShadow = true;
+  encLidGroup.add(m);
+  encShellMeshes.push(m);
+});
+const clearPane = new THREE.Mesh(new THREE.BoxGeometry(124 * MM, 3 * MM, 98 * MM), MAT.clearWindow);
+clearPane.position.set(-6 * MM, lidY, 4 * MM);
+encLidGroup.add(clearPane);
+const winBezel = new THREE.LineSegments(
+  new THREE.EdgesGeometry(new THREE.BoxGeometry(126 * MM, 4 * MM, 100 * MM)),
+  new THREE.LineBasicMaterial({ color: 0x3b434f })
+);
+winBezel.position.set(-6 * MM, lidY + 1 * MM, 4 * MM);
+encLidGroup.add(winBezel);
+
+registerInspect(encBodyGroup, 'ENC1_BOX', 'pe');
+
+// Rear Mast Mounting Brackets (Back of Mast default mode)
+const mastMountBrackets = new THREE.Group();
+encGroup.add(mastMountBrackets);
+[-88, 88].forEach(bx => {
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(24 * MM, 14 * MM, 195 * MM), MAT.aluMachined);
+  rail.position.set(bx * MM, -7 * MM, 0);
+  rail.castShadow = true;
+  const pad = new THREE.Mesh(new THREE.BoxGeometry(28 * MM, 4 * MM, 198 * MM), MAT.rubberBlack);
+  pad.position.set(bx * MM, -1 * MM, 0);
+  mastMountBrackets.add(rail, pad);
+});
+
+const underBrackets = new THREE.Group();
+encGroup.add(underBrackets);
+[-120, 120].forEach(bx => {
+  const br = new THREE.Mesh(new THREE.BoxGeometry(26 * MM, 62 * MM, 28 * MM), MAT.steelDark);
+  br.position.set(bx * MM, 152 * MM, 0);
+  underBrackets.add(br);
+});
+underBrackets.visible = false;
+
+/* --- ZONE A INTERNALS (X ∈ [-155, -8] mm · ZERO crossing into Zone B!) --- */
+
+// J_IEC Mains Inlet (Zone A Outer End Wall, X = -161, Z = +76)
+const iecGroup = new THREE.Group();
+iecGroup.position.set(-161 * MM, 46 * MM, 76 * MM);
+encGroup.add(iecGroup);
+const iecBody = new THREE.Mesh(new THREE.BoxGeometry(22 * MM, 30 * MM, 48 * MM), MAT.rubberBlack);
+const iecRocker = new THREE.Mesh(new THREE.BoxGeometry(6 * MM, 16 * MM, 12 * MM), MAT.estopRed);
+iecRocker.position.set(-10 * MM, 0, -11 * MM);
+iecGroup.add(iecBody, iecRocker);
+makeAnchor(iecGroup, 'IEC_EXT', -14, 0, 10);
+makeAnchor(iecGroup, 'IEC_INT', 14, 0, 0);
+
+// PSU1: 48V / 15-20A SMPS (Zone A Upper-Left: X = -120, Z = -36)
+const psu1Group = new THREE.Group();
+psu1Group.position.set(-120 * MM, 28 * MM, -36 * MM);
+encGroup.add(psu1Group);
+const psu1Body = new THREE.Mesh(new THREE.BoxGeometry(62 * MM, 46 * MM, 126 * MM), MAT.aluExtrusion);
+psu1Body.castShadow = true;
+psu1Group.add(psu1Body);
+const psu1Term = new THREE.Mesh(new THREE.BoxGeometry(56 * MM, 14 * MM, 12 * MM), MAT.rubberBlack);
+psu1Term.position.set(0, -14 * MM, 64 * MM);
+psu1Group.add(psu1Term);
+makeAnchor(psu1Group, 'PSU1_AC', -18, -12, 68);
+makeAnchor(psu1Group, 'PSU1_PE', 0, -12, 68);
+makeAnchor(psu1Group, 'PSU1_DC', 18, -12, 68);
+registerInspect(psu1Group, 'PSU1_48V', 'pwr');
+
+// Off-Board F1 (15A DC PV Fuse) & K1 DC Contactor (Zone A Bottom-Left, right beside PSU1 DC & Board 3 Busbar!)
+const k1Group = new THREE.Group();
+k1Group.position.set(-112 * MM, 24 * MM, 74 * MM);
+encGroup.add(k1Group);
+
+const f1Holder = new THREE.Mesh(new THREE.BoxGeometry(16 * MM, 26 * MM, 40 * MM), MAT.encDark);
+f1Holder.position.set(-18 * MM, 0, 0);
+const f1Cap = new THREE.Mesh(new THREE.BoxGeometry(12 * MM, 9 * MM, 16 * MM), MAT.estopRed);
+f1Cap.position.set(-18 * MM, 14 * MM, 0);
+k1Group.add(f1Holder, f1Cap);
+
+const k1Body = new THREE.Mesh(new THREE.BoxGeometry(34 * MM, 38 * MM, 42 * MM), MAT.rubberBlack);
+k1Body.position.set(12 * MM, 4 * MM, 0); k1Body.castShadow = true;
+k1Group.add(k1Body);
+[-10, 10].forEach(sz => {
+  const stud = new THREE.Mesh(new THREE.CylinderGeometry(3.8 * MM, 3.8 * MM, 13 * MM, 10), MAT.brass);
+  stud.position.set(12 * MM, 28 * MM, sz * MM);
+  k1Group.add(stud);
+});
+makeAnchor(k1Group, 'F1_IN', -18, 12, -16);
+makeAnchor(k1Group, 'F1_OUT', -18, 12, 16);
+makeAnchor(k1Group, 'K1_IN', 12, 30, -10);
+makeAnchor(k1Group, 'K1_OUT', 12, 30, 10);
+registerInspect(k1Group, 'K1_CONT', 'pwr');
+
+// PSU_5V: 5V / 3A Mini Isolated SMPS (Zone A Bottom-Right right beside the partition grommet — ZERO wire overlap!)
+const psu5Group = new THREE.Group();
+psu5Group.position.set(-44 * MM, 22 * MM, 80 * MM);
+encGroup.add(psu5Group);
+const psu5Body = new THREE.Mesh(new THREE.BoxGeometry(52 * MM, 32 * MM, 48 * MM), MAT.aluMachined);
+psu5Body.castShadow = true;
+psu5Group.add(psu5Body);
+makeAnchor(psu5Group, 'PSU5_AC', -24, 2, 12);
+makeAnchor(psu5Group, 'PSU5_PE', -24, 6, -12);
+makeAnchor(psu5Group, 'PSU5_DC', 26, 8, -4);
+registerInspect(psu5Group, 'PSU_5V', 'logic');
+
+// Off-Board R_DUMP (15Ω/100W) + KSD9700 on 150×100×3 mm Al Heatsink Plate (Zone A Top-Center, ≥25mm wall clearance!)
+const rdumpGroup = new THREE.Group();
+rdumpGroup.position.set(-54 * MM, 26 * MM, -74 * MM);
+encGroup.add(rdumpGroup);
+
+[[-22, -24], [22, -24], [-22, 24], [22, 24]].forEach(([sx, sz]) => {
+  const cs = new THREE.Mesh(new THREE.CylinderGeometry(3.2 * MM, 3.2 * MM, 18 * MM, 8), MAT.ceramicWhite);
+  cs.position.set(sx * MM, -10 * MM, sz * MM);
+  rdumpGroup.add(cs);
+});
+const hsPlate = new THREE.Mesh(new THREE.BoxGeometry(58 * MM, 4 * MM, 60 * MM), MAT.aluMachined);
+hsPlate.castShadow = true;
+rdumpGroup.add(hsPlate);
+const rx24 = new THREE.Mesh(new THREE.BoxGeometry(24 * MM, 22 * MM, 48 * MM), MAT.resGold);
+rx24.position.set(0, 13 * MM, 0); rx24.castShadow = true;
+rdumpGroup.add(rx24);
+const ksd = new THREE.Mesh(new THREE.BoxGeometry(10 * MM, 7 * MM, 18 * MM), MAT.aluBareSanded);
+ksd.position.set(14 * MM, 12 * MM, 6 * MM);
+rdumpGroup.add(ksd);
+makeAnchor(rdumpGroup, 'RDUMP_POS', 10, 14, 24);
+makeAnchor(rdumpGroup, 'RDUMP_NEG', -4, 14, 24);
+registerInspect(rdumpGroup, 'RDUMP_HS', 'pwr');
+
+// BOARD 3 PCB (Zone A Center: X = -54, Y = 18, Z = 4)
+const board3Group = new THREE.Group();
+board3Group.position.set(-54 * MM, 18 * MM, 4 * MM);
+encGroup.add(board3Group);
+
+[[-24, -34], [24, -34], [-24, 34], [24, 34]].forEach(([sx, sz]) => {
+  const ns = new THREE.Mesh(new THREE.CylinderGeometry(2.4 * MM, 2.4 * MM, 12 * MM, 8), MAT.nylonWhite);
+  ns.position.set(sx * MM, -6 * MM, sz * MM);
+  board3Group.add(ns);
+});
+const b3Pcb = new THREE.Mesh(new THREE.BoxGeometry(58 * MM, 2.5 * MM, 78 * MM), MAT.pcbGreen);
+b3Pcb.castShadow = true;
+board3Group.add(b3Pcb);
+
+const busbar = new THREE.Mesh(new THREE.BoxGeometry(9 * MM, 3.5 * MM, 70 * MM), MAT.copper);
+busbar.position.set(-22 * MM, 2.2 * MM, 0);
+board3Group.add(busbar);
+
+const dblkHs = new THREE.Mesh(new THREE.BoxGeometry(16 * MM, 28 * MM, 22 * MM), MAT.steelDark);
+dblkHs.position.set(-14 * MM, 15 * MM, 20 * MM);
+board3Group.add(dblkHs);
+
+[-15, 3].forEach(cz => {
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(9.0 * MM, 9.0 * MM, 30 * MM, 16), MAT.capBlack);
+  cap.position.set(-14 * MM, 16 * MM, cz * MM);
+  const capTop = new THREE.Mesh(new THREE.CylinderGeometry(8.3 * MM, 8.3 * MM, 1.4 * MM, 16), MAT.aluMachined);
+  capTop.position.set(-14 * MM, 31.5 * MM, cz * MM);
+  board3Group.add(cap, capTop);
+});
+
+[-32, -23].forEach(fz => {
+  const fuse = new THREE.Mesh(new THREE.BoxGeometry(13 * MM, 11 * MM, 5.5 * MM), MAT.estopYellow);
+  fuse.position.set(-14 * MM, 8 * MM, fz * MM);
+  board3Group.add(fuse);
+});
+
+const xl7015 = new THREE.Mesh(new THREE.BoxGeometry(18 * MM, 9 * MM, 24 * MM), MAT.pcbBlue);
+xl7015.position.set(12 * MM, 6 * MM, 22 * MM);
+const k2Relay = new THREE.Mesh(new THREE.BoxGeometry(14 * MM, 14 * MM, 16 * MM), MAT.pcbBlue);
+k2Relay.position.set(12 * MM, 8 * MM, 0);
+const rPre = new THREE.Mesh(new THREE.BoxGeometry(9 * MM, 9 * MM, 24 * MM), MAT.ceramicWhite);
+rPre.position.set(-1 * MM, 6 * MM, 10 * MM);
+const lm393 = new THREE.Mesh(new THREE.BoxGeometry(8 * MM, 5 * MM, 11 * MM), MAT.icBlack);
+lm393.position.set(12 * MM, 4 * MM, -16 * MM);
+const irfHs = new THREE.Mesh(new THREE.BoxGeometry(12 * MM, 19 * MM, 15 * MM), MAT.aluExtrusion);
+irfHs.position.set(12 * MM, 10 * MM, -30 * MM);
+const b3J7 = new THREE.Mesh(new THREE.BoxGeometry(6 * MM, 7 * MM, 18 * MM), MAT.nylonWhite);
+b3J7.position.set(24 * MM, 4.5 * MM, 8 * MM);
+board3Group.add(xl7015, k2Relay, rPre, lm393, irfHs, b3J7);
+
+const ledHv = new THREE.Mesh(
+  new THREE.SphereGeometry(4 * MM, 12, 12),
+  new THREE.MeshStandardMaterial({ color: 0xdc2626, emissive: 0xdc2626, emissiveIntensity: 0.78, roughness: 0.25 })
+);
+ledHv.position.set(20 * MM, 10 * MM, -5 * MM);
+board3Group.add(ledHv);
+
+makeAnchor(board3Group, 'B3_T1', -22, 8, 30);
+makeAnchor(board3Group, 'B3_T2', -22, 8, 14);
+makeAnchor(board3Group, 'B3_T3', -22, 8, -4);
+makeAnchor(board3Group, 'B3_F2', -14, 12, -32);
+makeAnchor(board3Group, 'B3_F3', -14, 12, -23);
+makeAnchor(board3Group, 'B3_JDUMP_P', 12, 10, -36);
+makeAnchor(board3Group, 'B3_JDUMP_N', 4, 10, -36);
+makeAnchor(board3Group, 'B3_J7', 24, 8, 8);
+makeAnchor(board3Group, 'B3_ESTOP', 16, 10, -10);
+registerInspect(board3Group, 'BOARD3', 'pwr');
+
+/* --- GALVANIC BARRIER: BOARD 2 PCB (Bridges Zone A ↔ Zone B on M3 NYLON Standoffs ONLY!) --- */
+const board2Group = new THREE.Group();
+board2Group.position.set(0, 34 * MM, 10 * MM);
+encGroup.add(board2Group);
+
+[[-24, -26], [24, -26], [-24, 26], [24, 26]].forEach(([sx, sz]) => {
+  const st = new THREE.Mesh(new THREE.CylinderGeometry(2.6 * MM, 2.6 * MM, 28 * MM, 10), MAT.nylonWhite);
+  st.position.set(sx * MM, -14 * MM, sz * MM);
+  board2Group.add(st);
+});
+
+const b2SidePwr = new THREE.Mesh(new THREE.BoxGeometry(27 * MM, 2.5 * MM, 64 * MM), MAT.pcbGreen);
+b2SidePwr.position.set(-16.5 * MM, 0, 0); b2SidePwr.castShadow = true;
+const b2SideLog = new THREE.Mesh(new THREE.BoxGeometry(27 * MM, 2.5 * MM, 64 * MM), MAT.pcbGreen);
+b2SideLog.position.set(16.5 * MM, 0, 0); b2SideLog.castShadow = true;
+const b2TopBridge = new THREE.Mesh(new THREE.BoxGeometry(8 * MM, 2.5 * MM, 5 * MM), MAT.pcbGreen);
+b2TopBridge.position.set(0, 0, -29.5 * MM);
+const b2BotBridge = b2TopBridge.clone(); b2BotBridge.position.z = 29.5 * MM;
+
+const slotEdgeL = new THREE.Mesh(new THREE.BoxGeometry(2.2 * MM, 2.8 * MM, 54 * MM), MAT.hazardSlot);
+slotEdgeL.position.set(-4.2 * MM, 0.2 * MM, 0);
+const slotEdgeR = slotEdgeL.clone(); slotEdgeR.position.x = 4.2 * MM;
+board2Group.add(b2SidePwr, b2SideLog, b2TopBridge, b2BotBridge, slotEdgeL, slotEdgeR);
+
+[-21, -11].forEach(oz => {
+  const opto6n = new THREE.Mesh(new THREE.BoxGeometry(11 * MM, 5.5 * MM, 8.5 * MM), MAT.icBlack);
+  opto6n.position.set(0, 4.2 * MM, oz * MM);
+  const dot = new THREE.Mesh(new THREE.CylinderGeometry(0.9 * MM, 0.9 * MM, 0.6 * MM, 8), MAT.nylonWhite);
+  dot.position.set(3.2 * MM, 7.1 * MM, (oz - 2.2) * MM);
+  board2Group.add(opto6n, dot);
+});
+[-1, 7, 15, 23].forEach(oz => {
+  const pc817 = new THREE.Mesh(new THREE.BoxGeometry(10 * MM, 4.8 * MM, 5.5 * MM), MAT.icBlack);
+  pc817.position.set(0, 3.8 * MM, oz * MM);
+  board2Group.add(pc817);
+});
+
+const mcp2551 = new THREE.Mesh(new THREE.BoxGeometry(8 * MM, 5 * MM, 10 * MM), MAT.icBlack);
+mcp2551.position.set(-16 * MM, 4 * MM, -16 * MM);
+const lm7805 = new THREE.Mesh(new THREE.BoxGeometry(5 * MM, 16 * MM, 10 * MM), MAT.steelDark);
+lm7805.position.set(-18 * MM, 9 * MM, 16 * MM);
+const tvsP6ke = new THREE.Mesh(new THREE.CylinderGeometry(2.2 * MM, 2.2 * MM, 9 * MM, 8), MAT.icBlack);
+tvsP6ke.rotation.x = Math.PI / 2; tvsP6ke.position.set(-24 * MM, 4 * MM, -16 * MM);
+board2Group.add(mcp2551, lm7805, tvsP6ke);
+
+const b2J6 = new THREE.Mesh(new THREE.BoxGeometry(7 * MM, 7 * MM, 26 * MM), MAT.nylonWhite);
+b2J6.position.set(24 * MM, 4.5 * MM, 4 * MM);
+const b2J7 = new THREE.Mesh(new THREE.BoxGeometry(7 * MM, 7 * MM, 18 * MM), MAT.nylonWhite);
+b2J7.position.set(-24 * MM, 4.5 * MM, 4 * MM);
+board2Group.add(b2J6, b2J7);
+
+makeAnchor(board2Group, 'B2_J6', 24, 8, 4);
+makeAnchor(board2Group, 'B2_J7', -24, 8, 4);
+makeAnchor(board2Group, 'B2_CAN', -24, 6, -26);
+registerInspect(board2Group, 'BOARD2', 'pe');
+
+/* --- ZONE B INTERNALS (X > +8 mm · Safe Patient & Logic Island) --- */
+const board1Group = new THREE.Group();
+board1Group.position.set(92 * MM, 18 * MM, 6 * MM);
+encGroup.add(board1Group);
+
+[[-40, -34], [40, -34], [-40, 34], [40, 34]].forEach(([sx, sz]) => {
+  const st = new THREE.Mesh(new THREE.CylinderGeometry(2.4 * MM, 2.4 * MM, 12 * MM, 8), MAT.nylonWhite);
+  st.position.set(sx * MM, -6 * MM, sz * MM);
+  board1Group.add(st);
+});
+const b1Pcb = new THREE.Mesh(new THREE.BoxGeometry(92 * MM, 2.5 * MM, 78 * MM), MAT.pcbGreen);
+b1Pcb.castShadow = true;
+board1Group.add(b1Pcb);
+
+const espPcb = new THREE.Mesh(new THREE.BoxGeometry(56 * MM, 5 * MM, 28 * MM), MAT.encDark);
+espPcb.position.set(8 * MM, 6.5 * MM, -14 * MM);
+const espRf = new THREE.Mesh(new THREE.BoxGeometry(18 * MM, 3.5 * MM, 18 * MM), MAT.aluMachined);
+espRf.position.set(-10 * MM, 10.5 * MM, -14 * MM);
+const espUsb = new THREE.Mesh(new THREE.BoxGeometry(10 * MM, 4 * MM, 9 * MM), MAT.aluMachined);
+espUsb.position.set(36 * MM, 9 * MM, -14 * MM);
+board1Group.add(espPcb, espRf, espUsb);
+
+const ads1115 = new THREE.Mesh(new THREE.BoxGeometry(18 * MM, 4 * MM, 24 * MM), MAT.pcbBlue);
+ads1115.position.set(-16 * MM, 4.5 * MM, 18 * MM);
+const mcp6002 = new THREE.Mesh(new THREE.BoxGeometry(10 * MM, 5 * MM, 8 * MM), MAT.icBlack);
+mcp6002.position.set(6 * MM, 4.5 * MM, 20 * MM);
+const bz1 = new THREE.Mesh(new THREE.CylinderGeometry(6.5 * MM, 6.5 * MM, 10 * MM, 16), MAT.rubberBlack);
+bz1.position.set(24 * MM, 6.5 * MM, 20 * MM);
+const j1ArmTerm = new THREE.Mesh(new THREE.BoxGeometry(10 * MM, 10 * MM, 26 * MM), MAT.termGreen);
+j1ArmTerm.position.set(40 * MM, 6.5 * MM, 18 * MM);
+const b1J6 = new THREE.Mesh(new THREE.BoxGeometry(7 * MM, 7 * MM, 26 * MM), MAT.nylonWhite);
+b1J6.position.set(-40 * MM, 4.5 * MM, 6 * MM);
+const b1JPanel = new THREE.Mesh(new THREE.BoxGeometry(7 * MM, 7 * MM, 18 * MM), MAT.nylonWhite);
+b1JPanel.position.set(40 * MM, 4.5 * MM, -2 * MM);
+const b1J5v = new THREE.Mesh(new THREE.BoxGeometry(10 * MM, 9 * MM, 12 * MM), MAT.termGreen);
+b1J5v.position.set(-38 * MM, 6 * MM, 30 * MM);
+board1Group.add(ads1115, mcp6002, bz1, j1ArmTerm, b1J6, b1JPanel, b1J5v);
+
+makeAnchor(board1Group, 'B1_J6', -40, 8, 6);
+makeAnchor(board1Group, 'B1_J5V', -38, 8, 30);
+makeAnchor(board1Group, 'B1_JPANEL', 40, 8, -2);
+makeAnchor(board1Group, 'B1_USB', 40, 9, -14);
+makeAnchor(board1Group, 'B1_J1ARM', 42, 8, 18);
+registerInspect(board1Group, 'BOARD1', 'logic');
+
+/* --- CABLE GLANDS & FRONT OPERATOR PANEL --- */
+function addCableGland(parent, x, y, z, rotX, rotZ, radiusMm, anchorName) {
+  const g = new THREE.Group();
+  g.position.set(x * MM, y * MM, z * MM);
+  g.rotation.set(rotX, 0, rotZ);
+  const nut = new THREE.Mesh(new THREE.CylinderGeometry(radiusMm * MM, radiusMm * MM, 14 * MM, 8), MAT.rubberBlack);
+  g.add(nut);
+  parent.add(g);
+  makeAnchor(g, anchorName, 0, 8, 0);
+  makeAnchor(g, anchorName + '_INT', 0, -6, 0);
+  return g;
+}
+
+// Zone A Rear/Mast Power Glands (Local Z = -116)
+addCableGland(encGroup, -118, 28, -116, -Math.PI / 2, 0, 8, 'ENC_PE_OUT');
+addCableGland(encGroup, -90,  28, -116, -Math.PI / 2, 0, 9, 'ENC_MOT1_OUT');
+addCableGland(encGroup, -64,  28, -116, -Math.PI / 2, 0, 9, 'ENC_MOT2_OUT');
+addCableGland(encGroup, -26,  28, -116, -Math.PI / 2, 0, 7.5, 'ENC_CAN_OUT');
+
+// Front/Operator Zone B Panel (Local X = +161 mm)
+const panelGroup = new THREE.Group();
+panelGroup.position.set(161 * MM, 68 * MM, 0);
+encGroup.add(panelGroup);
+
+const panelBack = new THREE.Mesh(new THREE.BoxGeometry(3 * MM, 56 * MM, 174 * MM), MAT.encDark);
+panelGroup.add(panelBack);
+const panelGraphic = new THREE.Mesh(new THREE.PlaneGeometry(170 * MM, 52 * MM), MAT.panelLegend);
+panelGraphic.rotation.y = Math.PI / 2;
+panelGraphic.position.x = 1.8 * MM;
+panelGroup.add(panelGraphic);
+
+const ledSpecs = [
+  { z: -64, col: 0xf8fafc, em: 0.7 },
+  { z: -43, col: 0x2563eb, em: 0.7 },
+  { z: -22, col: 0xeab308, em: 0.25 },
+  { z: -1,  col: 0x16a34a, em: 0.75 },
+  { z: 20,  col: 0xea580c, em: 0.2 },
+  { z: 41,  col: 0xdc2626, em: 0.15 }
+];
+ledSpecs.forEach(ls => {
+  const bezel = new THREE.Mesh(new THREE.CylinderGeometry(4.5 * MM, 5 * MM, 4 * MM, 12), MAT.aluMachined);
+  bezel.rotation.z = -Math.PI / 2;
+  bezel.position.set(2.5 * MM, 4 * MM, ls.z * MM);
+  const bulb = new THREE.Mesh(
+    new THREE.SphereGeometry(3.2 * MM, 10, 10),
+    new THREE.MeshStandardMaterial({ color: ls.col, emissive: ls.col, emissiveIntensity: ls.em, roughness: 0.2 })
+  );
+  bulb.position.set(4.5 * MM, 4 * MM, ls.z * MM);
+  panelGroup.add(bezel, bulb);
+});
+
+const swNut = new THREE.Mesh(new THREE.CylinderGeometry(4.5 * MM, 4.5 * MM, 5 * MM, 8), MAT.aluMachined);
+swNut.rotation.z = -Math.PI / 2; swNut.position.set(3 * MM, 4 * MM, 67 * MM);
+const swBat = new THREE.Mesh(new THREE.CylinderGeometry(1.8 * MM, 1.4 * MM, 14 * MM, 8), MAT.aluBareSanded);
+swBat.rotation.z = -Math.PI / 2 + 0.35; swBat.position.set(9 * MM, 6 * MM, 67 * MM);
+panelGroup.add(swNut, swBat);
+
+// Internal panel connector housing mounted cleanly against inside of Zone B wall!
+const panelIntConn = new THREE.Mesh(new THREE.BoxGeometry(8 * MM, 14 * MM, 22 * MM), MAT.nylonWhite);
+panelIntConn.position.set(-6 * MM, -10 * MM, 4 * MM);
+panelGroup.add(panelIntConn);
+
+makeAnchor(panelGroup, 'ENC_PANEL_BACK', -8, -10, 4);
+registerInspect(panelGroup, 'PANEL_LEDS', 'logic');
+
+// Zone B USB-C Bulkhead & PG9 Safe Moving-Arm Gland (strictly aligned with Board 1 ports!)
+const usbPort = new THREE.Mesh(new THREE.BoxGeometry(10 * MM, 12 * MM, 18 * MM), MAT.rubberBlack);
+usbPort.position.set(159 * MM, 26 * MM, -8 * MM);
+encGroup.add(usbPort);
+makeAnchor(encGroup, 'ENC_USB_INT', 154, 26, -8);
+makeAnchor(encGroup, 'ENC_USB_OUT', 166, 26, -8);
+
+addCableGland(encGroup, 162, 26, 24, 0, -Math.PI / 2, 8.5, 'ENC_ARM_OUT');
+makeAnchor(encGroup, 'ENC_POD_ESTOP_OUT', -42, 26, 118);
+makeAnchor(encGroup, 'ENC_POD_PANEL_OUT', 95, 26, 118);
+
+// Integrated Unobstructed 40mm Red Mushroom SW_ESTOP (Strictly mounted on ZONE A side so H09 NEVER crosses Board 2!)
+function buildEStopAssembly() {
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(24 * MM, 26 * MM, 8 * MM, 22), MAT.estopYellow);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(10 * MM, 10 * MM, 16 * MM, 14), MAT.rubberBlack);
+  stem.position.y = 10 * MM;
+  const head = new THREE.Mesh(new THREE.CylinderGeometry(22 * MM, 19 * MM, 14 * MM, 24), MAT.estopRed);
+  head.position.y = 22 * MM; head.castShadow = true;
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(21.5 * MM, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2.6), MAT.estopRed);
+  dome.position.y = 26 * MM;
+  g.add(base, stem, head, dome);
+  registerInspect(g, 'SW_ESTOP', 'pwr');
+  return g;
+}
+
+const encEstop = buildEStopAssembly();
+encGroup.add(encEstop);
+makeAnchor(encEstop, 'ENC_ESTOP_TERM', 0, -8, 0);
+
+/* ============================================================================
+ * 10. WEIGHTED TOP-OF-DESK OPERATOR POD & WINDOWS HOST LAPTOP
+ * ============================================================================ */
+const podGroup = new THREE.Group();
+podGroup.position.set(115 * MM, 0, 265 * MM);
+scene.add(podGroup);
+
+const podBase = new THREE.Mesh(new THREE.BoxGeometry(136 * MM, 46 * MM, 98 * MM), MAT.encDark);
+podBase.position.y = 23 * MM; podBase.castShadow = true; podBase.receiveShadow = true;
+podGroup.add(podBase);
+
+const podEstop = buildEStopAssembly();
+podEstop.position.set(-28 * MM, 48 * MM, 0);
+podGroup.add(podEstop);
+
+ledSpecs.forEach((ls, i) => {
+  const b = new THREE.Mesh(
+    new THREE.SphereGeometry(2.8 * MM, 10, 10),
+    new THREE.MeshStandardMaterial({ color: ls.col, emissive: ls.col, emissiveIntensity: ls.em })
+  );
+  b.position.set((14 + (i % 3) * 18) * MM, 47 * MM, (i < 3 ? -16 : 8) * MM);
+  podGroup.add(b);
+});
+const podSw = new THREE.Mesh(new THREE.CylinderGeometry(2 * MM, 2 * MM, 14 * MM, 8), MAT.aluBareSanded);
+podSw.position.set(32 * MM, 52 * MM, 30 * MM);
+podGroup.add(podSw);
+
+makeAnchor(podGroup, 'POD_ESTOP_IN', -68, 18, -14);
+makeAnchor(podGroup, 'POD_PANEL_IN', -68, 18, 14);
+registerInspect(podBase, 'PANEL_LEDS', 'logic');
+podGroup.visible = false;
+
+// Windows Host Laptop (On 1000×600 mm desk rear-right, clear of forearm cradle!)
+const laptopGroup = new THREE.Group();
+laptopGroup.position.set(770 * MM, 0, -210 * MM);
+laptopGroup.rotation.y = -0.42;
+scene.add(laptopGroup);
+
+const lapBase = new THREE.Mesh(new THREE.BoxGeometry(300 * MM, 12 * MM, 205 * MM), MAT.laptopAlu);
+lapBase.position.y = 6 * MM; lapBase.castShadow = true; lapBase.receiveShadow = true;
+const lapKbd = new THREE.Mesh(new THREE.BoxGeometry(268 * MM, 2 * MM, 100 * MM), MAT.encDark);
+lapKbd.position.set(0, 12.5 * MM, -24 * MM);
+const lapTrack = new THREE.Mesh(new THREE.BoxGeometry(92 * MM, 1.5 * MM, 58 * MM), MAT.aluExtrusion);
+lapTrack.position.set(0, 12.2 * MM, 60 * MM);
+
+const lapLidPivot = new THREE.Group();
+lapLidPivot.position.set(0, 12 * MM, -100 * MM);
+lapLidPivot.rotation.x = -0.32;
+const lapLid = new THREE.Mesh(new THREE.BoxGeometry(300 * MM, 198 * MM, 7 * MM), MAT.laptopAlu);
+lapLid.position.set(0, 99 * MM, 0); lapLid.castShadow = true;
+const lapScreen = new THREE.Mesh(new THREE.PlaneGeometry(282 * MM, 178 * MM), MAT.laptopScreen);
+lapScreen.position.set(0, 100 * MM, 4 * MM);
+lapLidPivot.add(lapLid, lapScreen);
+
+laptopGroup.add(lapBase, lapKbd, lapTrack, lapLidPivot);
+makeAnchor(laptopGroup, 'LAPTOP_USBC', -152, 7, -40);
+registerInspect(laptopGroup, 'LAPTOP', 'logic');
+
+/* ============================================================================
+ * 11. DYNAMIC 3D WIRE HARNESS GENERATOR (ZERO GPU LEAKS, ZERO FLOATING ENDS)
+ * ============================================================================ */
+const staticHarnessGroup = new THREE.Group();
+const armHarnessGroup = new THREE.Group();
+scene.add(staticHarnessGroup, armHarnessGroup);
+
+const harnessMeshes = new Map();
+
+function clearHarnessList(ids) {
+  ids.forEach(id => {
+    const arr = harnessMeshes.get(id) || [];
+    arr.forEach(m => {
+      if (m.parent) m.parent.remove(m);
+      if (m.geometry) m.geometry.dispose();
+      const idx = pickableMeshes.indexOf(m);
+      if (idx >= 0) pickableMeshes.splice(idx, 1);
+      const ig = inspectGroups.get(id);
+      if (ig) {
+        const j = ig.meshes.indexOf(m);
+        if (j >= 0) ig.meshes.splice(j, 1);
+      }
+      const dArr = domainGroups[m.userData.domain];
+      if (dArr) {
+        const k = dArr.indexOf(m);
+        if (k >= 0) dArr.splice(k, 1);
+      }
+    });
+    harnessMeshes.set(id, []);
+  });
+}
+
+function addTubeHarness(parent, id, domain, points, radiusMm, sharedMat, segments = 44) {
+  if (!points || points.length < 2) return null;
+  const curve = new THREE.CatmullRomCurve3(points, false, 'catmullrom', 0.22);
+  const geo = new THREE.TubeGeometry(curve, segments, radiusMm * MM, 8, false);
+  const mesh = new THREE.Mesh(geo, sharedMat);
+  mesh.castShadow = true;
+  mesh.userData.inspectId = id;
+  mesh.userData.domain = domain;
+  mesh.userData.isHarness = true;
+  mesh.visible = state.domains[domain];
+  parent.add(mesh);
+
+  if (!harnessMeshes.has(id)) harnessMeshes.set(id, []);
+  harnessMeshes.get(id).push(mesh);
+  pickableMeshes.push(mesh);
+
+  if (!inspectGroups.has(id)) inspectGroups.set(id, { domain, meshes: [], mats: new Set() });
+  const entry = inspectGroups.get(id);
+  entry.meshes.push(mesh);
+  entry.mats.add(sharedMat);
+  domainGroups[domain].push(mesh);
+  return mesh;
+}
+
+// Convert any anchor inside encGroup into encGroup's LOCAL coordinate space (guaranteed 100% exact connector mating!)
+function encLocalPos(anchorName) {
+  encGroup.updateMatrixWorld(true);
+  const world = getWorldPos(anchorName);
+  return encGroup.worldToLocal(world);
+}
+function encPt(x, y, z) {
+  return new THREE.Vector3(x * MM, y * MM, z * MM);
+}
+
+// Internal Harnesses inside encGroup (anchored directly to connector headers — ZERO mid-air disconnects!)
+function buildInternalEnclosureHarnesses() {
+  const internalIds = ['H02', 'H04', 'H05', 'H10', 'H11', 'H12'];
+  clearHarnessList(internalIds);
+
+  const iecInt = encLocalPos('IEC_INT');
+  const psu1Ac = encLocalPos('PSU1_AC');
+  const psu5Ac = encLocalPos('PSU5_AC');
+  const psu1Dc = encLocalPos('PSU1_DC');
+  const f1In   = encLocalPos('F1_IN');
+  const f1Out  = encLocalPos('F1_OUT');
+  const k1In   = encLocalPos('K1_IN');
+  const k1Out  = encLocalPos('K1_OUT');
+  const b3T1   = encLocalPos('B3_T1');
+  const b3T2   = encLocalPos('B3_T2');
+  const b3T3   = encLocalPos('B3_T3');
+  const b3DumpP = encLocalPos('B3_JDUMP_P');
+  const b3DumpN = encLocalPos('B3_JDUMP_N');
+  const rdumpP  = encLocalPos('RDUMP_POS');
+  const rdumpN  = encLocalPos('RDUMP_NEG');
+  const b3J7    = encLocalPos('B3_J7');
+  const b2J7    = encLocalPos('B2_J7');
+  const psu5Dc  = encLocalPos('PSU5_DC');
+  const b1J5v   = encLocalPos('B1_J5V');
+  const b2J6    = encLocalPos('B2_J6');
+  const b1J6    = encLocalPos('B1_J6');
+
+  // H02: 220V AC Internal Bus (J_IEC -> PSU1 AC & PSU_5V AC, 100% Zone A along bottom/left wall)
+  addTubeHarness(encGroup, 'H02', 'pe', [
+    iecInt, encPt(-146, 22, 62), encPt(-144, 18, 32), psu1Ac
+  ], 2.2, HARNESS_MATS.H02, 22);
+  addTubeHarness(encGroup, 'H02', 'pe', [
+    iecInt, encPt(-142, 16, 104), encPt(-88, 16, 104), psu5Ac
+  ], 2.0, HARNESS_MATS.H02, 22);
+
+  // H04: 12 AWG High-Current 48V Loop: PSU1 -> F1 -> B3 T1 -> D_BLK -> T2 -> K1 -> T3 -> C_BUS
+  addTubeHarness(encGroup, 'H04', 'pwr', [
+    psu1Dc, encPt(-116, 22, 46), f1In
+  ], 3.0, HARNESS_MATS.H04, 16);
+  addTubeHarness(encGroup, 'H04', 'pwr', [
+    f1Out, encPt(-106, 20, 96), encPt(-86, 22, 56), b3T1
+  ], 3.0, HARNESS_MATS.H04, 22);
+  addTubeHarness(encGroup, 'H04', 'pwr', [
+    b3T2, encPt(-84, 34, 42), k1In
+  ], 3.0, HARNESS_MATS.H04, 18);
+  addTubeHarness(encGroup, 'H04', 'pwr', [
+    k1Out, encPt(-88, 38, 60), encPt(-84, 30, 14), b3T3
+  ], 3.0, HARNESS_MATS.H04, 22);
+  // 12 AWG Black GND_PWR return from PSU1 COM to Board 3 busbar
+  addTubeHarness(encGroup, 'H04', 'pwr', [
+    psu1Dc.clone().add(encPt(-8, 0, 0)), encPt(-96, 14, 24), b3T3.clone().add(encPt(0, -4, 6))
+  ], 2.9, HARNESS_MATS.H04_BLK, 18);
+
+  // H05: 16 AWG Silicone Brake Dump Pair (Board 3 J_DUMP -> R_DUMP + KSD9700)
+  addTubeHarness(encGroup, 'H05', 'pwr', [
+    b3DumpP, encPt(-42, 34, -40), rdumpP
+  ], 2.4, HARNESS_MATS.H05, 16);
+  addTubeHarness(encGroup, 'H05', 'pwr', [
+    b3DumpN, encPt(-54, 32, -40), rdumpN
+  ], 2.4, HARNESS_MATS.H04_BLK, 16);
+
+  // H10: J7 (6-Pin JST-XH) Board 2 Side 2 <-> Board 3 (Strictly Zone A, crisp direct harness!)
+  addTubeHarness(encGroup, 'H10', 'pwr', [
+    b2J7, encPt(-27, 46, 13), encPt(-28, 34, 12), b3J7
+  ], 2.4, HARNESS_MATS.H10, 18);
+
+  // H11: Isolated 5V/3A Output (PSU_5V -> Partition Rubber Grommet -> Board 1 J_5VIN — ZERO 48V overlap!)
+  addTubeHarness(encGroup, 'H11', 'logic', [
+    psu5Dc, encPt(-10, 32, 76), encPt(0, 32, 76), encPt(24, 30, 62), b1J5v
+  ], 2.4, HARNESS_MATS.H11, 24);
+
+  // H12: J6 (10-Pin JST-XH) Board 2 Side 1 <-> Board 1 (Strictly Zone B, plugs dead-center into BOTH white headers!)
+  addTubeHarness(encGroup, 'H12', 'logic', [
+    b2J6, encPt(36, 44, 14), encPt(44, 34, 13), b1J6
+  ], 2.7, HARNESS_MATS.H12, 20);
+}
+
+// External & Placement-Dependent Harnesses
+function rebuildPlacementAndExternalHarnesses() {
+  mastMountBrackets.visible = (state.placement === 'mast');
+  underBrackets.visible = (state.placement === 'under');
+  podGroup.visible = (state.placement === 'under');
+  encEstop.visible = (state.placement !== 'under');
+
+  if (state.placement === 'mast') {
+    // DEFAULT: Bolted onto BACK (-X) of Vertical Aluminum Extrusion Mast
+    const m = new THREE.Matrix4().makeBasis(
+      new THREE.Vector3(0, 0, 1),
+      new THREE.Vector3(-1, 0, 0),
+      new THREE.Vector3(0, -1, 0)
+    );
+    encGroup.quaternion.setFromRotationMatrix(m);
+    encGroup.position.set(-76 * MM, 205 * MM, 0);
+
+    // SW_ESTOP mounted strictly on ZONE A top face (Local X = -38 mm, Local Z = -116 mm -> World +Y UP!)
+    // Zero crossing over Board 2 or Zone B!
+    encEstop.position.set(-46 * MM, 82 * MM, -116 * MM);
+    encEstop.rotation.set(-Math.PI / 2, 0, 0);
+  } else if (state.placement === 'desk') {
+    encGroup.quaternion.identity();
+    encGroup.position.set(118 * MM, 0, -195 * MM);
+    // SW_ESTOP mounted on Zone A top-front shoulder facing UP (+World Y)
+    encEstop.position.set(-48 * MM, 131 * MM, 76 * MM);
+    encEstop.rotation.set(0, 0, 0);
+  } else {
+    encGroup.quaternion.identity();
+    encGroup.position.set(125 * MM, -182 * MM, -150 * MM);
+  }
+
+  scene.updateMatrixWorld(true);
+
+  const extIds = ['H01', 'H03', 'H06', 'H07', 'H08', 'H09', 'H13', 'H14'];
+  clearHarnessList(extIds);
+
+  const iecExt = getWorldPos('IEC_EXT');
+  const iecInt = getWorldPos('IEC_INT');
+  const psu1Pe = getWorldPos('PSU1_PE');
+  const psu5Pe = getWorldPos('PSU5_PE');
+  const peInt  = getWorldPos('ENC_PE_OUT_INT');
+  const peOut  = getWorldPos('ENC_PE_OUT');
+  const peLug  = getWorldPos('PE_MAST_LUG');
+
+  const m1Int  = getWorldPos('ENC_MOT1_OUT_INT');
+  const m1Out  = getWorldPos('ENC_MOT1_OUT');
+  const m2Int  = getWorldPos('ENC_MOT2_OUT_INT');
+  const m2Out  = getWorldPos('ENC_MOT2_OUT');
+  const canInt = getWorldPos('ENC_CAN_OUT_INT');
+  const canOut = getWorldPos('ENC_CAN_OUT');
+
+  const m1Port = getWorldPos('MOT1_PORT');
+  const m2Port = getWorldPos('MOT2_PORT');
+  const canM1  = getWorldPos('CAN_M1');
+  const canM2  = getWorldPos('CAN_M2');
+
+  const b3F2   = getWorldPos('B3_F2');
+  const b3F3   = getWorldPos('B3_F3');
+  const b2Can  = getWorldPos('B2_CAN');
+  const b3Estop = getWorldPos('B3_ESTOP');
+
+  const b1Panel = getWorldPos('B1_JPANEL');
+  const b1Usb   = getWorldPos('B1_USB');
+  const usbInt  = getWorldPos('ENC_USB_INT');
+  const usbEnc  = getWorldPos('ENC_USB_OUT');
+  const usbLap  = getWorldPos('LAPTOP_USBC');
+
+  // H01: Single 220V AC IEC Cord dropping cleanly behind desk
+  if (state.placement === 'mast') {
+    addTubeHarness(staticHarnessGroup, 'H01', 'pe', [
+      iecExt,
+      iecExt.clone().add(new THREE.Vector3(0, 0, -46 * MM)),
+      new THREE.Vector3(-125 * MM, 40 * MM, -245 * MM),
+      new THREE.Vector3(-145 * MM, -185 * MM, -290 * MM)
+    ], 4.0, HARNESS_MATS.H01, 28);
+  } else {
+    addTubeHarness(staticHarnessGroup, 'H01', 'pe', [
+      iecExt,
+      iecExt.clone().add(new THREE.Vector3(-48 * MM, 0, 0)),
+      new THREE.Vector3(-90 * MM, iecExt.y - 25 * MM, -335 * MM),
+      new THREE.Vector3(-115 * MM, -210 * MM, -365 * MM)
+    ], 4.0, HARNESS_MATS.H01, 28);
+  }
+
+  // H03: PE Green/Yellow Earth Chain (J_IEC ⏚ -> PSU_5V ⏚ -> PSU1 ⏚ -> Gland -> Mast Lug)
+  addTubeHarness(staticHarnessGroup, 'H03', 'pe', [
+    iecInt, psu5Pe, psu1Pe, peInt, peOut
+  ], 2.1, HARNESS_MATS.H03, 28);
+
+  if (state.placement === 'mast') {
+    addTubeHarness(staticHarnessGroup, 'H03', 'pe', [
+      peOut,
+      peOut.clone().add(new THREE.Vector3(0, 22 * MM, 0)),
+      new THREE.Vector3(-92 * MM, 315 * MM, -118 * MM),
+      new THREE.Vector3(-76 * MM, 304 * MM, -78 * MM),
+      new THREE.Vector3(-64 * MM, 296 * MM, -48 * MM),
+      peLug
+    ], 2.5, HARNESS_MATS.H03, 32);
+  } else if (state.placement === 'desk') {
+    addTubeHarness(staticHarnessGroup, 'H03', 'pe', [
+      peOut,
+      peOut.clone().add(new THREE.Vector3(0, 0, -35 * MM)),
+      new THREE.Vector3(-56 * MM, 44 * MM, -225 * MM),
+      new THREE.Vector3(-60 * MM, 210 * MM, -72 * MM),
+      peLug
+    ], 2.5, HARNESS_MATS.H03, 30);
+  } else {
+    addTubeHarness(staticHarnessGroup, 'H03', 'pe', [
+      peOut,
+      peOut.clone().add(new THREE.Vector3(0, 0, -35 * MM)),
+      new THREE.Vector3(-64 * MM, -105 * MM, -225 * MM),
+      new THREE.Vector3(-62 * MM, 200 * MM, -78 * MM),
+      peLug
+    ], 2.5, HARNESS_MATS.H03, 32);
+  }
+
+  // Mast Vertical T-Slot Routing Track (100% Stationary!)
+  const mastBaseEntry = new THREE.Vector3(-34 * MM, 126 * MM, -48 * MM);
+  const mastMid = new THREE.Vector3(-34 * MM, 240 * MM, -48 * MM);
+  const mastTop = new THREE.Vector3(-34 * MM, 378 * MM, -48 * MM);
+
+  // H06: MOT1_PWR (Top Coaxial RS03, 2×16AWG PET Sleeved)
+  const m1Pts = state.placement === 'mast'
+    ? [b3F2, m1Int, m1Out, m1Out.clone().add(new THREE.Vector3(0, 28 * MM, 0)), new THREE.Vector3(-64 * MM, 358 * MM, -72 * MM), mastTop, m1Port]
+    : state.placement === 'desk'
+      ? [b3F2, m1Int, m1Out, new THREE.Vector3(25 * MM, 28 * MM, -432 * MM), new THREE.Vector3(-42 * MM, 55 * MM, -220 * MM), mastBaseEntry, mastMid, mastTop, m1Port]
+      : [b3F2, m1Int, m1Out, new THREE.Vector3(-15 * MM, -125 * MM, -280 * MM), new THREE.Vector3(-52 * MM, 20 * MM, -92 * MM), mastBaseEntry, mastMid, mastTop, m1Port];
+  addTubeHarness(staticHarnessGroup, 'H06', 'pwr', m1Pts, 3.5, HARNESS_MATS.H06, 44);
+
+  // H07: MOT2_PWR (Bottom Coaxial RS03, 2×16AWG PET Sleeved)
+  const m2Pts = state.placement === 'mast'
+    ? [b3F3, m2Int, m2Out, m2Out.clone().add(new THREE.Vector3(0, 24 * MM, 0)), new THREE.Vector3(-72 * MM, 248 * MM, -64 * MM), new THREE.Vector3(-36 * MM, 134 * MM, -52 * MM), m2Port]
+    : state.placement === 'desk'
+      ? [b3F3, m2Int, m2Out, new THREE.Vector3(48 * MM, 22 * MM, -424 * MM), new THREE.Vector3(-36 * MM, 52 * MM, -205 * MM), new THREE.Vector3(-36 * MM, 126 * MM, -52 * MM), m2Port]
+      : [b3F3, m2Int, m2Out, new THREE.Vector3(10 * MM, -130 * MM, -274 * MM), new THREE.Vector3(-48 * MM, 16 * MM, -86 * MM), new THREE.Vector3(-36 * MM, 126 * MM, -52 * MM), m2Port];
+  addTubeHarness(staticHarnessGroup, 'H07', 'pwr', m2Pts, 3.5, HARNESS_MATS.H07, 42);
+
+  // H08: CAN_BUS (24AWG Shielded Twisted-Pair Daisy-Chain: Board 2 Side 2 -> Gland -> RS03 ID 2 -> RS03 ID 1)
+  const canPath = state.placement === 'mast'
+    ? [b2Can, canInt, canOut, canOut.clone().add(new THREE.Vector3(0, 22 * MM, 0)), new THREE.Vector3(-64 * MM, 245 * MM, -48 * MM), new THREE.Vector3(-30 * MM, 124 * MM, -46 * MM), canM2, new THREE.Vector3(-30 * MM, 240 * MM, -44 * MM), new THREE.Vector3(-30 * MM, 372 * MM, -44 * MM), canM1]
+    : state.placement === 'desk'
+      ? [b2Can, canInt, canOut, new THREE.Vector3(75 * MM, 20 * MM, -418 * MM), new THREE.Vector3(-30 * MM, 48 * MM, -190 * MM), new THREE.Vector3(-30 * MM, 120 * MM, -46 * MM), canM2, new THREE.Vector3(-30 * MM, 240 * MM, -44 * MM), new THREE.Vector3(-30 * MM, 372 * MM, -44 * MM), canM1]
+      : [b2Can, canInt, canOut, new THREE.Vector3(38 * MM, -135 * MM, -268 * MM), new THREE.Vector3(-44 * MM, 15 * MM, -80 * MM), new THREE.Vector3(-30 * MM, 120 * MM, -46 * MM), canM2, new THREE.Vector3(-30 * MM, 240 * MM, -44 * MM), new THREE.Vector3(-30 * MM, 372 * MM, -44 * MM), canM1];
+  addTubeHarness(staticHarnessGroup, 'H08', 'pwr', canPath, 2.5, HARNESS_MATS.H08, 52);
+
+  // H09: ESTOP_LOOP (Strictly inside Zone A!) & H13: J_PANEL (Strictly inside Zone B!)
+  if (state.placement !== 'under') {
+    const estopTerm = getWorldPos('ENC_ESTOP_TERM');
+    const panelBack = getWorldPos('ENC_PANEL_BACK');
+    const estopMid = encGroup.localToWorld(encPt(-46, 56, -55));
+    addTubeHarness(staticHarnessGroup, 'H09', 'pwr', [
+      b3Estop, estopMid, estopTerm
+    ], 2.3, HARNESS_MATS.H09, 20);
+
+    const panelMid = encGroup.localToWorld(encPt(144, 42, 4));
+    addTubeHarness(staticHarnessGroup, 'H13', 'logic', [
+      b1Panel, panelMid, panelBack
+    ], 2.4, HARNESS_MATS.H13, 18);
+  } else {
+    const podEstopIn = getWorldPos('POD_ESTOP_IN');
+    const podPanelIn = getWorldPos('POD_PANEL_IN');
+    const encPodEstop = getWorldPos('ENC_POD_ESTOP_OUT');
+    const encPodPanel = getWorldPos('ENC_POD_PANEL_OUT');
+
+    addTubeHarness(staticHarnessGroup, 'H09', 'pwr', [
+      b3Estop, encPodEstop,
+      new THREE.Vector3(42 * MM, -135 * MM, 185 * MM),
+      new THREE.Vector3(-12 * MM, -110 * MM, 285 * MM),
+      new THREE.Vector3(-18 * MM, 12 * MM, 255 * MM),
+      podEstopIn
+    ], 3.0, HARNESS_MATS.H09, 38);
+
+    addTubeHarness(staticHarnessGroup, 'H13', 'logic', [
+      b1Panel, encPodPanel,
+      new THREE.Vector3(96 * MM, -135 * MM, 195 * MM),
+      new THREE.Vector3(-8 * MM, -108 * MM, 310 * MM),
+      new THREE.Vector3(-12 * MM, 12 * MM, 282 * MM),
+      podPanelIn
+    ], 3.0, HARNESS_MATS.H13, 38);
+  }
+
+  // H14: Direct Laptop USB-C Cable (Board 1 -> Zone B Bulkhead -> Laptop Back-Right on 600mm Desk)
+  if (state.placement === 'mast') {
+    addTubeHarness(staticHarnessGroup, 'H14', 'logic', [
+      b1Usb, usbInt, usbEnc,
+      usbEnc.clone().add(new THREE.Vector3(0, 0, 32 * MM)),
+      new THREE.Vector3(-108 * MM, 14 * MM, 195 * MM),
+      new THREE.Vector3(75 * MM, 12 * MM, -275 * MM),
+      new THREE.Vector3(520 * MM, 12 * MM, -275 * MM),
+      usbLap
+    ], 2.3, HARNESS_MATS.H14, 46);
+  } else if (state.placement === 'desk') {
+    addTubeHarness(staticHarnessGroup, 'H14', 'logic', [
+      b1Usb, usbInt, usbEnc,
+      usbEnc.clone().add(new THREE.Vector3(42 * MM, 0, 0)),
+      new THREE.Vector3(480 * MM, 12 * MM, -265 * MM),
+      usbLap
+    ], 2.3, HARNESS_MATS.H14, 36);
+  } else {
+    addTubeHarness(staticHarnessGroup, 'H14', 'logic', [
+      b1Usb, usbInt, usbEnc,
+      new THREE.Vector3(340 * MM, -145 * MM, -220 * MM),
+      new THREE.Vector3(580 * MM, -115 * MM, -320 * MM),
+      new THREE.Vector3(600 * MM, 14 * MM, -295 * MM),
+      usbLap
+    ], 2.3, HARNESS_MATS.H14, 42);
+  }
+
+  updateArmKinematics();
+  applySelectionStyling();
+}
+
+/* ============================================================================
+ * 12. ASYMMETRIC COAXIAL 5-BAR KINEMATICS (300/200 vs 200/300 mm) & ARM CABLES
+ * ============================================================================ */
+function updateArmKinematics() {
+  const wx = state.wristX;
+  const wz = state.wristZ;
+  const dx = wx - COAX_X;
+  const dz = wz - COAX_Z;
+  let d = Math.hypot(dx, dz);
+  d = Math.max(135, Math.min(L1_TOP + L2_TOP - 20, d));
+
+  const phi = Math.atan2(dz, dx);
+  // Exact Law of Cosines for Asymmetric Coaxial Parallelogram 5-Bar:
+  // Upper Chain: L1_TOP (300 mm) -> L2_TOP (200 mm)
+  const cosTop = Math.max(-0.98, Math.min(0.98, (L1_TOP * L1_TOP + d * d - L2_TOP * L2_TOP) / (2 * L1_TOP * d)));
+  // Lower Chain: L1_BOT (200 mm) -> L2_BOT (300 mm)
+  const cosBot = Math.max(-0.98, Math.min(0.98, (L1_BOT * L1_BOT + d * d - L2_BOT * L2_BOT) / (2 * L1_BOT * d)));
+
+  const thTop = phi - Math.acos(cosTop);
+  const thBot = phi + Math.acos(cosBot);
+
+  const eTopX = COAX_X + L1_TOP * Math.cos(thTop);
+  const eTopZ = COAX_Z + L1_TOP * Math.sin(thTop);
+  const eBotX = COAX_X + L1_BOT * Math.cos(thBot);
+  const eBotZ = COAX_Z + L1_BOT * Math.sin(thBot);
+
+  const wPosX = COAX_X + d * Math.cos(phi);
+  const wPosZ = COAX_Z + d * Math.sin(phi);
+
+  const angL2Top = Math.atan2(wPosZ - eTopZ, wPosX - eTopX);
+  const angL2Bot = Math.atan2(wPosZ - eBotZ, wPosX - eBotX);
+
+  linkL1Top.position.set(COAX_X * MM, Y_L1_TOP * MM, COAX_Z * MM);
+  linkL1Top.rotation.y = -thTop;
+  linkL1Bot.position.set(COAX_X * MM, Y_L1_BOT * MM, COAX_Z * MM);
+  linkL1Bot.rotation.y = -thBot;
+
+  barrelElbowTop.position.set(eTopX * MM, ((Y_L1_TOP + Y_L2_TOP) / 2) * MM, eTopZ * MM);
+  barrelElbowBot.position.set(eBotX * MM, ((Y_L1_BOT + Y_L2_BOT) / 2) * MM, eBotZ * MM);
+
+  linkL2Top.position.set(eTopX * MM, Y_L2_TOP * MM, eTopZ * MM);
+  linkL2Top.rotation.y = -angL2Top;
+  linkL2Bot.position.set(eBotX * MM, Y_L2_BOT * MM, eBotZ * MM);
+  linkL2Bot.rotation.y = -angL2Bot;
+
+  barrelWrist.position.set(wPosX * MM, ((Y_L2_TOP + Y_L2_BOT) / 2) * MM, wPosZ * MM);
+  endEffectorGroup.position.set(wPosX * MM, 0, wPosZ * MM);
+  endEffectorGroup.rotation.y = -phi * 0.25;
+  endEffectorGroup.updateMatrixWorld(true);
+
+  clearHarnessList(['H15', 'H16']);
+
+  const b1Arm     = getWorldPos('B1_J1ARM');
+  const encArmInt = getWorldPos('ENC_ARM_OUT_INT');
+  const encArmOut = getWorldPos('ENC_ARM_OUT');
+  const muxIn     = getWorldPos('MUX_IN');
+  const muxOut    = getWorldPos('MUX_OUT');
+  const s1Pt      = getWorldPos('AS5600_1');
+  const s2Pt      = getWorldPos('AS5600_2');
+  const s3Pt      = getWorldPos('AS5600_3');
+  const veloBot   = getWorldPos('VELOSTAT_BOT');
+  const cBotElb   = getWorldPos('C_BOT_ELBOW');
+  const cTopElb   = getWorldPos('C_TOP_ELBOW');
+  const deadPt    = getWorldPos('DEADMAN_PT');
+
+  const u1x = Math.cos(thTop), u1z = Math.sin(thTop);
+  const n1x = -u1z, n1z = u1x;
+
+  const l1Enter = new THREE.Vector3((COAX_X + 46 * u1x) * MM, Y_L1_TOP * MM, (COAX_Z + 46 * u1z) * MM);
+  const l1Mid   = new THREE.Vector3((COAX_X + (L1_TOP * 0.5) * u1x) * MM, Y_L1_TOP * MM, (COAX_Z + (L1_TOP * 0.5) * u1z) * MM);
+  const l1Exit  = new THREE.Vector3((COAX_X + (L1_TOP - 38) * u1x) * MM, Y_L1_TOP * MM, (COAX_Z + (L1_TOP - 38) * u1z) * MM);
+
+  const elbowLoop1 = new THREE.Vector3((eTopX + 46 * n1x) * MM, (Y_L1_TOP - 10) * MM, (eTopZ + 46 * n1z) * MM);
+  const elbowLoop2 = new THREE.Vector3((eTopX + 48 * n1x) * MM, (Y_L2_TOP + 6) * MM, (eTopZ + 48 * n1z) * MM);
+
+  const u2x = Math.cos(angL2Top), u2z = Math.sin(angL2Top);
+  const n2x = -u2z, n2z = u2x;
+
+  const l2Enter = new THREE.Vector3((eTopX + 38 * u2x) * MM, Y_L2_TOP * MM, (eTopZ + 38 * u2z) * MM);
+  const l2Mid   = new THREE.Vector3((eTopX + (L2_TOP * 0.5) * u2x) * MM, Y_L2_TOP * MM, (eTopZ + (L2_TOP * 0.5) * u2z) * MM);
+  const l2Exit  = new THREE.Vector3((eTopX + (L2_TOP - 38) * u2x) * MM, Y_L2_TOP * MM, (eTopZ + (L2_TOP - 38) * u2z) * MM);
+
+  const wristLoop = new THREE.Vector3((wPosX + 40 * n2x) * MM, Y_L2_TOP * MM, (wPosZ + 40 * n2z) * MM);
+  const wristTubeEntry = new THREE.Vector3(38 * MM, Y_L2_TOP * MM, 0).applyMatrix4(endEffectorGroup.matrixWorld);
+
+  let approachPts;
+  if (state.placement === 'mast') {
+    approachPts = [
+      b1Arm, encArmInt, encArmOut,
+      encArmOut.clone().add(new THREE.Vector3(14 * MM, 18 * MM, 38 * MM)),
+      new THREE.Vector3(-42 * MM, 285 * MM, 138 * MM),
+      new THREE.Vector3(24 * MM, 304 * MM, 64 * MM)
+    ];
+  } else if (state.placement === 'desk') {
+    approachPts = [
+      b1Arm, encArmInt, encArmOut,
+      encArmOut.clone().add(new THREE.Vector3(42 * MM, 32 * MM, 36 * MM)),
+      new THREE.Vector3(145 * MM, 236 * MM, -140 * MM)
+    ];
+  } else {
+    approachPts = [
+      b1Arm, encArmInt, encArmOut,
+      new THREE.Vector3(245 * MM, -110 * MM, 165 * MM),
+      new THREE.Vector3(65 * MM, 160 * MM, 165 * MM),
+      new THREE.Vector3(25 * MM, 298 * MM, 82 * MM)
+    ];
+  }
+
+  const h15MainPts = [
+    ...approachPts,
+    l1Enter, l1Mid, l1Exit,
+    elbowLoop1, elbowLoop2,
+    l2Enter, l2Mid, l2Exit,
+    wristLoop, wristTubeEntry, muxIn
+  ];
+  addTubeHarness(armHarnessGroup, 'H15', 'logic', h15MainPts, 3.0, HARNESS_MATS.H15, 68);
+
+  addTubeHarness(armHarnessGroup, 'H15', 'logic', [
+    wristTubeEntry,
+    wristTubeEntry.clone().lerp(s1Pt, 0.5).add(new THREE.Vector3(0, 24 * MM, 8 * MM)),
+    s1Pt
+  ], 1.7, HARNESS_MATS.H12, 16);
+
+  const dropElbowPt = new THREE.Vector3(116 * MM, (Y_L2_TOP - 90) * MM, 0).applyMatrix4(endEffectorGroup.matrixWorld);
+  const dropMidPt   = new THREE.Vector3(188 * MM, (Y_L2_TOP - 112) * MM, 0).applyMatrix4(endEffectorGroup.matrixWorld);
+  const foreTubeMid = new THREE.Vector3(280 * MM, (Y_L2_TOP - 122) * MM, 0).applyMatrix4(endEffectorGroup.matrixWorld);
+
+  addTubeHarness(armHarnessGroup, 'H15', 'logic', [
+    muxOut, dropElbowPt, dropMidPt, s2Pt
+  ], 1.8, HARNESS_MATS.H12, 20);
+
+  addTubeHarness(armHarnessGroup, 'H15', 'logic', [
+    dropMidPt, foreTubeMid,
+    new THREE.Vector3(373 * MM, (Y_L2_TOP - 122) * MM, 0).applyMatrix4(endEffectorGroup.matrixWorld),
+    s3Pt
+  ], 1.8, HARNESS_MATS.H12, 22);
+
+  const offset = new THREE.Vector3(0, -4.4 * MM, 4.4 * MM);
+  const h16Pts = h15MainPts.map((p, idx) => idx >= approachPts.length ? p.clone().add(offset) : p.clone().add(new THREE.Vector3(0, -3.2 * MM, 3.2 * MM)));
+  addTubeHarness(armHarnessGroup, 'H16', 'logic', h16Pts, 1.9, HARNESS_MATS.H16, 62);
+
+  addTubeHarness(armHarnessGroup, 'H16', 'logic', [
+    muxOut, cBotElb, veloBot
+  ], 1.6, HARNESS_MATS.H16, 16);
+
+  addTubeHarness(armHarnessGroup, 'H16', 'logic', [
+    muxOut, cTopElb, deadPt
+  ], 1.6, HARNESS_MATS.H16, 16);
+
+  applySelectionStyling();
+}
+
+/* ============================================================================
+ * 13. CONTEXT-AWARE 3D CALLOUT PINS (ZERO PANEL OVERLAP, ZERO BLEED-THROUGH!)
+ * ============================================================================ */
+const labelsLayer = document.getElementById('labels-layer');
+const pinConfigs = [
+  { id: 'RS03_TOWER', text: 'Coaxial Dual-RS03 (Zero Flex)', col: '#C82E31',
+    presets: ['overview', 'mast'],
+    pos: () => new THREE.Vector3(COAX_X * MM, 444 * MM, 0) },
+  { id: 'ENC1_BOX',   text: 'ENC1 · 2-Zone Box', col: '#171A1F',
+    presets: ['overview'],
+    pos: () => encGroup.localToWorld(new THREE.Vector3(0, 145 * MM, -10 * MM)) },
+  { id: 'BOARD3',     text: 'Zone A · 48V Power & Chopper', col: '#C82E31',
+    presets: ['enclosure'],
+    pos: () => board3Group.localToWorld(new THREE.Vector3(-12 * MM, 38 * MM, -10 * MM)) },
+  { id: 'BOARD2',     text: 'Board 2 · 4–6mm Iso Slot', col: '#1D8A4E',
+    presets: ['enclosure', 'board2'],
+    pos: () => board2Group.localToWorld(new THREE.Vector3(0, 26 * MM, -24 * MM)) },
+  { id: 'BOARD1',     text: 'Zone B · ESP32-S3 Safe Logic', col: '#2563EB',
+    presets: ['enclosure'],
+    pos: () => board1Group.localToWorld(new THREE.Vector3(10 * MM, 28 * MM, -14 * MM)) },
+  { id: 'PE_LUG',     text: 'PE Mast Earth (<1Ω)', col: '#15803D',
+    presets: ['overview', 'mast', 'pe'],
+    pos: () => getWorldPos('PE_MAST_LUG').add(new THREE.Vector3(0, 22 * MM, -8 * MM)) },
+  { id: 'ARM_SENSORS',text: 'TCA9548A + 3× AS5600', col: '#2563EB',
+    presets: ['overview', 'arm'],
+    pos: () => getWorldPos('MUX_IN').add(new THREE.Vector3(0, 42 * MM, 0)) },
+  { id: 'HANDLE_END', text: 'Velostat Handle (3.3V Safe)', col: '#0284C7',
+    presets: ['overview', 'arm'],
+    pos: () => getWorldPos('DEADMAN_PT').add(new THREE.Vector3(0, 28 * MM, 0)) }
+];
+
+const pinEls = pinConfigs.map(cfg => {
+  const el = document.createElement('div');
+  el.className = 'pin-label';
+  el.innerHTML = `<span class="pin-dot" style="background:${cfg.col}"></span><span>${cfg.text}</span>`;
+  labelsLayer.appendChild(el);
+  return { cfg, el };
+});
+
+function rectsOverlap(x, y, padX, padY, rect) {
+  if (!rect || rect.width === 0 || rect.height === 0) return false;
+  return (x + padX > rect.left - 6) && (x - padX < rect.right + 6) &&
+         (y + 4 > rect.top - 6) && (y - padY < rect.bottom + 6);
+}
+
+function update3DLabels() {
+  if (!state.labelsOn) {
+    labelsLayer.style.display = 'none';
+    return;
+  }
+  labelsLayer.style.display = 'block';
+  const w = window.innerWidth, h = window.innerHeight;
+  const proj = new THREE.Vector3();
+
+  // Live UI bounding rects to prevent ANY label overlap with HUD panels
+  const leftRect = document.getElementById('controls-panel').getBoundingClientRect();
+  const topRect = document.getElementById('topbar').getBoundingClientRect();
+  const dockRect = document.getElementById('cam-dock').getBoundingClientRect();
+  const rightEl = inspectDrawer.classList.contains('open') ? inspectDrawer : hintPill;
+  const rightRect = rightEl.getBoundingClientRect();
+  const tblRect = tableDrawer.classList.contains('open') ? tableDrawer.getBoundingClientRect() : null;
+
+  for (const { cfg, el } of pinEls) {
+    if (!cfg.presets.includes(state.activePreset)) {
+      el.style.display = 'none';
+      continue;
+    }
+    proj.copy(cfg.pos()).project(camera);
+    if (proj.z > 1 || proj.x < -0.96 || proj.x > 0.96 || proj.y < -0.96 || proj.y > 0.96) {
+      el.style.display = 'none';
+      continue;
+    }
+    const sx = (proj.x * 0.5 + 0.5) * w;
+    const sy = (-proj.y * 0.5 + 0.5) * h - 6;
+
+    const halfW = 72, halfH = 22;
+    if (
+      rectsOverlap(sx, sy, halfW, halfH, leftRect) ||
+      rectsOverlap(sx, sy, halfW, halfH, topRect) ||
+      rectsOverlap(sx, sy, halfW, halfH, dockRect) ||
+      rectsOverlap(sx, sy, halfW, halfH, rightRect) ||
+      rectsOverlap(sx, sy, halfW, halfH, tblRect)
+    ) {
+      el.style.display = 'none';
+      continue;
+    }
+
+    el.style.display = 'flex';
+    el.style.left = `${sx}px`;
+    el.style.top = `${sy}px`;
+  }
+}
+
+/* ============================================================================
+ * 14. CAMERA PRESETS (100% UNOBSTRUCTED IN ALL 3 ENCLOSURE PLACEMENTS!)
+ * ============================================================================ */
+let camAnim = null;
+
+function flyCameraTo(eyeVec, targetVec, durationMs = 640) {
+  camAnim = {
+    startEye: camera.position.clone(),
+    startTgt: controls.target.clone(),
+    endEye: eyeVec.clone(),
+    endTgt: targetVec.clone(),
+    t0: performance.now(),
+    dur: durationMs
+  };
+}
+
+function getEnclosureCamera(localEyeMm, localTgtMm) {
+  encGroup.updateMatrixWorld(true);
+  const e = encGroup.localToWorld(new THREE.Vector3(localEyeMm[0] * MM, localEyeMm[1] * MM, localEyeMm[2] * MM));
+  const t = encGroup.localToWorld(new THREE.Vector3(localTgtMm[0] * MM, localTgtMm[1] * MM, localTgtMm[2] * MM));
+  return { e, t };
+}
+
+function applyCameraPreset(preset) {
+  state.activePreset = preset;
+  document.querySelectorAll('.cam-btn').forEach(b => b.classList.toggle('active', b.dataset.preset === preset));
+
+  if (preset === 'overview') {
+    flyCameraTo(new THREE.Vector3(6.5, 5.4, 9.8), new THREE.Vector3(1.75, 1.45, -0.15));
+  } else if (preset === 'mast') {
+    // Unobstructed 3/4 view across the -Z side of the vertical mast showing BOTH coaxial RS03 motors + 48V + CAN + PE!
+    flyCameraTo(new THREE.Vector3(2.35, 3.15, -4.35), new THREE.Vector3(-0.15, 2.35, -0.35));
+  } else if (preset === 'arm') {
+    setArmXray(true);
+    const wPos = new THREE.Vector3(state.wristX * MM, 2.3, state.wristZ * MM);
+    flyCameraTo(wPos.clone().add(new THREE.Vector3(1.65, 2.45, 4.15)), wPos.clone().add(new THREE.Vector3(0.65, -0.3, 0)));
+  } else if (preset === 'enclosure') {
+    if (state.lidMode === 'window') setLidMode('open');
+    const { e, t } = getEnclosureCamera([0, 445, 75], [0, 26, 4]);
+    flyCameraTo(e, t);
+  } else if (preset === 'board2') {
+    if (state.lidMode === 'window') setLidMode('open');
+    const { e, t } = getEnclosureCamera([0, 205, 92], [0, 30, 10]);
+    flyCameraTo(e, t);
+  } else if (preset === 'pe') {
+    // Unobstructed close-up directly onto the sanded bare Al patch, star lock washer, brass ring lug & PE wire!
+    const lugCenter = peLugGroup.getWorldPosition(new THREE.Vector3());
+    flyCameraTo(lugCenter.clone().add(new THREE.Vector3(0.42, 0.24, -1.35)), lugCenter.clone().add(new THREE.Vector3(-0.04, 0, 0)));
+  }
+}
+
+/* ============================================================================
+ * 15. VISIBILITY, X-RAY, LID & SELECTION HIGHLIGHT CONTROLS
+ * ============================================================================ */
+function setLidMode(mode) {
+  state.lidMode = mode;
+  document.querySelectorAll('#seg-lid button').forEach(b => b.classList.toggle('active', b.dataset.val === mode));
+
+  if (mode === 'window') {
+    encLidGroup.visible = true;
+    encShellMeshes.forEach(m => { m.material = MAT.encShell; });
+  } else if (mode === 'open') {
+    encLidGroup.visible = false;
+    encShellMeshes.forEach(m => { m.material = MAT.encShell; });
+  } else {
+    encLidGroup.visible = true;
+    encShellMeshes.forEach(m => { m.material = MAT.encShellXray; });
+  }
+}
+
+function setArmXray(on) {
+  state.armXray = on;
+  document.querySelectorAll('#seg-arm button').forEach(b => b.classList.toggle('active', (b.dataset.val === 'xray') === on));
+  hollowTubeMeshes.forEach(m => { m.material = on ? MAT.armTubeXray : MAT.armTube; });
+}
+
+function applyDomainVisibility() {
+  ['logic', 'pwr', 'pe'].forEach(dom => {
+    const vis = state.domains[dom];
+    domainGroups[dom].forEach(m => { m.visible = vis; });
+    const row = document.querySelector(`.dom-row[data-domain="${dom}"]`);
+    if (row) {
+      row.classList.toggle('off', !vis);
+      row.querySelector('.dom-pill').textContent = vis ? 'ON' : 'OFF';
+    }
+  });
+}
+
+function applySelectionStyling() {
+  const sel = state.selectedId;
+  const hov = state.hoveredId;
+
+  // Update shared harness materials cleanly (ZERO per-mesh material cloning!)
+  Object.entries(HARNESS_MATS).forEach(([key, mat]) => {
+    const id = key.replace('_BLK', '');
+    const item = INSPECT_DB[id];
+    const dom = item ? item.domain : 'pwr';
+    const isSel = id === sel;
+    const isHov = id === hov && !isSel;
+    const dim = sel && !isSel;
+
+    if (isSel) {
+      mat.emissive.setHex(dom === 'pwr' ? 0x7f1d1d : dom === 'pe' ? 0x14532d : 0x1d4ed8);
+      mat.emissiveIntensity = 0.72;
+      mat.transparent = false;
+      mat.opacity = 1.0;
+    } else if (isHov) {
+      mat.emissive.setHex(0x475569);
+      mat.emissiveIntensity = 0.45;
+      mat.transparent = false;
+      mat.opacity = 1.0;
+    } else {
+      mat.emissive.setHex(0x000000);
+      mat.emissiveIntensity = 0.0;
+      mat.transparent = !!dim;
+      mat.opacity = dim ? 0.24 : 1.0;
+    }
+  });
+
+  document.querySelectorAll('#harness-tbody tr').forEach(tr => {
+    tr.classList.toggle('selected', tr.dataset.id === sel);
+  });
+}
+
+/* ============================================================================
+ * 16. CLICK-TO-INSPECT DRAWER & HARNESS CUT/TERMINATION TABLE
+ * ============================================================================ */
+const inspectDrawer = document.getElementById('inspect-drawer');
+const hintPill = document.getElementById('hint-pill');
+const tableDrawer = document.getElementById('table-drawer');
+
+function selectInspectItem(id, focusCam = false) {
+  if (!id || !INSPECT_DB[id]) {
+    state.selectedId = null;
+    inspectDrawer.classList.remove('open');
+    hintPill.style.display = 'block';
+    applySelectionStyling();
+    return;
+  }
+
+  state.selectedId = id;
+  const item = INSPECT_DB[id];
+  const domCls = item.domain === 'logic' ? 'b-logic' : item.domain === 'pwr' ? 'b-pwr' : 'b-pe';
+
+  document.getElementById('ins-badges').innerHTML = `
+    <span class="badge b-id mono">${item.id}</span>
+    <span class="badge ${domCls}">${item.domainLabel}</span>
+  `;
+  document.getElementById('ins-title').textContent = item.name;
+  document.getElementById('ins-body').innerHTML = `
+    <div class="spec-grid">
+      <div class="spec-cell">
+        <div class="spec-k">Gauge / Hardware</div>
+        <div class="spec-v mono">${item.gauge}</div>
+      </div>
+      <div class="spec-cell">
+        <div class="spec-k">Max Rating</div>
+        <div class="spec-v mono">${item.rating}</div>
+      </div>
+      <div class="spec-cell wide">
+        <div class="spec-k">From → To Connectors</div>
+        <div class="spec-v">${item.fromTo}</div>
+      </div>
+      <div class="spec-cell">
+        <div class="spec-k">Sleeving / Mounting</div>
+        <div class="spec-v">${item.sleeving}</div>
+      </div>
+      <div class="spec-cell">
+        <div class="spec-k">Cut Length / Size</div>
+        <div class="spec-v mono">${item.cut}</div>
+      </div>
+    </div>
+    <div>
+      <div class="spec-k" style="margin-bottom:3px;">Signal / Pinout Breakdown</div>
+      <div class="pin-list mono">${item.pins}</div>
+    </div>
+    <div class="redline-box">
+      <strong>Safety Red Line</strong>
+      ${item.redline}
+    </div>
+  `;
+
+  inspectDrawer.classList.add('open');
+  hintPill.style.display = 'none';
+  applySelectionStyling();
+
+  if (focusCam) focusSelectedItem(id);
+}
+
+function focusSelectedItem(id) {
+  const entry = inspectGroups.get(id);
+  if (!entry || !entry.meshes.length) return;
+  if (['H02', 'H04', 'H05', 'H10', 'H11', 'H12', 'BOARD1', 'BOARD2', 'BOARD3', 'PSU1_48V', 'PSU_5V', 'K1_CONT', 'RDUMP_HS'].includes(id)) {
+    applyCameraPreset(id === 'BOARD2' ? 'board2' : 'enclosure');
+    return;
+  }
+  if (['H06', 'H07', 'H08', 'RS03_TOWER'].includes(id)) {
+    applyCameraPreset('mast');
+    return;
+  }
+  if (['H03', 'PE_LUG'].includes(id)) {
+    applyCameraPreset('pe');
+    return;
+  }
+  if (['H15', 'H16', 'ARM_SENSORS', 'HANDLE_END'].includes(id)) {
+    applyCameraPreset('arm');
+    return;
+  }
+
+  const box = new THREE.Box3();
+  entry.meshes.forEach(m => { if (m.visible) box.expandByObject(m); });
+  if (box.isEmpty()) return;
+  const center = new THREE.Vector3();
+  const size = new THREE.Vector3();
+  box.getCenter(center);
+  box.getSize(size);
+  const dist = Math.max(2.0, size.length() * 1.4);
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  if (dir.lengthSq() < 0.01) dir.set(0.6, 0.5, 0.7).normalize();
+  flyCameraTo(center.clone().addScaledVector(dir, dist), center);
+}
+
+function renderHarnessTable() {
+  const tbody = document.getElementById('harness-tbody');
+  const rows = HARNESS_LIST.filter(h => state.tableFilter === 'all' || h.domain === state.tableFilter);
+  tbody.innerHTML = rows.map(h => {
+    const domCls = h.domain === 'logic' ? 'b-logic' : h.domain === 'pwr' ? 'b-pwr' : 'b-pe';
+    const selCls = state.selectedId === h.id ? 'selected' : '';
+    return `
+      <tr data-id="${h.id}" class="${selCls}">
+        <td class="mono" style="font-weight:800;">${h.id}</td>
+        <td style="font-weight:700;">${h.name}</td>
+        <td><span class="badge ${domCls}">${h.domainLabel}</span></td>
+        <td class="mono">${h.gauge}</td>
+        <td>${h.sleeving}</td>
+        <td>${h.fromTo}</td>
+        <td class="mono">${h.rating}</td>
+        <td class="mono">${h.cut}</td>
+        <td style="color:var(--ink-2);">${h.redline}</td>
+      </tr>
+    `;
+  }).join('');
+
+  tbody.querySelectorAll('tr').forEach(tr => {
+    tr.addEventListener('click', () => {
+      const id = tr.dataset.id;
+      const h = INSPECT_DB[id];
+      if (h && !state.domains[h.domain]) {
+        state.domains[h.domain] = true;
+        applyDomainVisibility();
+      }
+      selectInspectItem(id, true);
+    });
+  });
+}
+
+/* ============================================================================
+ * 17. RAYCASTING (HOVER TOOLTIP + CLICK SELECTION)
+ * ============================================================================ */
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+const hoverTip = document.getElementById('hover-tip');
+let downPos = { x: 0, y: 0 };
+
+function raycastAt(clientX, clientY) {
+  pointer.x = (clientX / window.innerWidth) * 2 - 1;
+  pointer.y = -(clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(pickableMeshes, false).filter(h => {
+    let o = h.object;
+    while (o) { if (!o.visible) return false; o = o.parent; }
+    return true;
+  });
+  const harnessHit = hits.find(h => h.object.userData.isHarness);
+  if (harnessHit) return harnessHit.object.userData.inspectId;
+  const nonShell = hits.find(h => h.object.userData.inspectId && h.object.userData.inspectId !== 'ENC1_BOX');
+  if (nonShell) return nonShell.object.userData.inspectId;
+  return hits.length ? hits[0].object.userData.inspectId : null;
+}
+
+renderer.domElement.addEventListener('pointerdown', e => {
+  downPos = { x: e.clientX, y: e.clientY };
+  camAnim = null;
+});
+
+renderer.domElement.addEventListener('pointermove', e => {
+  const hitId = raycastAt(e.clientX, e.clientY);
+  if (hitId !== state.hoveredId) {
+    state.hoveredId = hitId;
+    applySelectionStyling();
+  }
+  if (hitId && INSPECT_DB[hitId]) {
+    const it = INSPECT_DB[hitId];
+    renderer.domElement.style.cursor = 'pointer';
+    hoverTip.innerHTML = `<span class="mono">${it.id}</span> · ${it.name}<div class="tip-sub">${it.domainLabel} · ${it.rating} · Click to inspect</div>`;
+    hoverTip.style.display = 'block';
+    hoverTip.style.left = `${Math.min(window.innerWidth - 260, e.clientX + 14)}px`;
+    hoverTip.style.top = `${Math.max(58, e.clientY - 12)}px`;
+  } else {
+    renderer.domElement.style.cursor = 'grab';
+    hoverTip.style.display = 'none';
+  }
+});
+
+renderer.domElement.addEventListener('pointerup', e => {
+  if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 5) return;
+  selectInspectItem(raycastAt(e.clientX, e.clientY), false);
+});
+
+/* ============================================================================
+ * 18. WIRE UP UI CONTROLS
+ * ============================================================================ */
+document.querySelectorAll('.dom-row').forEach(row => {
+  row.addEventListener('click', () => {
+    const dom = row.dataset.domain;
+    state.domains[dom] = !state.domains[dom];
+    applyDomainVisibility();
+  });
+});
+
+const placeLabels = { mast: 'Rear Mast', desk: 'On-Desk', under: 'Under + Pod' };
+document.querySelectorAll('#seg-placement button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.placement = btn.dataset.val;
+    document.querySelectorAll('#seg-placement button').forEach(b => b.classList.toggle('active', b === btn));
+    document.getElementById('place-tag').textContent = placeLabels[state.placement];
+    rebuildPlacementAndExternalHarnesses();
+    if (state.activePreset === 'enclosure' || state.activePreset === 'board2') {
+      applyCameraPreset(state.activePreset);
+    }
+  });
+});
+
+document.querySelectorAll('#seg-lid button').forEach(btn => {
+  btn.addEventListener('click', () => setLidMode(btn.dataset.val));
+});
+
+document.querySelectorAll('#seg-arm button').forEach(btn => {
+  btn.addEventListener('click', () => setArmXray(btn.dataset.val === 'xray'));
+});
+
+document.querySelectorAll('#seg-labels button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.labelsOn = btn.dataset.val === 'on';
+    document.querySelectorAll('#seg-labels button').forEach(b => b.classList.toggle('active', b === btn));
+  });
+});
+
+const sliderX = document.getElementById('slider-x');
+const sliderZ = document.getElementById('slider-z');
+const valX = document.getElementById('val-x');
+const valZ = document.getElementById('val-z');
+const poseReadout = document.getElementById('pose-readout');
+const btnAnim = document.getElementById('btn-anim');
+
+function syncPoseUI() {
+  sliderX.value = Math.round(state.wristX);
+  sliderZ.value = Math.round(state.wristZ);
+  valX.textContent = Math.round(state.wristX);
+  valZ.textContent = Math.round(state.wristZ);
+  poseReadout.textContent = `X:${Math.round(state.wristX)} Z:${Math.round(state.wristZ)}`;
+}
+
+sliderX.addEventListener('input', () => {
+  state.animating = false;
+  btnAnim.textContent = '▶ Sweep Workspace'; btnAnim.classList.remove('active');
+  state.wristX = Number(sliderX.value);
+  syncPoseUI();
+  updateArmKinematics();
+});
+sliderZ.addEventListener('input', () => {
+  state.animating = false;
+  btnAnim.textContent = '▶ Sweep Workspace'; btnAnim.classList.remove('active');
+  state.wristZ = Number(sliderZ.value);
+  syncPoseUI();
+  updateArmKinematics();
+});
+btnAnim.addEventListener('click', () => {
+  state.animating = !state.animating;
+  btnAnim.textContent = state.animating ? '❚❚ Pause Sweep' : '▶ Sweep Workspace';
+  btnAnim.classList.toggle('active', state.animating);
+});
+document.getElementById('btn-home').addEventListener('click', () => {
+  state.animating = false;
+  btnAnim.textContent = '▶ Sweep Workspace'; btnAnim.classList.remove('active');
+  state.wristX = 390; state.wristZ = 0;
+  syncPoseUI();
+  updateArmKinematics();
+});
+
+document.querySelectorAll('.cam-btn').forEach(btn => {
+  btn.addEventListener('click', () => applyCameraPreset(btn.dataset.preset));
+});
+
+const btnTable = document.getElementById('btn-table');
+function setTableOpen(open) {
+  tableDrawer.classList.toggle('open', open);
+  btnTable.classList.toggle('active', open);
+  document.body.classList.toggle('table-open', open);
+}
+btnTable.addEventListener('click', () => setTableOpen(!tableDrawer.classList.contains('open')));
+document.getElementById('btn-table-close').addEventListener('click', () => setTableOpen(false));
+document.querySelectorAll('[data-tfilter]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.tableFilter = btn.dataset.tfilter;
+    document.querySelectorAll('[data-tfilter]').forEach(b => b.classList.toggle('active', b === btn));
+    renderHarnessTable();
+  });
+});
+
+const btnTheme = document.getElementById('btn-theme');
+btnTheme.addEventListener('click', () => {
+  state.theme = state.theme === 'light' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', state.theme);
+  btnTheme.textContent = state.theme === 'light' ? 'Dark Studio' : 'Light Studio';
+
+  scene.background = new THREE.Color(state.theme === 'light' ? '#E9E6DF' : '#16191F');
+  scene.remove(studioGrid);
+  studioGrid.geometry.dispose();
+  studioGrid.material.dispose();
+  studioGrid = makeStudioGrid(state.theme === 'light');
+  scene.add(studioGrid);
+  keyLight.intensity = state.theme === 'light' ? 1.6 : 1.42;
+  hemiLight.intensity = state.theme === 'light' ? 0.72 : 0.52;
+});
+
+document.getElementById('btn-reset').addEventListener('click', () => {
+  selectInspectItem(null);
+  applyCameraPreset('overview');
+});
+
+const controlsPanel = document.getElementById('controls-panel');
+const btnCollapse = document.getElementById('btn-collapse');
+btnCollapse.addEventListener('click', () => {
+  const c = controlsPanel.classList.toggle('collapsed');
+  btnCollapse.textContent = c ? '+' : '−';
+});
+
+document.getElementById('ins-close').addEventListener('click', () => selectInspectItem(null));
+document.getElementById('ins-clear').addEventListener('click', () => selectInspectItem(null));
+document.getElementById('ins-focus').addEventListener('click', () => {
+  if (state.selectedId) focusSelectedItem(state.selectedId);
+});
+
+/* ============================================================================
+ * 19. INITIALIZATION & ANIMATION LOOP
+ * ============================================================================ */
+buildInternalEnclosureHarnesses();
+rebuildPlacementAndExternalHarnesses();
+renderHarnessTable();
+setLidMode('window');
+setArmXray(false);
+applyDomainVisibility();
+document.getElementById('status-overlay').classList.add('hidden');
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+let lastTime = performance.now();
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+
+  if (camAnim) {
+    const p = Math.min(1, (now - camAnim.t0) / camAnim.dur);
+    const ease = 1 - Math.pow(1 - p, 3);
+    camera.position.lerpVectors(camAnim.startEye, camAnim.endEye, ease);
+    controls.target.lerpVectors(camAnim.startTgt, camAnim.endTgt, ease);
+    if (p >= 1) camAnim = null;
+  }
+
+  if (state.animating) {
+    state.animT += dt * 0.85;
+    state.wristX = 375 + Math.cos(state.animT) * 78;
+    state.wristZ = Math.sin(state.animT * 2) * 105;
+    syncPoseUI();
+    updateArmKinematics();
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+  update3DLabels();
+}
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>

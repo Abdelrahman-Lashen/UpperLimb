@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Rehab Robot — Indicators & 8-State Safety FSM Visualizer (Rev 2.3 Draft)</title>
+<style>
+  /* ==================== INDUSTRIAL HARDWARE MANUAL PALETTE (ANTI-AI-SLOP) ==================== */
+  :root {
+    --paper: #F4F1EA;
+    --surface: #FCFBF8;
+    --surface-inset: #EAE6DC;
+    --ink: #181A1F;
+    --ink-2: #434954;
+    --muted: #707784;
+    --rule: #D6D0C4;
+    --rule-strong: #B8B0A0;
+
+    /* Physical hardware colors */
+    --chassis: #2A2E36;
+    --chassis-top: #343944;
+    --chassis-edge: #1A1D22;
+    --metal: #C7CDD6;
+    --copper: #B86538;
+    --pcb-green: #1E5B43;
+
+    /* IEC 60073 Signal Colors */
+    --c-white: #F8FAFC;
+    --c-blue: #2568B5;
+    --c-yellow: #D99B16;
+    --c-green: #1E8E5A;
+    --c-orange: #DF6618;
+    --c-red: #C82E31;
+    --c-slate: #5A6270;
+
+    --soft-blue: #E7F0FA;
+    --soft-yellow: #FDF5DF;
+    --soft-green: #E4F5EC;
+    --soft-orange: #FCECE1;
+    --soft-red: #FCE7E7;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .mono { font-family: "JetBrains Mono", "Cascadia Code", Consolas, monospace; font-variant-numeric: tabular-nums; }
+
+  /* Header Bar — Crisp Technical Spec Sheet Style */
+  header {
+    background: var(--surface);
+    border-bottom: 1.5px solid var(--ink);
+    padding: 14px 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .hdr-left { display: flex; align-items: center; gap: 14px; }
+  .doc-stamp {
+    background: var(--ink); color: var(--paper);
+    padding: 6px 10px; font-size: 11px; font-weight: 800; letter-spacing: 0.08em;
+    border-radius: 3px;
+  }
+  .hdr-title h1 { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -0.02em; }
+  .hdr-title p { margin: 2px 0 0; font-size: 12px; color: var(--ink-2); }
+  .hdr-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  .hw-btn {
+    border: 1.5px solid var(--ink); background: var(--surface); color: var(--ink);
+    padding: 7px 12px; border-radius: 4px; font-size: 11.5px; font-weight: 700;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    transition: transform 0.08s ease, background 0.12s ease;
+    box-shadow: 0 2px 0 var(--ink);
+  }
+  .hw-btn:active { transform: translateY(2px); box-shadow: none; }
+  .hw-btn:hover { background: var(--surface-inset); }
+  .hw-btn.on { background: var(--ink); color: var(--paper); }
+  .hw-btn.red { border-color: var(--c-red); color: var(--c-red); box-shadow: 0 2px 0 var(--c-red); }
+  .hw-btn.red.on { background: var(--c-red); color: #FFF; }
+  .hw-btn.amber { border-color: #A85B0F; color: #A85B0F; box-shadow: 0 2px 0 #A85B0F; }
+  .hw-btn.amber.on { background: var(--c-orange); color: #FFF; }
+
+  main { max-width: 1380px; margin: 0 auto; padding: 20px 24px 48px; display: flex; flex-direction: column; gap: 20px; }
+
+  /* Two-Column Primary Workbench */
+  .top-grid { display: grid; grid-template-columns: 500px 1fr; gap: 20px; align-items: stretch; }
+  @media (max-width: 1140px) { .top-grid { grid-template-columns: 1fr; } }
+
+  .sheet-card {
+    background: var(--surface);
+    border: 1px solid var(--rule-strong);
+    border-radius: 6px;
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .card-bar {
+    padding: 10px 16px;
+    background: var(--surface-inset);
+    border-bottom: 1px solid var(--rule-strong);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .eyebrow {
+    font-size: 10.5px; font-weight: 800; text-transform: uppercase;
+    letter-spacing: 0.08em; color: var(--ink-2);
+  }
+  .tag {
+    font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 3px;
+    border: 1px solid currentColor;
+  }
+  .tag.safe { color: var(--c-green); background: var(--soft-green); }
+  .tag.warn { color: #A85B0F; background: var(--soft-orange); }
+  .tag.red  { color: var(--c-red); background: var(--soft-red); }
+  .tag.blue { color: var(--c-blue); background: var(--soft-blue); }
+
+  /* ==================== PHYSICAL ENCLOSURE FRONT PANEL ==================== */
+  .panel-stage {
+    padding: 18px;
+    background:
+      linear-gradient(90deg, rgba(24,26,31,0.03) 1px, transparent 1px),
+      linear-gradient(rgba(24,26,31,0.03) 1px, transparent 1px);
+    background-size: 16px 16px;
+    display: flex; flex-direction: column; gap: 14px; flex: 1;
+  }
+
+  .bezel-plate {
+    background: linear-gradient(180deg, #353A45 0%, #262A32 100%);
+    border: 2px solid #16191F;
+    border-radius: 8px;
+    padding: 18px 16px 16px;
+    position: relative;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 8px 18px rgba(24,26,31,0.16);
+    color: #E5E8EE;
+  }
+  .screw {
+    position: absolute; width: 10px; height: 10px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #D9DFE8, #6E7685);
+    border: 1px solid #16191F;
+  }
+  .screw.tl { top: 8px; left: 8px; } .screw.tr { top: 8px; right: 8px; }
+  .screw.bl { bottom: 8px; left: 8px; } .screw.br { bottom: 8px; right: 8px; }
+
+  .plate-engraving {
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid rgba(255,255,255,0.12);
+    padding: 0 12px 8px; margin-bottom: 14px;
+    font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase; color: #A6B0BF;
+  }
+
+  /* Machined LED Array */
+  .led-bank {
+    display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px;
+    padding: 0 4px 14px; border-bottom: 1px dashed rgba(255,255,255,0.12);
+  }
+  .led-unit {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    cursor: pointer; padding: 4px 2px; border-radius: 4px;
+  }
+  .led-unit:hover { background: rgba(255,255,255,0.05); }
+  .led-ring {
+    width: 30px; height: 30px; border-radius: 50%;
+    background: conic-gradient(#D5DCE6, #7E8796, #EEF2F7, #68707E, #D5DCE6);
+    padding: 4px; display: grid; place-items: center;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.45), inset 0 1px 1px rgba(255,255,255,0.5);
+  }
+  .led-lens {
+    width: 100%; height: 100%; border-radius: 50%;
+    position: relative; transition: opacity 0.14s ease, filter 0.14s ease;
+    border: 1px solid rgba(0,0,0,0.35);
+  }
+  .led-lens::after {
+    content: ""; position: absolute; top: 3px; left: 4px; width: 6px; height: 4px;
+    border-radius: 50%; background: rgba(255,255,255,0.65); transform: rotate(-25deg);
+  }
+  .led-lens.off { opacity: 0.18; filter: saturate(0.25) brightness(0.45); }
+  .led-lens.on  { opacity: 1; box-shadow: inset 0 -2px 4px rgba(0,0,0,0.28), 0 0 8px var(--led-tint); }
+  @keyframes blinkSlow { 0%,49%{opacity:1;} 50%,100%{opacity:0.18; filter:brightness(0.45);} }
+  @keyframes blinkFast { 0%,49%{opacity:1;} 50%,100%{opacity:0.16; filter:brightness(0.45);} }
+  .led-lens.slow { animation: blinkSlow 1.0s steps(1) infinite; box-shadow: 0 0 8px var(--led-tint); }
+  .led-lens.fast { animation: blinkFast 0.24s steps(1) infinite; box-shadow: 0 0 8px var(--led-tint); }
+
+  .led-lbl { font-size: 9px; font-weight: 800; letter-spacing: 0.06em; color: #E2E6EE; text-align: center; }
+  .led-pin { font-size: 8.5px; color: #8F99AA; text-align: center; }
+
+  /* Lower Operator Deck: SW_LOGIC, Deadman, Clear HV Window, E-STOP */
+  .deck-row {
+    display: grid; grid-template-columns: 92px 1fr 112px; gap: 12px;
+    align-items: center; padding: 14px 6px 4px;
+  }
+
+  /* Physical Toggle Switch */
+  .toggle-box { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .toggle-btn {
+    width: 44px; height: 60px; border-radius: 6px; border: 1.5px solid #12151A;
+    background: #1B1F27; cursor: pointer; position: relative;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 5px 0;
+  }
+  .toggle-bat {
+    width: 18px; height: 26px; border-radius: 4px;
+    background: linear-gradient(90deg, #8E97A6, #E7ECF3, #798190);
+    border: 1px solid #111; transition: transform 0.15s ease;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+  }
+  .toggle-btn.on .toggle-bat { transform: translateY(-2px); background: linear-gradient(90deg, #9AD5B7, #EBF9F2, #5BA882); }
+  .toggle-btn.off .toggle-bat { transform: translateY(20px); }
+
+  /* Clear Acrylic Window Showing Board 3 48V LIVE LED + Bus Cap Gauge */
+  .hv-window {
+    background: #171D26;
+    border: 1.5px solid #596579;
+    border-radius: 6px;
+    padding: 9px 11px;
+    position: relative;
+    box-shadow: inset 0 2px 10px rgba(0,0,0,0.55);
+  }
+  .hv-window-tag {
+    font-size: 8.5px; font-weight: 800; letter-spacing: 0.08em; color: #95A2B5;
+    display: flex; justify-content: space-between; margin-bottom: 6px;
+  }
+  .hv-row { display: flex; align-items: center; gap: 10px; }
+  .hv-bar-track { flex: 1; height: 8px; background: #2A3140; border-radius: 3px; overflow: hidden; }
+  .hv-bar-fill { height: 100%; background: var(--c-red); transition: width 0.25s ease; }
+
+  /* Physical 40mm Industrial NC Mushroom E-Stop */
+  .estop-wrap { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  .estop-plate {
+    width: 86px; height: 86px; border-radius: 8px;
+    background: #E2B714; border: 2px solid #14171D;
+    display: grid; place-items: center; position: relative;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.45);
+  }
+  .estop-plate::before {
+    content: "EMERGENCY STOP"; position: absolute; top: 3px;
+    font-size: 6.5px; font-weight: 900; letter-spacing: 0.04em; color: #16181D;
+  }
+  .estop-cap {
+    width: 56px; height: 56px; border-radius: 50%; border: 2px solid #6E1012;
+    background: radial-gradient(circle at 35% 30%, #E74C4F, #B51F22 72%, #7D1214);
+    color: #FFF; font-size: 8.5px; font-weight: 900; letter-spacing: 0.04em;
+    cursor: pointer; transition: transform 0.12s ease, box-shadow 0.12s ease;
+    box-shadow: 0 5px 0 #6E1012, 0 7px 12px rgba(0,0,0,0.45);
+    margin-top: 6px;
+  }
+  .estop-cap.pressed {
+    transform: translateY(4px);
+    box-shadow: 0 1px 0 #6E1012, inset 0 2px 6px rgba(0,0,0,0.4);
+    background: radial-gradient(circle at 40% 40%, #C6282B, #8E1518);
+  }
+
+  /* Interactive Bench Trigger Strip */
+  .bench-triggers {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+  }
+  .bz-strip {
+    background: var(--surface); border: 1px solid var(--rule-strong); border-radius: 5px;
+    padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .bz-bars { display: flex; align-items: flex-end; gap: 3px; height: 22px; }
+  .bz-bars span { width: 4px; border-radius: 2px; background: var(--rule-strong); transition: height 0.15s ease, background 0.15s ease; }
+
+  /* ==================== DIRECTED 8-STATE FSM DIAGRAM ==================== */
+  .fsm-wrap { padding: 14px; flex: 1; display: flex; flex-direction: column; gap: 10px; }
+  .fsm-svg { width: 100%; height: auto; display: block; background: var(--paper); border: 1px solid var(--rule); border-radius: 5px; }
+  .fsm-node { cursor: pointer; }
+  .fsm-node rect { transition: stroke-width 0.14s ease, fill 0.14s ease; }
+  .fsm-node:hover rect { stroke-width: 2.4; }
+  .fsm-edge { fill: none; stroke: var(--rule-strong); stroke-width: 1.5; transition: stroke 0.16s ease, stroke-width 0.16s ease, opacity 0.16s ease; }
+  .fsm-edge.active-edge { stroke: var(--ink); stroke-width: 2.4; opacity: 1; }
+  .fsm-edge.dim-edge { opacity: 0.28; }
+
+  .state-brief {
+    display: grid; grid-template-columns: 1.4fr 1fr; gap: 12px;
+    background: var(--surface-inset); border: 1px solid var(--rule-strong);
+    border-radius: 5px; padding: 12px 14px;
+  }
+  @media (max-width: 720px) { .state-brief { grid-template-columns: 1fr; } }
+
+  /* ==================== BOTTOM TECHNICAL SPEC STRIP ==================== */
+  .bottom-grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 20px; }
+  @media (max-width: 1020px) { .bottom-grid { grid-template-columns: 1fr; } }
+
+  table.spec-tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+  table.spec-tbl th {
+    text-align: left; padding: 8px 10px; background: var(--surface-inset);
+    border-bottom: 1.5px solid var(--rule-strong); font-size: 10px; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--ink-2);
+  }
+  table.spec-tbl td { padding: 8px 10px; border-bottom: 1px solid var(--rule); vertical-align: middle; }
+  table.spec-tbl tr.active-row td { background: var(--soft-blue); font-weight: 700; }
+  table.spec-tbl tr.clickable:hover td { background: var(--surface-inset); cursor: pointer; }
+
+  .swatch {
+    display: inline-block; width: 10px; height: 10px; border-radius: 50%;
+    border: 1px solid rgba(0,0,0,0.3); vertical-align: middle; margin-right: 5px;
+  }
+  .gpio-pills { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; padding: 12px 14px; }
+  .gpio-pill {
+    background: var(--paper); border: 1px solid var(--rule-strong); border-radius: 4px;
+    padding: 7px 8px; text-align: center;
+  }
+  .gpio-pill.hi { border-color: var(--c-green); background: var(--soft-green); }
+  .gpio-pill.lo { border-color: var(--c-red); background: var(--soft-red); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hdr-left">
+    <div class="doc-stamp mono">DOC · IND-2.3</div>
+    <div class="hdr-title">
+      <h1>Indicators, Front-Panel Hardware &amp; 8-State Safety FSM</h1>
+      <p>IEC 60073 Medical Color Coding · 2 Hardwired Pilots + 5 ESP32-S3 LEDs (J_PANEL) + Safety-Backup BZ1</p>
+    </div>
+  </div>
+  <div class="hdr-actions">
+    <button class="hw-btn" id="btn-audio" onclick="toggleAudio()">🔇 Piezo Sound: OFF</button>
+    <button class="hw-btn" onclick="runAutoCycle()">▶ Demo Full Precharge → Active → Regen</button>
+    <button class="hw-btn red" onclick="selectState('S2')">⏻ Slam E-Stop (S2)</button>
+  </div>
+</header>
+
+<main>
+  <!-- ==================== TOP WORKBENCH: PHYSICAL PANEL + FSM GRAPH ==================== -->
+  <section class="top-grid">
+    <!-- LEFT: PHYSICAL ENCLOSURE FRONT PANEL -->
+    <div class="sheet-card">
+      <div class="card-bar">
+        <span class="eyebrow">01 · Tactile Enclosure Operator Panel (Zone B · 3.3V / 5V Safe)</span>
+        <span class="tag safe mono" id="panel-state-tag">S5 · ACTIVE</span>
+      </div>
+
+      <div class="panel-stage">
+        <div class="bezel-plate">
+          <span class="screw tl"></span><span class="screw tr"></span>
+          <span class="screw bl"></span><span class="screw br"></span>
+
+          <div class="plate-engraving mono">
+            <span>REHAB-XY · SAFETY PANEL</span>
+            <span>J_PANEL (GND_LOGIC)</span>
+          </div>
+
+          <!-- 6 Front-Panel 5mm Chrome Bezel LEDs -->
+          <div class="led-bank" id="led-bank"></div>
+
+          <!-- Lower Control Deck -->
+          <div class="deck-row">
+            <!-- SW_LOGIC -->
+            <div class="toggle-box">
+              <button class="toggle-btn on" id="sw-logic-btn" onclick="toggleLogicSwitch()" title="Toggle Isolated PSU_5V Logic Power">
+                <span class="mono" style="font-size:8px;color:#9CA6B8;">ON</span>
+                <span class="toggle-bat"></span>
+                <span class="mono" style="font-size:8px;color:#9CA6B8;">OFF</span>
+              </button>
+              <span class="mono" style="font-size:8.5px;font-weight:700;color:#D0D6E0;">SW_LOGIC</span>
+            </div>
+
+            <!-- Clear Acrylic Window Over Zone A Board 3 (48V LIVE Cap Warning!) -->
+            <div class="hv-window">
+              <div class="hv-window-tag mono">
+                <span>ZONE A WINDOW</span>
+                <span style="color:#E76A6E;">GND_PWR</span>
+              </div>
+              <div class="hv-row">
+                <div class="led-ring" style="width:26px;height:26px;flex-shrink:0;">
+                  <div class="led-lens on" id="led-hv-lens" style="background:#D93036;--led-tint:#D93036;"></div>
+                </div>
+                <div style="flex:1;">
+                  <div class="mono" style="font-size:10px;font-weight:800;color:#F3F5F8;display:flex;justify-content:space-between;">
+                    <span>48V LIVE (HW)</span>
+                    <span id="hv-volts" style="color:#F59E9E;">48.0 V</span>
+                  </div>
+                  <div class="hv-bar-track" style="margin-top:4px;">
+                    <div class="hv-bar-fill" id="hv-bar" style="width:82%;"></div>
+                  </div>
+                  <div class="mono" style="font-size:8.2px;color:#9AA5B8;margin-top:3px;" id="hv-cap-note">C_BUS 4,400 µF · 15kΩ/0.5W</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 40mm Industrial NC Mushroom E-Stop -->
+            <div class="estop-wrap">
+              <div class="estop-plate">
+                <button class="estop-cap" id="estop-btn" onclick="toggleEstop()">E-STOP</button>
+              </div>
+              <span class="mono" style="font-size:8px;color:#B8C0CE;" id="estop-lbl">NC CLOSED (OK)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tactile Simulation Inputs -->
+        <div class="bench-triggers">
+          <button class="hw-btn" id="btn-deadman" onclick="toggleDeadman()">🦶 Foot Pedal (FS-1): PRESSED</button>
+          <button class="hw-btn amber" id="btn-regen" onclick="triggerRegen()">⚡ Simulate Regen Push (54.5 V)</button>
+          <button class="hw-btn" onclick="triggerPrecharge()">↻ Start 1.1s Precharge (S3→S4)</button>
+          <button class="hw-btn red" onclick="selectState('S7')">⚠ Inject USB/CAN Watchdog (S7)</button>
+        </div>
+
+        <!-- BZ1 Hardware Safety Buzzer Monitor -->
+        <div class="bz-strip">
+          <div>
+            <div class="eyebrow">BZ1 Hardware Safety Backup (GPIO18 → 2N2222A)</div>
+            <div class="mono" style="font-size:12.5px;font-weight:800;margin-top:3px;" id="bz-pattern">SILENT — Calm Clinical Mode</div>
+            <div style="font-size:11.2px;color:var(--ink-2);margin-top:2px;" id="bz-reason">Laptop speakers play friendly therapy audio; BZ1 reserves alerts for real faults.</div>
+          </div>
+          <div class="bz-bars" id="bz-bars">
+            <span style="height:6px;"></span><span style="height:6px;"></span><span style="height:6px;"></span>
+            <span style="height:6px;"></span><span style="height:6px;"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: INTERACTIVE 8-STATE DIRECTED FSM GRAPH -->
+    <div class="sheet-card">
+      <div class="card-bar">
+        <span class="eyebrow">02 · Interactive 8-State Finite State Machine (Click Any State Node)</span>
+        <span class="mono" style="font-size:11px;color:var(--ink-2);">Transitions Match Rev 2.2 / 2.3 Firmware</span>
+      </div>
+
+      <div class="fsm-wrap">
+        <svg class="fsm-svg" id="fsm-svg" viewBox="0 0 780 390" xmlns="http://www.w3.org/2000/svg"></svg>
+
+        <div class="state-brief">
+          <div>
+            <div class="eyebrow" id="brief-code">STATE S5 · ACTIVE THERAPY</div>
+            <div style="font-size:14.5px;font-weight:800;margin:4px 0;" id="brief-title">500 Hz Torque Loop Active</div>
+            <p style="margin:0;font-size:12.2px;line-height:1.5;color:var(--ink-2);" id="brief-desc"></p>
+          </div>
+          <div style="border-left:1px solid var(--rule-strong);padding-left:12px;display:flex;flex-direction:column;justify-content:center;gap:6px;">
+            <div class="eyebrow">Relay &amp; Interlock State</div>
+            <div class="mono" style="font-size:12px;font-weight:800;" id="brief-relays"></div>
+            <div class="mono" style="font-size:11px;color:var(--ink-2);" id="brief-guard"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== BOTTOM STRIP: J_PANEL PINOUT + LIVE GPIO + TRUTH TABLE ==================== -->
+  <section class="bottom-grid">
+    <!-- LEFT: J_PANEL 8-PIN HARNESS DRAWING & LIVE GPIO STATES -->
+    <div class="sheet-card">
+      <div class="card-bar">
+        <span class="eyebrow">03 · J_PANEL (8-Pin JST-XH) Wiring &amp; Exact Current-Limiting Resistors</span>
+        <span class="tag blue mono">BOARD 1 · GND_LOGIC ONLY (P1: 5V WHT · P2–P6: GPIOs · P7–P8: GND_L)</span>
+      </div>
+
+      <div style="padding:14px 16px 6px;">
+        <svg viewBox="0 0 600 172" style="width:100%;height:auto;display:block;background:var(--paper);border:1px solid var(--rule);border-radius:4px;">
+          <!-- Board 1 Box -->
+          <rect x="14" y="14" width="224" height="144" rx="4" fill="#E4F1EA" stroke="#1E5B43" stroke-width="1.5"/>
+          <text x="26" y="32" font-size="10" font-weight="800" class="mono" fill="#1E5B43">BOARD 1 (RESISTORS ON PCB!)</text>
+          <!-- J_PANEL Header -->
+          <rect x="262" y="22" width="84" height="130" rx="3" fill="#FCFBF8" stroke="#181A1F" stroke-width="1.5"/>
+          <text x="304" y="17" text-anchor="middle" font-size="9.5" font-weight="800" class="mono" fill="#181A1F">J_PANEL 8P</text>
+          <!-- Front Panel Bezels -->
+          <rect x="404" y="14" width="182" height="144" rx="4" fill="#2A2E36" stroke="#181A1F" stroke-width="1.5"/>
+          <text x="495" y="32" text-anchor="middle" font-size="9.5" font-weight="800" class="mono" fill="#C7CDD6">FRONT PANEL (5mm BEZELS)</text>
+
+          <!-- 6 Pins & Color-Coded Wires -->
+          <g font-size="9.2" class="mono" font-weight="700">
+            <!-- Pin 1 Blue (100 Ohm!) -->
+            <line x1="88" y1="48" x2="262" y2="48" stroke="#2568B5" stroke-width="2"/>
+            <line x1="346" y1="48" x2="432" y2="48" stroke="#2568B5" stroke-width="2"/>
+            <rect x="138" y="40" width="76" height="16" rx="2" fill="#FFF" stroke="#2568B5"/>
+            <text x="176" y="51" text-anchor="middle" fill="#2568B5">100Ω (4mA)</text>
+            <text x="24" y="51" fill="#181A1F">GPIO39</text>
+            <text x="304" y="51" text-anchor="middle" fill="#181A1F">P2 · COM</text>
+            <circle cx="442" cy="48" r="6" fill="#2568B5" stroke="#D5DCE6" stroke-width="1.5"/>
+            <text x="456" y="51" fill="#E5E8EE">COMMS (Blue · Vf 3V)</text>
+
+            <!-- Pin 3 Yellow -->
+            <line x1="88" y1="70" x2="262" y2="70" stroke="#D99B16" stroke-width="2"/>
+            <line x1="346" y1="70" x2="432" y2="70" stroke="#D99B16" stroke-width="2"/>
+            <rect x="138" y="62" width="76" height="16" rx="2" fill="#FFF" stroke="#A87408"/>
+            <text x="176" y="73" text-anchor="middle" fill="#8C6004">330Ω (4mA)</text>
+            <text x="24" y="73" fill="#181A1F">GPIO40</text>
+            <text x="304" y="73" text-anchor="middle" fill="#181A1F">P3 · RDY</text>
+            <circle cx="442" cy="70" r="6" fill="#D99B16" stroke="#D5DCE6" stroke-width="1.5"/>
+            <text x="456" y="73" fill="#E5E8EE">READY (Yellow)</text>
+
+            <!-- Pin 4 Green -->
+            <line x1="88" y1="92" x2="262" y2="92" stroke="#1E8E5A" stroke-width="2"/>
+            <line x1="346" y1="92" x2="432" y2="92" stroke="#1E8E5A" stroke-width="2"/>
+            <rect x="138" y="84" width="76" height="16" rx="2" fill="#FFF" stroke="#1E8E5A"/>
+            <text x="176" y="95" text-anchor="middle" fill="#1E8E5A">330Ω (4mA)</text>
+            <text x="24" y="95" fill="#181A1F">GPIO17</text>
+            <text x="304" y="95" text-anchor="middle" fill="#181A1F">P4 · ARM</text>
+            <circle cx="442" cy="92" r="6" fill="#1E8E5A" stroke="#D5DCE6" stroke-width="1.5"/>
+            <text x="456" y="95" fill="#E5E8EE">ARMED (Green)</text>
+
+            <!-- Pin 5 Orange -->
+            <line x1="88" y1="114" x2="262" y2="114" stroke="#DF6618" stroke-width="2"/>
+            <line x1="346" y1="114" x2="432" y2="114" stroke="#DF6618" stroke-width="2"/>
+            <rect x="138" y="106" width="76" height="16" rx="2" fill="#FFF" stroke="#DF6618"/>
+            <text x="176" y="117" text-anchor="middle" fill="#B54F0D">330Ω (4mA)</text>
+            <text x="24" y="117" fill="#181A1F">GPIO41</text>
+            <text x="304" y="117" text-anchor="middle" fill="#181A1F">P5 · CHP</text>
+            <circle cx="442" cy="114" r="6" fill="#DF6618" stroke="#D5DCE6" stroke-width="1.5"/>
+            <text x="456" y="117" fill="#E5E8EE">CHOP (150ms Stretch)</text>
+
+            <!-- Pin 6 Red -->
+            <line x1="88" y1="136" x2="262" y2="136" stroke="#C82E31" stroke-width="2"/>
+            <line x1="346" y1="136" x2="432" y2="136" stroke="#C82E31" stroke-width="2"/>
+            <rect x="138" y="128" width="76" height="16" rx="2" fill="#FFF" stroke="#C82E31"/>
+            <text x="176" y="139" text-anchor="middle" fill="#C82E31">330Ω (4mA)</text>
+            <text x="24" y="139" fill="#181A1F">GPIO42</text>
+            <text x="304" y="139" text-anchor="middle" fill="#181A1F">P6 · FLT</text>
+            <circle cx="442" cy="136" r="6" fill="#C82E31" stroke="#D5DCE6" stroke-width="1.5"/>
+            <text x="456" y="139" fill="#E5E8EE">FAULT / E-STOP</text>
+
+            <!-- Pins 7-8 GND + Pin 1 5V WHT note -->
+            <line x1="238" y1="149" x2="262" y2="149" stroke="#4B5563" stroke-width="2"/>
+            <line x1="346" y1="149" x2="432" y2="149" stroke="#4B5563" stroke-width="2"/>
+            <text x="304" y="151" text-anchor="middle" font-size="8.0" fill="#4B5563">P7-8 · GND_L</text>
+            <text x="456" y="152" font-size="8.0" fill="#9AA5B8">Common Return (+P1: 5V WHT 1kΩ)</text>
+          </g>
+        </svg>
+      </div>
+
+      <div class="gpio-pills" id="gpio-pills"></div>
+    </div>
+
+    <!-- RIGHT: COMPLETE 8-STATE INTERACTIVE TRUTH TABLE -->
+    <div class="sheet-card">
+      <div class="card-bar">
+        <span class="eyebrow">04 · Complete 8-State Truth Table (Click Row to Test)</span>
+        <span class="mono" style="font-size:10.5px;color:var(--ink-2);">Free Spare GPIOs: 1, 2, 21</span>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="spec-tbl">
+          <thead>
+            <tr>
+              <th>State</th>
+              <th>HW Pilots</th>
+              <th>MCU Panel LEDs</th>
+              <th>BZ1 Audio</th>
+            </tr>
+          </thead>
+          <tbody id="truth-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const PANEL_LEDS = [
+  { id:'pwr',  label:'LOGIC 5V', pin:'HW · 1kΩ',    color:'#F8FAFC', tint:'#FFFFFF' },
+  { id:'com',  label:'COMMS',    pin:'IO39 · 100Ω', color:'#2568B5', tint:'#3B82F6' },
+  { id:'stby', label:'READY',    pin:'IO40 · 330Ω', color:'#E2A617', tint:'#F59E0B' },
+  { id:'arm',  label:'ARMED',    pin:'IO17 · 330Ω', color:'#1E8E5A', tint:'#22C55E' },
+  { id:'chop', label:'CHOPPER',  pin:'IO41 · 330Ω', color:'#DF6618', tint:'#F97316' },
+  { id:'flt',  label:'FAULT',    pin:'IO42 · 330Ω', color:'#C82E31', tint:'#EF4444' }
+];
+
+const STATES = {
+  S0: {
+    code:'S0', short:'Off / Drain', title:'Logic Off · Caps Draining', tag:'S0 · OFF', tagCls:'warn',
+    vbus: 26.4, hvMode:'slow', logicOn:false, estop:false, deadman:false,
+    relays:'K1: OPEN  ·  K2: OPEN', guard:'R_BLEED draining 4,400 µF (< 5 V in ~100 s)',
+    desc:'SW_LOGIC is OFF, so ESP32 and all 5 MCU LEDs are dead. Hardwired Red 48V LIVE LED inside the Zone A window stays glowing while capacitors still hold > 12 V.',
+    bz:'SILENT', bzType:'silent', bzReason:'Logic power is OFF; pure hardware capacitor discharge warning only.',
+    leds:{ pwr:'off', com:'off', stby:'off', arm:'off', chop:'off', flt:'off' },
+    gpio:{ IO39:'OFF', IO40:'OFF', IO17:'OFF', IO41:'OFF', IO42:'OFF' }
+  },
+  S1: {
+    code:'S1', short:'Boot / Wait', title:'Booting · Waiting PC & CAN', tag:'S1 · BOOT', tagCls:'blue',
+    vbus: 0.0, hvMode:'off', logicOn:true, estop:false, deadman:false,
+    relays:'K1: OPEN (R5 PD)  ·  K2: OPEN (R19 PD)', guard:'Waiting: USB < 100 ms & RS03 ID1/ID2 < 100 ms',
+    desc:'PSU_5V live (White LOGIC 5V solid). ESP32 scans I2C0 encoders & I2C1 Velostat, blinking Blue COMMS at 1 Hz until Laptop USB heartbeat and both RS03 CAN frames respond.',
+    bz:'SILENT', bzType:'silent', bzReason:'No annoying beep spam during bench boot.',
+    leds:{ pwr:'on', com:'slow', stby:'off', arm:'off', chop:'off', flt:'off' },
+    gpio:{ IO39:'1 Hz', IO40:'LOW', IO17:'LOW', IO41:'LOW', IO42:'LOW' }
+  },
+  S2: {
+    code:'S2', short:'E-Stop', title:'Hardware E-Stop Latched', tag:'S2 · E-STOP', tagCls:'red',
+    vbus: 31.2, hvMode:'slow', logicOn:true, estop:true, deadman:false,
+    relays:'K1: CUT (HW)  ·  K2: CUT (HW)', guard:'ESTOP_IN (GPIO15) = HIGH · Zero Software Override',
+    desc:'Industrial NC Mushroom physically breaks +12V_AUX before BOTH K1 and K2 coils. XL7015 stays live so Brake Chopper stays armed while motors coast. Twist-release E-Stop to clear.',
+    bz:'1× LONG (600 ms) → MUTE', bzType:'long', bzReason:'Rising-edge one-shot alerts therapist immediately without nonstop screeching.',
+    leds:{ pwr:'on', com:'on', stby:'off', arm:'off', chop:'off', flt:'on' },
+    gpio:{ IO39:'HIGH', IO40:'LOW', IO17:'LOW', IO41:'LOW', IO42:'HIGH' }
+  },
+  S3: {
+    code:'S3', short:'Precharge', title:'Precharging Bus (1.1 s via K2)', tag:'S3 · PRECHARGE', tagCls:'warn',
+    vbus: 34.5, hvMode:'on', logicOn:true, estop:false, deadman:false,
+    relays:'K1: OPEN  ·  K2: CLOSED (47 Ω / 10 W)', guard:'Inrush capped ≤ 1.02 A into 6,000 µF (τ = 0.282 s)',
+    desc:'E-Stop confirmed clear. GPIO7 drives K2 for 1.1 s while Yellow READY flashes 4 Hz and 48V LIVE lights up as V_bus rises cleanly toward ~47 V.',
+    bz:'SILENT (during 1.1 s)', bzType:'silent', bzReason:'Stays quiet during ramp; fires optional 100 ms chirp on S4 entry.',
+    leds:{ pwr:'on', com:'on', stby:'fast', arm:'off', chop:'off', flt:'off' },
+    gpio:{ IO39:'HIGH', IO40:'4 Hz', IO17:'LOW', IO41:'LOW', IO42:'LOW' }
+  },
+  S4: {
+    code:'S4', short:'Standby', title:'Standby · Bus Armed, Wait Foot Pedal', tag:'S4 · STANDBY', tagCls:'blue',
+    vbus: 48.0, hvMode:'on', logicOn:true, estop:false, deadman:false,
+    relays:'K1: CLOSED (ΔV < 2 V)  ·  K2: OPEN', guard:'Waiting: Therapist Foot Pedal FS-1 (GPIO6 == LOW)',
+    desc:'K1 closed spark-free and K2 opened after 50 ms overlap. Yellow READY turns solid, indicating 48 V is at the RS03s and awaiting therapist Foot Pedal (OUMIK FS-1 on ENC1 J5) hold.',
+    bz:'1× SHORT CHIRP (100 ms)', bzType:'chirp1', bzReason:'Confirms precharge success (can also be delegated to laptop chime).',
+    leds:{ pwr:'on', com:'on', stby:'on', arm:'off', chop:'off', flt:'off' },
+    gpio:{ IO39:'HIGH', IO40:'HIGH', IO17:'LOW', IO41:'LOW', IO42:'LOW' }
+  },
+  S5: {
+    code:'S5', short:'Active', title:'Active Therapy (500 Hz Torque Loop)', tag:'S5 · ACTIVE', tagCls:'safe',
+    vbus: 47.8, hvMode:'on', logicOn:true, estop:false, deadman:true,
+    relays:'K1: CLOSED  ·  K2: OPEN', guard:'Foot Pedal FS-1 PRESSED + USB < 100 ms + RS03 CAN < 100 ms',
+    desc:'Normal clinical haptic therapy running at 500 Hz. Green ARMED is solid, Blue COMMS is solid, and hardware BZ1 remains completely silent.',
+    bz:'SILENT', bzType:'silent', bzReason:'Calm clinical operation — laptop handles friendly therapy game audio.',
+    leds:{ pwr:'on', com:'on', stby:'off', arm:'on', chop:'off', flt:'off' },
+    gpio:{ IO39:'HIGH', IO40:'LOW', IO17:'HIGH', IO41:'LOW', IO42:'LOW' }
+  },
+  S6: {
+    code:'S6', short:'Regen Chop', title:'Brake Chopper Dumping Energy', tag:'S6 · REGEN 54.5V', tagCls:'warn',
+    vbus: 54.8, hvMode:'on', logicOn:true, estop:false, deadman:true,
+    relays:'K1: CLOSED  ·  IRF540N CHOPPING (198 W)', guard:'CHOP_IN (GPIO16) LOW · 150 ms LED Pulse-Stretch',
+    desc:'Patient pushed back against a virtual wall; D_BLK blocks 0 A to SMPS while hardware chopper dumps energy into 15 Ω / 100 W. Orange CHOPPER flashes unmistakably while torque stays 100%!',
+    bz:'SILENT (LED ONLY)', bzType:'silent', bzReason:'Never startle a rehab patient with alarms during normal haptic wall resistance!',
+    leds:{ pwr:'on', com:'on', stby:'off', arm:'on', chop:'fast', flt:'off' },
+    gpio:{ IO39:'HIGH', IO40:'LOW', IO17:'HIGH', IO41:'150ms', IO42:'LOW' }
+  },
+  S7: {
+    code:'S7', short:'Soft Fault', title:'Watchdog / Sensor / Motor Fault', tag:'S7 · FAULT', tagCls:'red',
+    vbus: 22.0, hvMode:'slow', logicOn:true, estop:false, deadman:false,
+    relays:'K1: OPENED BY MCU  ·  K2: OPEN', guard:'Trigger: USB/CAN > 100 ms, RS03 OV/OT, I2C Drop',
+    desc:'Firmware zeroes motor torque and drops GPIO14/GPIO7 LOW. Red FAULT and Blue COMMS flash rapidly (5 Hz) while hardware BZ1 fires 2× short chirps—works even if laptop crashed or muted!',
+    bz:'2× SHORT CHIRPS (150 ms)', bzType:'chirp2', bzReason:'Distinct double-beep separates soft/watchdog fault from hardware E-Stop.',
+    leds:{ pwr:'on', com:'fast', stby:'off', arm:'off', chop:'off', flt:'fast' },
+    gpio:{ IO39:'5 Hz', IO40:'LOW', IO17:'LOW', IO41:'LOW', IO42:'5 Hz' }
+  }
+};
+
+// Directed FSM Layout Coordinates
+const FSM_POS = {
+  S0: { x: 24,  y: 26,  w: 128, h: 66, col:'#707784' },
+  S1: { x: 212, y: 26,  w: 136, h: 66, col:'#2568B5' },
+  S3: { x: 410, y: 26,  w: 146, h: 66, col:'#D99B16' },
+  S4: { x: 614, y: 26,  w: 142, h: 66, col:'#2568B5' },
+  S5: { x: 614, y: 164, w: 142, h: 72, col:'#1E8E5A' },
+  S6: { x: 614, y: 298, w: 142, h: 68, col:'#DF6618' },
+  S2: { x: 74,  y: 262, w: 176, h: 86, col:'#C82E31' },
+  S7: { x: 330, y: 262, w: 186, h: 86, col:'#C82E31' }
+};
+
+const FSM_EDGES = [
+  { from:'S0', to:'S1', d:'M 152 59 L 210 59', lx:181, ly:50, lbl:'SW_LOGIC ON' },
+  { from:'S1', to:'S3', d:'M 348 59 L 408 59', lx:378, ly:50, lbl:'USB+CAN OK' },
+  { from:'S3', to:'S4', d:'M 556 59 L 612 59', lx:584, ly:50, lbl:'1.1 s (K1 ON)' },
+  { from:'S4', to:'S5', d:'M 685 92 L 685 162', lx:736, ly:130, lbl:'Pedal FS-1 LOW' },
+  { from:'S5', to:'S6', d:'M 664 236 L 664 296', lx:615, ly:270, lbl:'V_bus≥54.5V' },
+  { from:'S6', to:'S5', d:'M 708 298 L 708 238', lx:744, ly:270, lbl:'≤52.1V' },
+  { from:'S5', to:'S7', d:'M 614 214 L 460 214 L 460 260', lx:528, ly:206, lbl:'Timeout / I2C / OV' },
+  { from:'S5', to:'S2', d:'M 614 188 L 162 188 L 162 260', lx:350, ly:180, lbl:'ANY STATE → Physical NC E-Stop Break' },
+  { from:'S2', to:'S1', d:'M 162 262 L 162 132 L 266 132 L 266 94', lx:224, ly:124, lbl:'Twist Release' },
+  { from:'S7', to:'S1', d:'M 390 262 L 390 132 L 296 132 L 296 94', lx:346, ly:146, lbl:'Fault Clear' }
+];
+
+let curState = 'S5';
+let audioEnabled = false;
+let audioCtx = null;
+let prechargeTimer = null;
+let demoTimers = [];
+
+function toggleAudio() {
+  audioEnabled = !audioEnabled;
+  if (audioEnabled && !audioCtx) {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (Ctx) audioCtx = new Ctx();
+  }
+  const btn = document.getElementById('btn-audio');
+  btn.textContent = audioEnabled ? '🔊 Piezo Sound: ON' : '🔇 Piezo Sound: OFF';
+  btn.classList.toggle('on', audioEnabled);
+}
+
+function playBuzzer(type) {
+  if (!audioEnabled || !audioCtx || type === 'silent') return;
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const beep = (delay, dur) => {
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = 'square'; o.frequency.value = 2700;
+    g.gain.setValueAtTime(0.05, audioCtx.currentTime + delay);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(audioCtx.currentTime + delay);
+    o.stop(audioCtx.currentTime + delay + dur);
+  };
+  if (type === 'chirp1') beep(0, 0.10);
+  if (type === 'chirp2') { beep(0, 0.15); beep(0.24, 0.15); }
+  if (type === 'long')   beep(0, 0.58);
+}
+
+function clearTimers() {
+  if (prechargeTimer) { clearTimeout(prechargeTimer); prechargeTimer = null; }
+  demoTimers.forEach(t => clearTimeout(t));
+  demoTimers = [];
+}
+
+function selectState(code, playSound = true) {
+  clearTimers();
+  curState = code;
+  const st = STATES[code];
+  renderAll();
+  if (playSound) playBuzzer(st.bzType);
+}
+
+function toggleLogicSwitch() {
+  const st = STATES[curState];
+  selectState(st.logicOn ? 'S0' : 'S1');
+}
+
+function toggleEstop() {
+  selectState(curState === 'S2' ? 'S1' : 'S2');
+}
+
+function toggleDeadman() {
+  if (curState === 'S4') selectState('S5');
+  else if (curState === 'S5' || curState === 'S6') selectState('S4');
+  else selectState('S5');
+}
+
+function triggerRegen() {
+  selectState('S6');
+}
+
+function triggerPrecharge() {
+  selectState('S3');
+  prechargeTimer = setTimeout(() => { selectState('S4'); }, 1100);
+}
+
+function runAutoCycle() {
+  clearTimers();
+  const seq = [['S1',0], ['S3',1100], ['S4',2200], ['S5',3400], ['S6',4800], ['S5',6500]];
+  seq.forEach(([s, ms]) => {
+    demoTimers.push(setTimeout(() => { curState = s; renderAll(); playBuzzer(STATES[s].bzType); }, ms));
+  });
+}
+
+function renderAll() {
+  const st = STATES[curState];
+
+  // Top badge
+  const pTag = document.getElementById('panel-state-tag');
+  pTag.textContent = st.tag;
+  pTag.className = 'tag mono ' + st.tagCls;
+
+  // Front Panel 6 LEDs
+  document.getElementById('led-bank').innerHTML = PANEL_LEDS.map(l => {
+    const mode = st.leds[l.id];
+    return `<div class="led-unit" onclick="selectState('${l.id==='pwr'?'S1':l.id==='com'?'S1':l.id==='stby'?'S3':l.id==='arm'?'S5':l.id==='chop'?'S6':'S2'}')">
+      <div class="led-ring">
+        <div class="led-lens ${mode}" style="background:${l.color};--led-tint:${l.tint};"></div>
+      </div>
+      <div class="led-lbl mono">${l.label}</div>
+      <div class="led-pin mono">${l.pin}</div>
+    </div>`;
+  }).join('');
+
+  // SW_LOGIC, E-Stop, Deadman, 48V Window
+  const swBtn = document.getElementById('sw-logic-btn');
+  swBtn.className = 'toggle-btn ' + (st.logicOn ? 'on' : 'off');
+
+  const esBtn = document.getElementById('estop-btn');
+  esBtn.classList.toggle('pressed', st.estop);
+  document.getElementById('estop-lbl').textContent = st.estop ? 'LATCHED (OPEN!)' : 'NC CLOSED (OK)';
+
+  const dmBtn = document.getElementById('btn-deadman');
+  dmBtn.textContent = st.deadman ? '🦶 Foot Pedal (FS-1): PRESSED' : '🦶 Foot Pedal (FS-1): LIFTED';
+  dmBtn.classList.toggle('on', st.deadman);
+
+  const rgBtn = document.getElementById('btn-regen');
+  rgBtn.classList.toggle('on', curState === 'S6');
+
+  const hvLens = document.getElementById('led-hv-lens');
+  hvLens.className = 'led-lens ' + st.hvMode;
+  document.getElementById('hv-volts').textContent = st.vbus.toFixed(1) + ' V';
+  document.getElementById('hv-bar').style.width = Math.min(100, (st.vbus / 60) * 100).toFixed(0) + '%';
+  document.getElementById('hv-cap-note').textContent =
+    st.hvMode === 'slow' ? 'DRAINING via R_BLEED (DO NOT TOUCH!)' :
+    st.hvMode === 'on'   ? 'BUS ENERGIZED · 4,400 µF LIVE' : 'SAFE DISCHARGED (< 5 V)';
+
+  // Buzzer monitor
+  document.getElementById('bz-pattern').textContent = st.bz;
+  document.getElementById('bz-reason').textContent = st.bzReason;
+  const bars = document.getElementById('bz-bars').children;
+  const heights = st.bzType === 'long' ? [18,22,20,22,18] : st.bzType === 'chirp2' ? [18,8,18,8,16] : st.bzType === 'chirp1' ? [8,16,20,10,6] : [5,5,5,5,5];
+  const bCol = st.bzType === 'long' || st.bzType === 'chirp2' ? 'var(--c-red)' : st.bzType === 'chirp1' ? 'var(--c-blue)' : 'var(--rule-strong)';
+  for (let i = 0; i < bars.length; i++) { bars[i].style.height = heights[i] + 'px'; bars[i].style.background = bCol; }
+
+  // State Brief
+  document.getElementById('brief-code').textContent = `ACTIVE STATE · ${st.code}`;
+  document.getElementById('brief-title').textContent = st.title;
+  document.getElementById('brief-desc').textContent = st.desc;
+  document.getElementById('brief-relays').textContent = st.relays;
+  document.getElementById('brief-guard').textContent = st.guard;
+
+  // Render FSM SVG
+  const edgesSvg = FSM_EDGES.map(e => {
+    const rel = e.from === curState || e.to === curState;
+    return `<g>
+      <path class="fsm-edge ${rel ? 'active-edge' : 'dim-edge'}" d="${e.d}" marker-end="${rel ? 'url(#arr-hi)' : 'url(#arr-lo)'}"/>
+      <text x="${e.lx}" y="${e.ly}" text-anchor="middle" font-size="8.8" font-weight="700" class="mono" fill="${rel ? '#181A1F' : '#858B97'}">${e.lbl}</text>
+    </g>`;
+  }).join('');
+
+  const nodesSvg = Object.entries(FSM_POS).map(([k, p]) => {
+    const s = STATES[k];
+    const active = k === curState;
+    return `<g class="fsm-node" onclick="selectState('${k}')">
+      <rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" rx="5"
+            fill="${active ? p.col : '#FCFBF8'}" stroke="${p.col}" stroke-width="${active ? 2.6 : 1.6}"/>
+      <text x="${p.x + 10}" y="${p.y + 19}" font-size="10.5" font-weight="800" class="mono" fill="${active ? '#FFFFFF' : p.col}">${k}</text>
+      <text x="${p.x + p.w - 10}" y="${p.y + 19}" text-anchor="end" font-size="8.8" font-weight="700" class="mono" fill="${active ? 'rgba(255,255,255,0.88)' : '#707784'}">${s.vbus.toFixed(0)}V</text>
+      <text x="${p.x + 10}" y="${p.y + 39}" font-size="11.5" font-weight="800" fill="${active ? '#FFFFFF' : '#181A1F'}">${s.short}</text>
+      <text x="${p.x + 10}" y="${p.y + 55}" font-size="8.8" class="mono" fill="${active ? 'rgba(255,255,255,0.85)' : '#5A606B'}">BZ: ${s.bzType==='silent'?'SILENT':s.bzType.toUpperCase()}</text>
+    </g>`;
+  }).join('');
+
+  document.getElementById('fsm-svg').innerHTML = `
+    <defs>
+      <marker id="arr-hi" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1.5 L9 5 L0 8.5 z" fill="#181A1F"/></marker>
+      <marker id="arr-lo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1.5 L9 5 L0 8.5 z" fill="#B8B0A0"/></marker>
+    </defs>
+    ${edgesSvg}
+    ${nodesSvg}
+  `;
+
+  // Live GPIO Pills
+  document.getElementById('gpio-pills').innerHTML = Object.entries(st.gpio).map(([pin, val]) => {
+    const isHi = val !== 'LOW' && val !== 'OFF';
+    return `<div class="gpio-pill ${isHi ? (pin==='IO42'?'lo':'hi') : ''}">
+      <div class="mono" style="font-size:10px;color:var(--ink-2);font-weight:700;">${pin}</div>
+      <div class="mono" style="font-size:12px;font-weight:800;margin-top:2px;">${val}</div>
+    </div>`;
+  }).join('');
+
+  // Truth Table
+  document.getElementById('truth-tbody').innerHTML = Object.values(STATES).map(s => {
+    const activeLeds = PANEL_LEDS.slice(1).filter(l => s.leds[l.id] !== 'off')
+      .map(l => `<span class="swatch" style="background:${l.color};"></span>${l.label} (${s.leds[l.id]==='on'?'SOLID':s.leds[l.id]==='slow'?'1Hz':'4-5Hz'})`).join(' · ') || '<span style="color:var(--muted)">All Off</span>';
+    const hwTxt = `${s.leds.pwr==='on'?'5V ON':'5V OFF'} · ${s.hvMode==='on'?'48V LIT':s.hvMode==='slow'?'48V DRAIN':'48V OFF'}`;
+    return `<tr class="clickable ${s.code===curState ? 'active-row' : ''}" onclick="selectState('${s.code}')">
+      <td class="mono"><strong>${s.code}</strong> ${s.short}</td>
+      <td class="mono" style="font-size:10.8px;">${hwTxt}</td>
+      <td style="font-size:11.2px;">${activeLeds}</td>
+      <td class="mono" style="font-size:10.8px;">${s.bz}</td>
+    </tr>`;
+  }).join('');
+}
+
+renderAll();
+</script>
+</body>
+</html>

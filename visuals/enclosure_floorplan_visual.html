@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Rehab Robot — Backbone Enclosure Layout, PCBs vs. Chassis & Wire Harness Map</title>
+<style>
+  /* ==================== INDUSTRIAL HARDWARE MANUAL PALETTE ==================== */
+  :root {
+    --paper: #F4F1EA;
+    --surface: #FCFBF8;
+    --surface-inset: #EAE6DC;
+    --ink: #181A1F;
+    --ink-2: #434954;
+    --muted: #6F7683;
+    --rule: #D6D0C4;
+    --rule-strong: #B8B0A0;
+
+    --c-ac: #7A4B2A;
+    --c-pe: #238646;
+    --c-48v: #C82E31;
+    --c-12v: #D68416;
+    --c-can: #2568B5;
+    --c-opto: #6B4FA8;
+    --c-logic: #1E7E56;
+    --c-copper: #B86538;
+
+    --soft-red: #FCEAEA;
+    --soft-amber: #FDF3E2;
+    --soft-blue: #E8F1FA;
+    --soft-green: #E5F4EC;
+    --soft-violet: #F0ECF9;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--paper); color: var(--ink);
+    font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .mono { font-family: "JetBrains Mono", "Cascadia Code", Consolas, monospace; font-variant-numeric: tabular-nums; }
+
+  header {
+    background: var(--surface);
+    border-bottom: 1.5px solid var(--ink);
+    padding: 13px 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .hdr-left { display: flex; align-items: center; gap: 14px; }
+  .doc-stamp {
+    background: var(--ink); color: var(--paper);
+    padding: 6px 10px; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; border-radius: 3px;
+  }
+  .hdr-title h1 { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -0.02em; }
+  .hdr-title p { margin: 2px 0 0; font-size: 12px; color: var(--ink-2); }
+
+  /* Compact Side-Profile Backbone Context Chip */
+  .mount-chip {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--surface-inset); border: 1px solid var(--rule-strong);
+    border-radius: 5px; padding: 6px 12px; font-size: 11px; color: var(--ink-2);
+  }
+  .mount-chip strong { color: var(--ink); }
+
+  .toolbar {
+    background: var(--surface-inset);
+    border-bottom: 1px solid var(--rule-strong);
+    padding: 9px 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  .seg { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .seg-lbl { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.07em; color: var(--ink-2); margin-right: 3px; }
+
+  .pill-btn {
+    border: 1.5px solid var(--rule-strong); background: var(--surface); color: var(--ink);
+    padding: 5px 10px; border-radius: 4px; font-size: 11.2px; font-weight: 700;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    transition: all 0.12s ease;
+  }
+  .pill-btn:hover { border-color: var(--ink); }
+  .pill-btn.active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+  main { max-width: 1480px; margin: 0 auto; padding: 18px 24px 48px; display: flex; flex-direction: column; gap: 18px; }
+
+  .workbench { display: grid; grid-template-columns: 1fr 365px; gap: 18px; align-items: start; }
+  @media (max-width: 1180px) { .workbench { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--rule-strong);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .card-bar {
+    padding: 9px 14px;
+    background: var(--surface-inset);
+    border-bottom: 1px solid var(--rule-strong);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  }
+  .eyebrow { font-size: 10.2px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-2); }
+
+  .bp-wrap {
+    padding: 14px;
+    background:
+      linear-gradient(90deg, rgba(24,26,31,0.03) 1px, transparent 1px),
+      linear-gradient(rgba(24,26,31,0.03) 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+  #enc-svg { width: 100%; height: auto; display: block; }
+
+  .hw-item { cursor: pointer; transition: opacity 0.16s ease; }
+  .hw-item.dim-item { opacity: 0.34; }
+  .hw-item:hover .hit-outline { stroke: #181A1F !important; stroke-width: 2.6 !important; }
+  .hw-item.sel .hit-outline { stroke: #181A1F !important; stroke-width: 3.1 !important; }
+
+  .wire-halo { fill: none; stroke: #FAF8F4; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; transition: opacity 0.16s ease; }
+  .wire-path { fill: none; stroke-linecap: round; stroke-linejoin: round; cursor: pointer; transition: opacity 0.16s ease, stroke-width 0.14s ease; }
+  .wire-dim { opacity: 0.10; }
+
+  /* Right Inspector Drawer */
+  .ins-pad { padding: 15px 16px; display: flex; flex-direction: column; gap: 12px; }
+  .badge-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .badge {
+    font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 3px;
+    letter-spacing: 0.04em; text-transform: uppercase; border: 1px solid currentColor;
+  }
+  .badge.pcb     { color: var(--c-logic); background: var(--soft-green); }
+  .badge.chassis { color: #9A4E10; background: var(--soft-amber); }
+  .badge.wire    { color: var(--c-can); background: var(--soft-blue); }
+  .badge.pwr     { color: var(--c-48v); background: var(--soft-red); }
+  .badge.barrier { color: var(--c-opto); background: var(--soft-violet); }
+
+  .ins-title { margin: 0; font-size: 15.5px; font-weight: 800; letter-spacing: -0.015em; }
+  .ins-summary { margin: 0; font-size: 12.2px; line-height: 1.54; color: var(--ink-2); }
+
+  .spec-box {
+    background: var(--paper); border: 1px solid var(--rule-strong); border-radius: 4px;
+    padding: 10px 12px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .spec-row { display: flex; justify-content: space-between; gap: 10px; font-size: 11.5px; border-bottom: 1px dashed var(--rule); padding-bottom: 5px; }
+  .spec-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .spec-k { color: var(--muted); font-weight: 600; flex-shrink: 0; }
+  .spec-v { color: var(--ink); font-weight: 700; text-align: right; }
+
+  .redline-box {
+    background: var(--soft-red); border: 1.5px solid var(--c-48v); border-radius: 4px;
+    padding: 10px 12px; font-size: 11.8px; line-height: 1.5; color: var(--ink);
+  }
+  .redline-box strong { color: var(--c-48v); display: block; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 3px; }
+
+  /* Side-Profile Backbone Mini-Schematic inside Inspector */
+  .side-view-box {
+    background: var(--paper); border: 1px solid var(--rule-strong); border-radius: 4px; padding: 9px 10px;
+  }
+
+  .legend-bar {
+    display: flex; flex-wrap: wrap; gap: 14px; padding: 10px 16px;
+    background: var(--surface-inset); border-top: 1px solid var(--rule-strong);
+    font-size: 11.2px; color: var(--ink-2); font-weight: 600;
+  }
+  .leg-item { display: inline-flex; align-items: center; gap: 6px; }
+  .leg-swatch { width: 18px; height: 10px; border-radius: 2px; border: 1px solid rgba(0,0,0,0.3); }
+
+  .bottom-grid { display: grid; grid-template-columns: 1fr 1.18fr; gap: 18px; }
+  @media (max-width: 1040px) { .bottom-grid { grid-template-columns: 1fr; } }
+
+  table.tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+  table.tbl th {
+    text-align: left; padding: 8px 11px; background: var(--surface-inset);
+    border-bottom: 1.5px solid var(--rule-strong); font-size: 10px; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--ink-2);
+  }
+  table.tbl td { padding: 8px 11px; border-bottom: 1px solid var(--rule); vertical-align: top; color: var(--ink-2); }
+  table.tbl tr:hover td { background: var(--paper); cursor: pointer; }
+  table.tbl tr.sel-row td { background: var(--soft-blue); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hdr-left">
+    <div class="doc-stamp mono">ICD · ENC-2.3</div>
+    <div class="hdr-title">
+      <h1>Backbone-Mounted Enclosure Layout, PCBs vs. Chassis &amp; Wire Harness Map</h1>
+      <p>Bolted to the Back of the Aluminum Extrusion Backbone · Bolted DC Contactor (K1) · Dedicated Routing Channels</p>
+    </div>
+  </div>
+  <div class="mount-chip mono">
+    <span><strong>FRONT OF EXTRUSION:</strong> 2× RS03 + 5-Bar Arm</span>
+    <span style="color:var(--rule-strong);">│</span>
+    <span><strong>BACK OF EXTRUSION:</strong> ENC1 Electrical Panel</span>
+  </div>
+</header>
+
+<div class="toolbar">
+  <div class="seg" id="layer-btns">
+    <span class="seg-lbl">Isolate Wire Harness:</span>
+    <button class="pill-btn active" data-lay="all" onclick="setLayer('all')">All Wires</button>
+    <button class="pill-btn" data-lay="ac" onclick="setLayer('ac')"><span class="dot" style="background:var(--c-ac);"></span>220V AC &amp; PE Earth</button>
+    <button class="pill-btn" data-lay="v48" onclick="setLayer('v48')"><span class="dot" style="background:var(--c-48v);"></span>48V Trunk &amp; Chopper (12/16 AWG)</button>
+    <button class="pill-btn" data-lay="v12" onclick="setLayer('v12')"><span class="dot" style="background:var(--c-12v);"></span>12V Aux &amp; Hardwired E-Stop</button>
+    <button class="pill-btn" data-lay="can" onclick="setLayer('can')"><span class="dot" style="background:var(--c-can);"></span>1M CAN &amp; J6/J7 Optos</button>
+    <button class="pill-btn" data-lay="logic" onclick="setLayer('logic')"><span class="dot" style="background:var(--c-logic);"></span>Safe 3.3V/5V, Arm &amp; USB-C</button>
+  </div>
+  <div class="seg">
+    <button class="pill-btn active" id="btn-redlines" onclick="toggleRedlines()">📐 Red-Line Callouts: ON</button>
+  </div>
+</div>
+
+<main>
+  <!-- ==================== MAIN BLUEPRINT + LIVE INSPECTOR ==================== -->
+  <section class="workbench">
+    <div class="card">
+      <div class="card-bar">
+        <span class="eyebrow">01 · Enclosure Interior Plan View (Mounted on Back of Vertical Aluminum Backbone · ~340 × 240 × 130 mm)</span>
+        <span class="mono" style="font-size:11px;color:var(--ink-2);">Click Any Assembly or Wire Duct to Inspect</span>
+      </div>
+
+      <div class="bp-wrap">
+        <svg id="enc-svg" viewBox="0 0 1160 730" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+
+      <div class="legend-bar">
+        <span class="leg-item"><span class="leg-swatch" style="background:#1E5C45;"></span>Board 1 / Safe PCB</span>
+        <span class="leg-item"><span class="leg-swatch" style="background:#1F3C4E;"></span>Board 3 / Power PCB</span>
+        <span class="leg-item"><span class="leg-swatch" style="background:#B86538;"></span>12 AWG Soldered PCB Busbar</span>
+        <span class="leg-item"><span class="leg-swatch" style="background:#CFD5DE;"></span>Off-Board Metal (PSU / Al Plate)</span>
+        <span class="leg-item"><span class="leg-swatch" style="background:#262A32;"></span>Off-Board Bolted Contactor / Fuse</span>
+        <span class="leg-item"><span class="leg-swatch" style="background:repeating-linear-gradient(45deg,#238646 0 4px,#E2BA1C 4px 8px);"></span>PE Earth (16 AWG)</span>
+      </div>
+    </div>
+
+    <!-- RIGHT INSPECTOR -->
+    <aside class="card">
+      <div class="card-bar">
+        <span class="eyebrow">HARDWARE &amp; RED-LINE INSPECTOR</span>
+        <span class="mono" style="font-size:10.5px;color:var(--ink-2);" id="ins-id">BOARD 3</span>
+      </div>
+      <div class="ins-pad">
+        <!-- Side-Elevation Mechanical Mounting Context (Always Visible!) -->
+        <div class="side-view-box">
+          <div class="eyebrow" style="margin-bottom:6px;">Side Elevation · Backbone Mounting Context</div>
+          <svg viewBox="0 0 310 104" style="width:100%;height:auto;display:block;">
+            <!-- Desk surface -->
+            <rect x="6" y="84" width="298" height="14" rx="2" fill="#E3DDD0" stroke="#A69F91" stroke-width="1"/>
+            <text x="155" y="94" text-anchor="middle" font-size="8" font-weight="700" class="mono" fill="#6F7683">TABLE SURFACE (CLAMPED UNDERNEATH)</text>
+            <!-- Vertical Al Extrusion Backbone -->
+            <rect x="138" y="10" width="26" height="74" fill="#C4CCD6" stroke="#475569" stroke-width="1.5"/>
+            <line x1="145" y1="10" x2="145" y2="84" stroke="#7A8699" stroke-width="1"/>
+            <line x1="157" y1="10" x2="157" y2="84" stroke="#7A8699" stroke-width="1"/>
+            <text x="151" y="7" text-anchor="middle" font-size="7.5" font-weight="800" class="mono" fill="#181A1F">AL BACKBONE</text>
+            <!-- Front Side (Right): 2x RS03 + Arm -->
+            <rect x="164" y="18" width="28" height="20" rx="3" fill="#2A2E36" stroke="#111"/>
+            <rect x="164" y="48" width="28" height="20" rx="3" fill="#2A2E36" stroke="#111"/>
+            <line x1="192" y1="28" x2="278" y2="28" stroke="#5A6372" stroke-width="6" stroke-linecap="round"/>
+            <line x1="192" y1="58" x2="262" y2="58" stroke="#5A6372" stroke-width="6" stroke-linecap="round"/>
+            <text x="242" y="19" text-anchor="middle" font-size="8" font-weight="800" class="mono" fill="#1E5C45">FRONT: 2× RS03 + ARM</text>
+            <!-- Back Side (Left): ENC1 Panel Bolted to Extrusion -->
+            <rect x="44" y="14" width="84" height="66" rx="4" fill="#FCFBF8" stroke="#181A1F" stroke-width="1.8"/>
+            <rect x="52" y="22" width="32" height="50" rx="2" fill="#FCEAEA" stroke="#C82E31" stroke-width="1"/>
+            <rect x="88" y="22" width="32" height="50" rx="2" fill="#E5F4EC" stroke="#1E7E56" stroke-width="1"/>
+            <text x="86" y="10" text-anchor="middle" font-size="8" font-weight="800" class="mono" fill="#C82E31">BACK: ENC1 PANEL</text>
+            <text x="68" y="50" text-anchor="middle" font-size="7" font-weight="800" class="mono" fill="#C82E31">Z-A</text>
+            <text x="104" y="50" text-anchor="middle" font-size="7" font-weight="800" class="mono" fill="#1E7E56">Z-B</text>
+            <!-- T-Nut Mounting Brackets -->
+            <rect x="128" y="22" width="10" height="8" fill="#475569"/>
+            <rect x="128" y="64" width="10" height="8" fill="#475569"/>
+          </svg>
+        </div>
+
+        <div id="ins-content"></div>
+      </div>
+    </aside>
+  </section>
+
+  <!-- ==================== BOTTOM TABLES: ON-PCB VS OFF-BOARD & WIRE SCHEDULE ==================== -->
+  <section class="bottom-grid">
+    <div class="card">
+      <div class="card-bar">
+        <span class="eyebrow">02 · Mounting Split: ON PCBs vs. Bolted OFF-BOARD Chassis</span>
+        <span class="mono" style="font-size:10.5px;color:var(--ink-2);">Click Row to Focus</span>
+      </div>
+      <table class="tbl">
+        <thead>
+          <tr><th>Assembly</th><th>Mounting</th><th>Components Included</th></tr>
+        </thead>
+        <tbody id="mount-tbody"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-bar">
+        <span class="eyebrow">03 · Complete Wire Harness Schedule (Inside &amp; Outside ENC1)</span>
+        <span class="mono" style="font-size:10.5px;color:var(--ink-2);">Click Row to Filter Wires</span>
+      </div>
+      <table class="tbl">
+        <thead>
+          <tr><th>Harness / Wire</th><th>Gauge &amp; Spec</th><th>Exact Route (Clean Channels)</th></tr>
+        </thead>
+        <tbody id="wire-tbody"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+let activeLayer = 'all'; // 'all' | 'ac' | 'v48' | 'v12' | 'can' | 'logic'
+let showRedlines = true;
+let selectedId = 'board3';
+
+const ITEMS = {
+  psu1: {
+    id:'PSU1', layers:['ac','v48'], title:'PSU1 · 48 V / 15–20 A Industrial SMPS',
+    mount:'OFF-BOARD CHASSIS BOLTED', mCls:'chassis', domain:'220V AC → GND_PWR', dCls:'pwr',
+    summary:'Bolts directly to the Zone A backplate inside ENC1. Its built-in cooling fan exhausts straight out the Left enclosure vents. Output COM (−V) floats completely isolated from Mains Earth (PE = OL!).',
+    specs:[
+      ['Location','Zone A · Top-Left (Behind Backbone)'],
+      ['AC Input','16 AWG Brn/Blu w/ insulated ring lugs from J_IEC'],
+      ['48V Output','12 AWG Red/Blk silicone → F1 (15A DC) → B3 T1'],
+      ['Cooling','Unobstructed Left-wall exhaust louvers (≥20 mm)']
+    ],
+    redline:'Align PSU1 exhaust vents with slotted side louvers on the left enclosure wall. Bond its ⏚ screw to PE (< 1 Ω), and NEVER tie −V (COM) to ⏚.'
+  },
+  psu5: {
+    id:'PSU_5V', layers:['ac','logic'], title:'PSU_5V · 5 V / 3 A Mini SMPS (3 kV Isolated)',
+    mount:'OFF-BOARD CHASSIS BOLTED', mCls:'chassis', domain:'220V AC → GND_LOGIC', dCls:'pcb',
+    summary:'Bolts right next to PSU1 in Zone A and shares the exact same fused J_IEC inlet—giving ONE single AC cord for the entire robot! Feeds 3,000 mA isolated 5 V across the upper notch into Board 1 J_5VIN.',
+    specs:[
+      ['Location','Zone A · Top-Center (Beside PSU1)'],
+      ['Galvanic Barrier','3 kV AC-to-DC (−V belongs ONLY to GND_LOGIC!)'],
+      ['Output Cable','20 AWG twisted Red/Blk → Board 1 J_5VIN'],
+      ['Board 1 Benefit','Zero 220 V AC pins anywhere on Board 1 PCB']
+    ],
+    redline:'Verify −V ↔ ⏚ = OL and −V ↔ PSU1 48V COM = OL before powering up. Route its safe 5 V pair neatly along the top duct over the partition rib into Zone B.'
+  },
+  f1: {
+    id:'F1', layers:['v48'], title:'F1 · 15 A ≥ 60 V DC Main Trunk Fuse Holder',
+    mount:'OFF-BOARD CHASSIS BOLTED', mCls:'chassis', domain:'GND_PWR (48V)', dCls:'pwr',
+    summary:'Heavy 10×38 mm PV or 80 V DC blade fuse holder bolted cleanly right after PSU1 (+V), protecting the entire 12 AWG 48 V trunk.',
+    specs:[
+      ['Fuse Spec','15 A · ≥ 60 V DC (REJECT 250 V AC glass fuses!)'],
+      ['Wire Path','12 AWG Red: PSU1 (+V) → F1 → Board 3 T1'],
+      ['Access','Directly reachable when rear/top service cover opens']
+    ],
+    redline:'Place F1 directly under the removable service cover so a blown trunk fuse can be inspected and swapped in 10 seconds without unbolting PCBs.'
+  },
+  k1: {
+    id:'K1', layers:['v48','v12'], title:'K1 · Bolted DC Power Contactor (Locked Choice)',
+    mount:'OFF-BOARD CHASSIS BOLTED', mCls:'chassis', domain:'GND_PWR (48V / 12V)', dCls:'pwr',
+    summary:'Dedicated industrial bolted DC Contactor (MZJ-50A / SW80 or 3-pole series DC-rated, ≥ 60 V DC, 30–50 A, 12 V DC coil) bolted firmly to the Zone A floor beside Board 3. Short 12 AWG crimp-lug leads loop cleanly from Board 3 T2 → K1 studs → Board 3 T3.',
+    specs:[
+      ['Rating','≥ 60–80 V DC, 30–50 A, 12 V DC coil, M5/M8 studs'],
+      ['Power Loop','12 AWG Red silicone w/ insulated ring lugs (T2↔K1↔T3)'],
+      ['Coil Drive','12 V coil wired AFTER physical NC SW_ESTOP!'],
+      ['Driver Q_K1','LOCKED Default: TIP122 (TO-220, 1:B 2:C 3:E; handles ≤3 A cold!)']
+    ],
+    redline:'Bolt K1 solidly to the Zone A chassis plate with insulated boot covers over its M5/M8 studs. Keep zero high-current 48 V contacts on flimsy PCB pins—protecting both the patient and the RS03 motors.'
+  },
+  rdump: {
+    id:'R_DUMP', layers:['v48'], title:'R_DUMP · 15 Ω / 100 W Brake Resistor + 130 °C KSD9700',
+    mount:'OFF-BOARD AL HEATSINK PLATE', mCls:'chassis', domain:'GND_PWR (48–60V)', dCls:'pwr',
+    summary:'Gold-anodized RX24 15 Ω / 100 W resistor bolted with HY510 paste onto a 150×100×3 mm aluminum plate, with the 130 °C NC KSD9700 thermal cutoff clamped onto its body. Connected to Board 3 J_DUMP via 16 AWG silicone wire.',
+    specs:[
+      ['Plate Mount','150×100×3 mm Al plate raised on ≥ 15 mm metal/ceramic standoffs'],
+      ['Peak Power','Dumps up to 198 W peak (3.63 A @ 54.5 V) during regen'],
+      ['Feed Wire','16 AWG silicone pair → Board 3 J_DUMP']
+    ],
+    redline:'CRITICAL THERMAL RULE: Maintain ≥ 25 mm air clearance around R_DUMP from ABS/PETG walls and ALL wiring! Add top/side convection louvers directly over the aluminum plate; never print nearby walls in PLA.'
+  },
+  board3: {
+    id:'BOARD 3', layers:['v48','v12','can'], title:'Board 3 PCB · 12 AWG Busbar Edge, Precharge & Chopper',
+    mount:'ON PCB (M3 NYLON STANDOFFS)', mCls:'pcb', domain:'GND_PWR (48V / 12V)', dCls:'pwr',
+    summary:'Clean 2-layer PCB mounted on M3 nylon standoffs in Zone A. Top strip is the Reinforced 12 AWG Copper Busbar Edge (T1 → D_BLK w/ heatsink → T2 → 2× 2200 µF/100V → T3/T4 → LED_HV 48V LIVE). Lower half carries XL7015 (pre-diode!), R_PRE (47 Ω/10 W) + J_K2_SW/J_K2_COIL (feeds off-board MY4N-J 12VDC), Q_K1/Q_K2, and the 6-stage Brake Chopper.',
+    specs:[
+      ['Busbar Construction','8–10 mm Top+Bot pours + vias + bare 12 AWG wire soldered flat'],
+      ['Temp Rise @ 20 A','Only +3 °C (4.0 mm² combined Cu area)'],
+      ['On-Board Safety LED','Hardwired Red 48V LIVE across C_BUS1/2 (15 kΩ/0.5 W)'],
+      ['Connectors','T1–T4 (30A barrier), 5× KF301-2P (J_ESTOP/J_K1_COIL/J_K2_COIL/J_K2_SW/J_DUMP), J7 (6P XH)']
+    ],
+    redline:'Leave ≥20 mm overhead airflow above MBRF30100CT heatsink and place the clear polycarbonate lid window directly over Board 3’s red 48V LIVE LED + Board 2’s isolation slot.'
+  },
+  board2: {
+    id:'BOARD 2', layers:['can','v12'], title:'Board 2 PCB · 4–6 mm Galvanic Isolation & CAN Bridge',
+    mount:'ON PCB (M3 NYLON ONLY!)', mCls:'pcb', domain:'5 kVrms BARRIER', dCls:'barrier',
+    summary:'Straddles the insulated Zone A / Zone B partition cleanly in the center column. Houses 2× 6N137 (10 Mbps CAN) and 4× PC817C spanning a milled 4–6 mm no-copper air slot, plus MCP2551, LM7805, and the monolithic NUP2105L (±24 V, ±30 kV, 350 W) automotive CAN ESD TVS.',
+    specs:[
+      ['Mounting','4× M3 NYLON standoffs & screws ONLY (ZERO metal!)'],
+      ['Left Side (GND_PWR)','J7 (6-Pin → Board 3) + GH1.25 CAN → Backbone RS03s'],
+      ['Right Side (GND_LOGIC)','J6_IN (10-Pin → Board 1; Pin 1 = +5V_LOGIC!)']
+    ],
+    redline:'ZERO metal standoffs, mounting screws, or cross-zone cables may touch or pass beneath Board 2’s 4–6 mm open slot! Multimeter continuity GND_LOGIC ↔ GND_PWR MUST read OL.'
+  },
+  board1: {
+    id:'BOARD 1', layers:['logic','can'], title:'Board 1 PCB · Safe Control & Sensor Hub (ESP32-S3)',
+    mount:'ON PCB (M3 NYLON STANDOFFS)', mCls:'pcb', domain:'GND_LOGIC (3.3V / 5V)', dCls:'pcb',
+    summary:'100% patient-safe low-voltage brain inside Zone B. Holds socketed ESP32-S3 DevKitC-1, D_OR1 (1N5819) + 1 A PTC + 100 µF entry, Velostat GS6002-SR (SOP-8, R4=10 kΩ / C6=1 µF) + ADS1115 chain, BAT54S ESD clamps, BZ1 (+ R_BZ_PD 10 kΩ), J1_ARM, J4, J5 (OUMIK FS-1 Foot Pedal + C_DEAD 100 nF), J_PANEL, and J6.',
+    specs:[
+      ['Power Input','J_5VIN (from PSU_5V) + Direct Laptop USB-C'],
+      ['Arm & Pedal','J1_ARM (5C Flex) + J4 (Velostat) → Arm | J5 → Floor FS-1 Foot Pedal'],
+      ['Panel Output','J_PANEL (6-Pin JST-XH) → 5× 5mm LEDs + SW_LOGIC']
+    ],
+    redline:'Keep all Zone B ports (Arm, USB-C, Panel LEDs) strictly on the right/safe side so no low-voltage I2C or Velostat cable ever runs parallel to 48 V motor wires.'
+  },
+  panel: {
+    id:'OPERATOR', layers:['v12','logic'], title:'Side-Accessible Operator Panel (SW_ESTOP, SW_LOGIC & 6× LEDs)',
+    mount:'PANEL-MOUNT (THERAPIST EDGE)', mCls:'chassis', domain:'GND_LOGIC + Iso NC E-Stop', dCls:'pcb',
+    summary:'Mounted on the unobstructed therapist-facing side/edge of the backbone enclosure so the operator can slap E-Stop or read all 6 status LEDs instantly without reaching behind the robot.',
+    specs:[
+      ['E-Stop Cutout','Ø 22.5 mm hole · ≥ 55 mm unobstructed palm clearance'],
+      ['Logic Controls','SW_LOGIC (Ø 6.5 mm) + 6× 5mm chrome LED bezels (Ø 8 mm)'],
+      ['Wiring','18 AWG double-insulated NC E-Stop loop + J_PANEL 6P harness']
+    ],
+    redline:'ZERO raised guard lip around SW_ESTOP! E-Stop breaks +12V_AUX mechanically before BOTH K1 and K2 coils with zero software.'
+  },
+  backbone: {
+    id:'BACKBONE', layers:['ac','v48','can'], title:'Aluminum Extrusion Backbone & Stationary Coaxial RS03 Tower',
+    mount:'ROBOT STRUCTURE (FRONT SIDE)', mCls:'wire', domain:'PE (⏚) + GND_PWR', dCls:'pwr',
+    summary:'ENC1 bolts directly to the BACK of this vertical T-slot aluminum extrusion! On the FRONT sit the two stationary coaxial RS03 motors—meaning 16 AWG 48 V power, 24 AWG CAN twisted pair, and 16 AWG PE earth travel only ~15–25 cm with ZERO bending flex!',
+    specs:[
+      ['PE Earth Bond','16 AWG Grn/Yel → sanded bare mast patch + star washer (< 1 Ω)'],
+      ['RS03 Power','2× 16 AWG Red/Blk (XT30/XT60) in braided PET sleeve'],
+      ['RS03 CAN','24 AWG shielded twisted pair (daisy-chain, stubs < 15 cm)']
+    ],
+    redline:'If extrusion is anodized, sand a 10×10 mm bare shiny patch under the M4/M5 PE crimp lug (if bare aluminum, bolt directly). Verify < 1.0 Ω across vertical mast & horizontal clamp rails!'
+  },
+  arm: {
+    id:'ARM EXIT', layers:['logic'], title:'Hollow Aluminum 5-Bar Arm & Handle Bundle (3.3 V Safe ONLY)',
+    mount:'MOVING FLEX HARNESS', mCls:'wire', domain:'GND_LOGIC (3.3V SAFE)', dCls:'pcb',
+    summary:'Exits cleanly from Top-Right (Zone B) straight into the hollow aluminum arm tubes. Carries ONLY patient-safe 3.3 V signals: 5-core stranded shielded cable (TCA9548A + 3× AS5600) and J4 Velostat grip (zero Deadman wires in arm — OUMIK FS-1 Therapist Foot Pedal plugs directly into stationary ENC1 J5!).',
+    specs:[
+      ['Cable Type','5-Core STRANDED shielded 24–26 AWG flex (NO solid CAT6!)'],
+      ['Shield Rule','Bond cable shield at Board 1 J1_ARM Pin 2 ONLY'],
+      ['Arm Sensor ESD','3D-printed boxes + nylon standoffs (never touch Al tubes!)']
+    ],
+    redline:'Fit deburred rubber grommets where cables bypass the AS5600 axial magnet joints in the hollow tubes so insulation can never chafe against sharp aluminum edges.'
+  }
+};
+
+const MOUNT_ROWS = [
+  ['Board 1 PCB', 'ON PCB (M3 Nylon)', 'ESP32-S3, ADS1115, GS6002-SR (SOP-8), D_OR1, 1A PTC, BAT54S, BZ1, J5 FS-1, J_PANEL, J6', 'board1', 'pcb'],
+  ['Board 2 PCB', 'ON PCB (M3 Nylon ONLY)', '2× 6N137, 4× PC817C across 4–6 mm slot, MCP2551, LM7805, NUP2105L CAN TVS', 'board2', 'barrier'],
+  ['Board 3 PCB', 'ON PCB (12 AWG Busbar)', 'D_BLK + heatsink, 2× 2200 µF/100V, LED_HV, XL7015, R_PRE (47Ω) + J_K2_SW/COIL, Chopper', 'board3', 'pcb'],
+  ['PSU1 & PSU_5V', 'OFF-BOARD Chassis', '48 V / 15–20 A SMPS (left fan vent) + 5 V / 3 A mini SMPS on single J_IEC', 'psu1', 'chassis'],
+  ['F1–F3, K1 & K2 (Locked)', 'OFF-BOARD Chassis', '10×38 gPV fuses + Bolted K1 Contactor + K2 MY4N-J 12VDC (PYF14A, 4 NO poles in series)', 'k1', 'chassis'],
+  ['R_DUMP Plate', 'OFF-BOARD Heatsink', '15 Ω / 100 W RX24 + 130 °C KSD9700 on 150×100×3 mm Al plate (≥25 mm clear)', 'rdump', 'chassis']
+];
+
+const WIRE_ROWS = [
+  ['220 V AC Mains', '16 AWG Brn/Blu (Insulated Crimps)', 'Bottom-Left J_IEC → PSU1 & PSU_5V (Left Duct, Zone A ONLY)', 'ac'],
+  ['PE Protective Earth', '16 AWG Green/Yellow + Star Washer', 'J_IEC ⏚ → PSU1 ⏚ → PSU_5V ⏚ → Sanded Aluminum Backbone (<1 Ω)', 'ac'],
+  ['48 V Trunk & K1 Loop', '12 AWG Red/Blk Silicone + Ring Lugs', 'PSU1 → F1 → B3 T1 → Busbar → T2 → Bolted K1 → T3 (Middle Duct)', 'v48'],
+  ['2× RS03 Power Branches', '16 AWG Red/Blk + XT30/XT60 + PET', 'Board 3 F2/F3 → Top Backbone Pass-Through → Stationary RS03s (~20 cm)', 'v48'],
+  ['Brake Chopper Dump', '16 AWG Silicone Pair', 'Board 3 J_DUMP → Off-Board R_DUMP + 130 °C KSD9700 (Left-Lower Duct)', 'v48'],
+  ['Hardwired E-Stop Loop', '18 AWG 2-Core Double-Insulated', 'Board 3 J_ESTOP → Bottom Duct → Therapist-Side NC SW_ESTOP + K1 Coil', 'v12'],
+  ['1 Mbps CAN Daisy-Chain', '24 AWG Shielded Twisted Pair (GH1.25)', 'Board 2 MCP2551 → Top Backbone Pass-Through → RS03 #1 → RS03 #2', 'can'],
+  ['Inter-Board J6 & J7', 'J6 (10P JST-XH) · J7 (6P JST-XH)', 'Board 1 ↔ Board 2 (Right Duct) & Board 2 ↔ Board 3 (Left-Center Duct)', 'can'],
+  ['Isolated 5V Feed', '20 AWG Twisted Red/Blk', 'PSU_5V (+5V/−V) → Top Duct Over Partition → Board 1 J_5VIN', 'logic'],
+  ['Hollow Arm, Panel & USB', '5C Stranded Flex · J_PANEL · USB-C', 'Board 1 → Top-Right (Hollow Al Arm), Operator Panel & Bottom-Right USB-C', 'logic']
+];
+
+function setLayer(l) {
+  activeLayer = l;
+  document.querySelectorAll('#layer-btns button').forEach(b => b.classList.toggle('active', b.dataset.lay === l));
+  render();
+}
+function toggleRedlines() {
+  showRedlines = !showRedlines;
+  const b = document.getElementById('btn-redlines');
+  b.textContent = showRedlines ? '📐 Red-Line Callouts: ON' : '📐 Red-Line Callouts: OFF';
+  b.classList.toggle('active', showRedlines);
+  render();
+}
+function selectItem(id) {
+  selectedId = id;
+  render();
+}
+
+function itemCls(id) {
+  const it = ITEMS[id];
+  const dim = activeLayer !== 'all' && it && !it.layers.includes(activeLayer);
+  return `hw-item ${selectedId === id ? 'sel' : ''} ${dim ? 'dim-item' : ''}`;
+}
+
+function drawWire(d, layer, color, width, clickId, dash='') {
+  const dim = activeLayer !== 'all' && activeLayer !== layer;
+  const cls = dim ? 'wire-dim' : '';
+  const wFinal = (!dim && activeLayer === layer) ? width + 1.1 : width;
+  return `
+    <path class="wire-halo ${cls}" d="${d}" stroke-width="${wFinal + 3.2}"/>
+    <path class="wire-path ${cls}" d="${d}" stroke="${color}" stroke-width="${wFinal}" ${dash ? `stroke-dasharray="${dash}"` : ''} onclick="selectItem('${clickId}')"/>
+  `;
+}
+
+function renderSVG() {
+  // Dedicated non-overlapping orthogonal coordinate grid (1160 x 730):
+  //   Top External Targets (Backbone Front & Arm): y = 14 .. 74
+  //   ENC1 Outer Enclosure Box:                    x = 58 .. 1102, y = 104 .. 622
+  //     Zone A (Mains & 48V Power):                x = 68 .. 600,  y = 114 .. 612
+  //       Top Row:    PSU1 (84..284, 144..248) | PSU_5V (314..446, 144..210) | F1 (476..584, 144..210)
+  //       Duct H1:    y = 256 .. 288  (clean horizontal power alley)
+  //       Mid/Bot:    K1 (84..234, 294..404) + R_DUMP (84..234, 444..584) | Duct V1 (234..274) | BOARD 3 (274..584, 294..584)
+  //     Center Column (Barrier):                   x = 608 .. 764  (Partition wall x=682..690)
+  //       BOARD 2:    x = 618 .. 754, y = 166 .. 430 (Left=GND_PWR, Center=4-6mm slot x=681..691, Right=GND_LOGIC)
+  //     Zone B (Safe Patient & Logic):             x = 772 .. 1092, y = 114 .. 612
+  //       BOARD 1:    x = 804 .. 1074, y = 166 .. 446
+  //       Operator:   x = 804 .. 1074, y = 492 .. 584  (Therapist-Accessible Side Panel)
+  //   Bottom External Targets (Mains AC & Laptop): y = 652 .. 714
+
+  const redlinesSvg = showRedlines ? `
+    <g pointer-events="none">
+      <!-- 1. PSU1 Exhaust Vents (Left Margin) -->
+      <path d="M 56 172 L 26 172 M 56 196 L 26 196 M 56 220 L 26 220" stroke="#C82E31" stroke-width="2" marker-end="url(#arr-r)"/>
+      <text x="12" y="160" font-size="8.2" font-weight="800" class="mono" fill="#C82E31">PSU1</text>
+      <text x="10" y="236" font-size="8.2" font-weight="800" class="mono" fill="#C82E31">VENT</text>
+
+      <!-- 2. R_DUMP ≥25mm Keep-Out Perimeter (Clean Halo Outside Plate!) -->
+      <rect x="74" y="432" width="170" height="164" rx="5" fill="none" stroke="#C82E31" stroke-width="1.5" stroke-dasharray="5 3"/>
+      <rect x="78" y="592" width="162" height="16" rx="2" fill="#FCEAEA" stroke="#C82E31" stroke-width="1"/>
+      <text x="159" y="603" text-anchor="middle" font-size="8" font-weight="800" class="mono" fill="#C82E31">RED LINE: ≥25mm CLEAR + VENTS</text>
+
+      <!-- 3. Board 2 4–6 mm No-Copper Slot Badge (Cleanly Below Board 2 at y=444!) -->
+      <line x1="686" y1="430" x2="686" y2="452" stroke="#C82E31" stroke-width="1.3" stroke-dasharray="3 2"/>
+      <rect x="614" y="452" width="144" height="32" rx="3" fill="#FCEAEA" stroke="#C82E31" stroke-width="1.1"/>
+      <text x="686" y="465" text-anchor="middle" font-size="8.2" font-weight="800" class="mono" fill="#C82E31">4–6 mm NO-COPPER SLOT</text>
+      <text x="686" y="478" text-anchor="middle" font-size="7.8" font-weight="700" class="mono" fill="#C82E31">M3 NYLON STANDOFFS ONLY</text>
+
+      <!-- 4. Clear Acrylic Lid Viewing Window (Cleanly Framed Over B3 48V LED + B2 Slot, Label Below in Empty Alley!) -->
+      <rect x="528" y="362" width="228" height="68" rx="5" fill="rgba(37,104,181,0.05)" stroke="#2568B5" stroke-width="1.4" stroke-dasharray="6 3"/>
+      <line x1="686" y1="484" x2="686" y2="498" stroke="#2568B5" stroke-width="1.2" stroke-dasharray="3 2"/>
+      <rect x="606" y="498" width="160" height="28" rx="3" fill="#E8F1FA" stroke="#2568B5" stroke-width="1"/>
+      <text x="686" y="510" text-anchor="middle" font-size="7.8" font-weight="800" class="mono" fill="#2568B5">CLEAR ACRYLIC LID WINDOW</text>
+      <text x="686" y="521" text-anchor="middle" font-size="7.4" font-weight="700" class="mono" fill="#2568B5">(Shows B2 Slot + 48V LIVE LED)</text>
+
+      <!-- 5. Top Width Dimension -->
+      <rect x="1008" y="95" width="90" height="16" rx="2" fill="#FCFBF8" stroke="#181A1F" stroke-width="1"/>
+      <text x="1053" y="106" text-anchor="middle" font-size="8.2" font-weight="800" class="mono" fill="#181A1F">~340×240mm</text>
+    </g>` : '';
+
+  document.getElementById('enc-svg').innerHTML = `
+  <defs>
+    <pattern id="peStripe" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="5" height="10" fill="#238646"/><rect x="5" width="5" height="10" fill="#E2BA1C"/>
+    </pattern>
+    <marker id="arr-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 1.5 L9 5 L0 8.5 z" fill="#C82E31"/></marker>
+  </defs>
+
+  <!-- ==================== TOP EXTERNAL TARGETS (TOWARD ALUMINUM BACKBONE FRONT) ==================== -->
+  <g class="${itemCls('backbone')}" onclick="selectItem('backbone')">
+    <rect class="hit-outline" x="264" y="14" width="474" height="60" rx="5" fill="#DCE2EA" stroke="#475569" stroke-width="1.8"/>
+    <!-- Sanded PE Patch -->
+    <rect x="278" y="24" width="144" height="40" rx="3" fill="#C2CBD6" stroke="#238646" stroke-width="1.4"/>
+    <text x="350" y="40" text-anchor="middle" font-size="9.2" font-weight="800" class="mono" fill="#181A1F">AL EXTRUSION BACKBONE</text>
+    <text x="350" y="54" text-anchor="middle" font-size="8.2" font-weight="800" class="mono" fill="#1F7A40">PE Ring Lug &lt; 1.0 Ω (Sanded)</text>
+    <!-- Stationary Coaxial 2x RS03 Motors -->
+    <circle cx="486" cy="44" r="21" fill="#2A2E36" stroke="#111" stroke-width="1.5"/>
+    <text x="486" y="47" text-anchor="middle" font-size="8.5" font-weight="800" class="mono" fill="#FFF">RS03 #1</text>
+    <circle cx="556" cy="44" r="21" fill="#2A2E36" stroke="#111" stroke-width="1.5"/>
+    <text x="556" y="47" text-anchor="middle" font-size="8.5" font-weight="800" class="mono" fill="#FFF">RS03 #2</text>
+    <text x="656" y="39" text-anchor="middle" font-size="9" font-weight="800" class="mono" fill="#181A1F">FRONT OF BACKBONE</text>
+    <text x="656" y="54" text-anchor="middle" font-size="8.2" class="mono" fill="#475569">Short ~20cm Run · Zero Flex</text>
+  </g>
+
+  <g class="${itemCls('arm')}" onclick="selectItem('arm')">
+    <rect class="hit-outline" x="804" y="14" width="270" height="60" rx="5" fill="#E4F1EA" stroke="#1E5C45" stroke-width="1.8"/>
+    <text x="939" y="35" text-anchor="middle" font-size="9.6" font-weight="800" class="mono" fill="#1E5C45">HOLLOW AL 5-BAR ARM &amp; HANDLE</text>
+    <text x="939" y="49" text-anchor="middle" font-size="8.3" class="mono" fill="#434954">5C Stranded Flex (Shield @ B1 ONLY)</text>
+    <text x="939" y="62" text-anchor="middle" font-size="8" font-weight="700" class="mono" fill="#1E5C45">TCA9548A + 3×AS5600 + Velostat (FS-1 @ ENC1)</text>
+  </g>
+
+  <!-- ==================== ENCLOSURE SHELL (ENC1 · MOUNTED ON BACK OF BACKBONE) ==================== -->
+  <rect x="58" y="104" width="1044" height="518" rx="10" fill="#EAE6DC" stroke="#181A1F" stroke-width="2.6"/>
+
+  <!-- Zone A Floor (Left) -->
+  <rect x="68" y="114" width="538" height="498" rx="6" fill="#FAF4F3" stroke="#DEC9C6" stroke-width="1.2"/>
+  <rect x="76" y="106" width="386" height="16" rx="3" fill="#FCEAEA" stroke="#DEC9C6" stroke-width="1"/>
+  <text x="269" y="117" text-anchor="middle" font-size="9.2" font-weight="800" class="mono" fill="#9B2C2E">ZONE A · MAINS 220V AC &amp; 48V POWER (GND_PWR)</text>
+
+  <!-- Center Insulating Partition Wall -->
+  <rect x="682" y="114" width="8" height="498" fill="#CBC3B4" stroke="#8C8577" stroke-width="1"/>
+
+  <!-- Zone B Floor (Right) -->
+  <rect x="766" y="114" width="326" height="498" rx="6" fill="#F2F8F5" stroke="#BCD8C9" stroke-width="1.2"/>
+  <rect x="774" y="106" width="230" height="16" rx="3" fill="#E5F4EC" stroke="#BCD8C9" stroke-width="1"/>
+  <text x="889" y="117" text-anchor="middle" font-size="9.2" font-weight="800" class="mono" fill="#1E5C45">ZONE B · SAFE LOGIC (GND_LOGIC)</text>
+
+  <!-- Subtle Routing Channel Watermarks -->
+  <text x="430" y="275" text-anchor="middle" font-size="8" font-weight="700" class="mono" fill="#B8ADA0" letter-spacing="0.14em">── POWER WIRING CHANNEL ──</text>
+
+  <!-- ==================== WIRE HARNESSES (STRICT ORTHOGONAL DUCTS — ZERO TEXT OVERLAP!) ==================== -->
+  <!-- 1. 220V AC Mains (Bottom-Left J_IEC -> Left Wall Duct -> PSU1 & PSU_5V) -->
+  ${drawWire('M 136 652 L 136 616 L 74 616 L 74 268 L 134 268 L 134 248 M 134 268 L 352 268 L 352 210', 'ac', '#7A4B2A', 3.0, 'psu1')}
+  <!-- 2. PE Protective Earth (J_IEC -> PSU1 -> PSU_5V -> Top Backbone Sanded Patch) -->
+  ${drawWire('M 196 652 L 196 610 L 66 610 L 66 130 L 350 130 L 350 64 M 190 130 L 190 144 M 350 130 L 350 144', 'ac', 'url(#peStripe)', 4.2, 'backbone')}
+
+  <!-- 3. 48V Heavy Trunk (12 AWG: PSU1 -> F1 -> Board 3 T1; T2 -> Bolted K1 -> T3) -->
+  ${drawWire('M 284 176 L 302 176 L 302 228 L 462 228 L 462 176 L 476 176 M 530 210 L 530 278 L 302 278 L 302 316', 'v48', '#C82E31', 4.0, 'f1')}
+  <!-- Board 3 T2 <-> Bolted K1 Contactor <-> Board 3 T3 (Clean Vertical Alley x=254) -->
+  ${drawWire('M 378 316 L 378 286 L 254 286 L 254 326 L 234 326 M 234 360 L 254 360 L 254 342 L 274 342', 'v48', '#C82E31', 4.0, 'k1')}
+  <!-- Board 3 F2/F3 -> Stationary Backbone 2x RS03 Power (16 AWG, Up Alley x=596) -->
+  ${drawWire('M 556 316 L 556 260 L 596 260 L 596 90 L 486 90 L 486 65 M 556 90 L 556 65', 'v48', '#C82E31', 3.6, 'backbone')}
+  <!-- Board 3 J_DUMP -> Off-Board R_DUMP (16 AWG) -->
+  ${drawWire('M 274 516 L 234 516', 'v48', '#B86538', 3.4, 'rdump')}
+
+  <!-- 4. 12V Aux, K1 Coil & Hardwired NC E-Stop Loop (Clean Bottom Alley y=600) -->
+  ${drawWire('M 274 392 L 234 392', 'v12', '#D68416', 2.6, 'k1', '5 3')}
+  ${drawWire('M 426 584 L 426 600 L 1018 600 L 1018 584', 'v12', '#D68416', 3.2, 'panel')}
+
+  <!-- 5. 1 Mbps CAN Daisy-Chain & J6 / J7 Inter-Board Opto Harnesses -->
+  ${drawWire('M 584 406 L 606 406 L 606 392 L 618 392', 'can', '#6B4FA8', 3.4, 'board2')}
+  ${drawWire('M 754 298 L 804 298', 'can', '#6B4FA8', 3.8, 'board2')}
+  ${drawWire('M 646 166 L 646 98 L 570 98 L 570 65 M 570 98 L 474 98 L 474 65', 'can', '#2568B5', 3.0, 'backbone')}
+
+  <!-- 6. Safe 3.3V/5V Isolated Feed, Hollow Arm, Panel LEDs & Laptop USB-C -->
+  ${drawWire('M 410 144 L 410 132 L 844 132 L 844 166', 'logic', '#1E7E56', 3.0, 'psu5')}
+  ${drawWire('M 939 166 L 939 74', 'logic', '#1E7E56', 3.4, 'arm')}
+  ${drawWire('M 886 446 L 886 492', 'logic', '#1E7E56', 3.0, 'panel')}
+  ${drawWire('M 960 446 L 960 472 L 1084 472 L 1084 636 L 939 636 L 939 652', 'logic', '#2568B5', 2.8, 'board1')}
+
+  <!-- ==================== ZONE A: OFF-BOARD CHASSIS HARDWARE ==================== -->
+  <!-- PSU1 48V SMPS -->
+  <g class="${itemCls('psu1')}" onclick="selectItem('psu1')">
+    <rect class="hit-outline" x="84" y="144" width="200" height="104" rx="4" fill="#CFD5DE" stroke="#475569" stroke-width="1.8"/>
+    <circle cx="132" cy="196" r="28" fill="#B5BDC9" stroke="#5A6372" stroke-width="1.4" stroke-dasharray="4 3"/>
+    <text x="132" y="199" text-anchor="middle" font-size="8.5" font-weight="800" class="mono" fill="#334155">FAN</text>
+    <text x="220" y="176" text-anchor="middle" font-size="11.5" font-weight="800" class="mono" fill="#181A1F">PSU1</text>
+    <text x="220" y="193" text-anchor="middle" font-size="9.5" font-weight="800" class="mono" fill="#9B2C2E">48V / 15–20A</text>
+    <text x="220" y="209" text-anchor="middle" font-size="8.2" class="mono" fill="#475569">OFF-BOARD</text>
+    <text x="220" y="222" text-anchor="middle" font-size="8.2" class="mono" fill="#475569">Metal SMPS</text>
+    <rect x="92" y="236" width="184" height="8" fill="#2A2E36"/>
+  </g>
+
+  <!-- PSU_5V Mini SMPS -->
+  <g class="${itemCls('psu5')}" onclick="selectItem('psu5')">
+    <rect class="hit-outline" x="314" y="144" width="132" height="66" rx="4" fill="#D8DDE6" stroke="#475569" stroke-width="1.8"/>
+    <text x="380" y="166" text-anchor="middle" font-size="10.8" font-weight="800" class="mono" fill="#181A1F">PSU_5V</text>
+    <text x="380" y="182" text-anchor="middle" font-size="8.8" font-weight="800" class="mono" fill="#1E5C45">5V / 3A (3kV Iso)</text>
+    <text x="380" y="197" text-anchor="middle" font-size="8" class="mono" fill="#475569">OFF-BOARD · Shared AC</text>
+  </g>
+
+  <!-- F1 15A DC PV Fuse -->
+  <g class="${itemCls('f1')}" onclick="selectItem('f1')">
+    <rect class="hit-outline" x="476" y="144" width="108" height="66" rx="4" fill="#262A32" stroke="#14171D" stroke-width="1.8"/>
+    <rect x="492" y="156" width="76" height="16" rx="2" fill="#C82E31"/>
+    <text x="530" y="167" text-anchor="middle" font-size="8.8" font-weight="800" class="mono" fill="#FFF">F1 · 15A DC</text>
+    <text x="530" y="187" text-anchor="middle" font-size="8" class="mono" fill="#D5DCE6">≥ 60V DC PV Fuse</text>
+    <text x="530" y="199" text-anchor="middle" font-size="7.6" class="mono" fill="#9AA5B8">OFF-BOARD</text>
+  </g>
+
+  <!-- K1 BOLTED DC CONTACTOR (LOCKED!) -->
+  <g class="${itemCls('k1')}" onclick="selectItem('k1')">
+    <rect class="hit-outline" x="84" y="294" width="150" height="110" rx="5" fill="#262A32" stroke="#111318" stroke-width="2"/>
+    <rect x="94" y="304" width="130" height="28" rx="3" fill="#383E4A"/>
+    <circle cx="122" cy="318" r="7" fill="#D5A64A" stroke="#7A5B1A" stroke-width="1.6"/>
+    <circle cx="196" cy="318" r="7" fill="#D5A64A" stroke="#7A5B1A" stroke-width="1.6"/>
+    <text x="159" y="352" text-anchor="middle" font-size="11" font-weight="800" class="mono" fill="#FFFFFF">K1 CONTACTOR</text>
+    <text x="159" y="368" text-anchor="middle" font-size="8.8" font-weight="700" class="mono" fill="#E8B95B">BOLTED DC (LOCKED)</text>
+    <text x="159" y="383" text-anchor="middle" font-size="8.2" class="mono" fill="#C4CBD6">≥60V DC · 30–50A · 12V Coil</text>
+    <text x="159" y="396" text-anchor="middle" font-size="7.8" class="mono" fill="#9AA5B8">OFF-BOARD CHASSIS</text>
+  </g>
+
+  <!-- R_DUMP Aluminum Heatsink Plate + Gold RX24 Resistor -->
+  <g class="${itemCls('rdump')}" onclick="selectItem('rdump')">
+    <rect class="hit-outline" x="84" y="444" width="150" height="140" rx="4" fill="#CFD5DE" stroke="#475569" stroke-width="1.8"/>
+    <text x="159" y="462" text-anchor="middle" font-size="8.4" font-weight="800" class="mono" fill="#334155">150×100×3mm Al PLATE</text>
+    <rect x="100" y="476" width="118" height="52" rx="4" fill="#CE9A2C" stroke="#855E0B" stroke-width="1.6"/>
+    <line x1="100" y1="488" x2="218" y2="488" stroke="#855E0B" stroke-width="1"/>
+    <line x1="100" y1="500" x2="218" y2="500" stroke="#855E0B" stroke-width="1"/>
+    <line x1="100" y1="512" x2="218" y2="512" stroke="#855E0B" stroke-width="1"/>
+    <text x="159" y="506" text-anchor="middle" font-size="10.2" font-weight="800" class="mono" fill="#181A1F">R_DUMP 15Ω</text>
+    <text x="159" y="548" text-anchor="middle" font-size="8.8" font-weight="800" class="mono" fill="#9B2C2E">100W + 130°C KSD9700</text>
+    <text x="159" y="566" text-anchor="middle" font-size="8" class="mono" fill="#475569">OFF-BOARD HEATSINK</text>
+  </g>
+
+  <!-- ==================== BOARD 3 PCB (SPACIOUS WITH 12 AWG COPPER BUSBAR EDGE) ==================== -->
+  <g class="${itemCls('board3')}" onclick="selectItem('board3')">
+    <rect class="hit-outline" x="274" y="294" width="310" height="290" rx="5" fill="#1F3B4D" stroke="#0E202B" stroke-width="2"/>
+    <circle cx="286" cy="306" r="5" fill="#FCFBF8" stroke="#64748B"/><circle cx="572" cy="306" r="5" fill="#FCFBF8" stroke="#64748B"/>
+    <circle cx="286" cy="572" r="5" fill="#FCFBF8" stroke="#64748B"/><circle cx="572" cy="572" r="5" fill="#FCFBF8" stroke="#64748B"/>
+
+    <!-- Reinforced 12 AWG Copper Busbar Edge -->
+    <rect x="288" y="316" width="282" height="44" rx="3" fill="#B86538" stroke="#F6C8A4" stroke-width="1.3"/>
+    <text x="429" y="334" text-anchor="middle" font-size="9.2" font-weight="800" class="mono" fill="#FFFFFF">12 AWG SOLDERED COPPER BUSBAR EDGE</text>
+    <text x="429" y="350" text-anchor="middle" font-size="8.4" font-weight="700" class="mono" fill="#FCECE1">T1 → D_BLK (P1+P3) → T2/T3 → 2×2200µF → F2/F3</text>
+
+    <!-- Row 1: D_BLK Heatsink, 2x 2200uF Caps, Hardwired 48V LIVE Red LED -->
+    <rect x="292" y="374" width="76" height="44" rx="3" fill="#11151B" stroke="#7A8699"/>
+    <text x="330" y="393" text-anchor="middle" font-size="8.8" font-weight="800" class="mono" fill="#F1F5F9">D_BLK</text>
+    <text x="330" y="407" text-anchor="middle" font-size="7.6" class="mono" fill="#94A3B8">MBR30100 + HS</text>
+
+    <circle cx="404" cy="396" r="18" fill="#182230" stroke="#94A3B8" stroke-width="1.6"/>
+    <text x="404" y="399" text-anchor="middle" font-size="7.6" font-weight="700" class="mono" fill="#FFF">2200µF</text>
+    <circle cx="448" cy="396" r="18" fill="#182230" stroke="#94A3B8" stroke-width="1.6"/>
+    <text x="448" y="399" text-anchor="middle" font-size="7.6" font-weight="700" class="mono" fill="#FFF">2200µF</text>
+
+    <rect x="480" y="374" width="42" height="44" rx="3" fill="#2A4D63" stroke="#93C5FD"/>
+    <text x="501" y="394" text-anchor="middle" font-size="8" font-weight="800" class="mono" fill="#FFF">F2/F3</text>
+    <text x="501" y="407" text-anchor="middle" font-size="7.4" class="mono" fill="#CBD5E1">7.5A</text>
+
+    <!-- Hardwired 48V LIVE Red LED (Visible under Clear Window!) -->
+    <circle cx="550" cy="388" r="7.5" fill="#E53935" stroke="#FFF" stroke-width="1.4"/>
+    <text x="550" y="408" text-anchor="middle" font-size="7.6" font-weight="800" class="mono" fill="#FCA5A5">48V LIVE</text>
+
+    <!-- Row 2: Standard PCB Control & Precharge Circuits -->
+    <rect x="292" y="436" width="84" height="44" rx="3" fill="#295069" stroke="#7AA4BE"/>
+    <text x="334" y="456" text-anchor="middle" font-size="8.6" font-weight="800" class="mono" fill="#FFF">XL7015 12V</text>
+    <text x="334" y="470" text-anchor="middle" font-size="7.4" class="mono" fill="#CBD5E1">Pre-Diode Tap!</text>
+
+    <rect x="388" y="436" width="86" height="44" rx="3" fill="#2568B5" stroke="#93C5FD"/>
+    <text x="431" y="456" text-anchor="middle" font-size="8.2" font-weight="800" class="mono" fill="#FFF">J_K2 + 47Ω</text>
+    <text x="431" y="470" text-anchor="middle" font-size="7.1" class="mono" fill="#DBEAFE">→ MY4N-J (4S)</text>
+
+    <rect x="486" y="436" width="84" height="44" rx="3" fill="#374151" stroke="#9CA3AF"/>
+    <text x="528" y="456" text-anchor="middle" font-size="8.4" font-weight="800" class="mono" fill="#FFF">Q_K1 / Q_K2</text>
+    <text x="528" y="470" text-anchor="middle" font-size="7.4" class="mono" fill="#D1D5DB">Twin Drivers</text>
+
+    <!-- Row 3: 6-Stage Hardware Brake Chopper -->
+    <rect x="292" y="496" width="278" height="48" rx="3" fill="#283546" stroke="#D68416" stroke-width="1.3"/>
+    <text x="431" y="515" text-anchor="middle" font-size="9" font-weight="800" class="mono" fill="#F6C87A">6-STAGE HARDWARE BRAKE CHOPPER (FIXED 9.70kΩ)</text>
+    <text x="431" y="532" text-anchor="middle" font-size="8" class="mono" fill="#CBD5E1">TL431 · Dual LM393P · BD139/BD140 (22Ω) · IRF540N + HER308/SR3100</text>
+
+    <text x="429" y="568" text-anchor="middle" font-size="10.5" font-weight="800" class="mono" fill="#FFFFFF">BOARD 3 PCB (ON M3 NYLON STANDOFFS)</text>
+  </g>
+
+  <!-- ==================== BOARD 2 PCB (DEDICATED CENTER BARRIER COLUMN) ==================== -->
+  <g class="${itemCls('board2')}" onclick="selectItem('board2')">
+    <rect class="hit-outline" x="618" y="166" width="136" height="264" rx="5" fill="#1F3B4D" stroke="#0E202B" stroke-width="2"/>
+    <rect x="692" y="166" width="62" height="264" rx="4" fill="#1E5C45"/>
+    <!-- Literal Milled 4-6 mm Open Air Slot -->
+    <rect x="681" y="174" width="10" height="248" rx="2" fill="#F4F1EA" stroke="#C82E31" stroke-width="1.3"/>
+
+    <!-- Straddling Optical Barrier ICs -->
+    <rect x="665" y="196" width="42" height="22" rx="2" fill="#181A1F" stroke="#CBD5E1"/>
+    <text x="686" y="210" text-anchor="middle" font-size="7.6" font-weight="700" class="mono" fill="#FFF">6N137</text>
+    <rect x="665" y="226" width="42" height="22" rx="2" fill="#181A1F" stroke="#CBD5E1"/>
+    <text x="686" y="240" text-anchor="middle" font-size="7.6" font-weight="700" class="mono" fill="#FFF">6N137</text>
+    <rect x="667" y="264" width="38" height="72" rx="2" fill="#181A1F" stroke="#CBD5E1"/>
+    <text x="686" y="303" text-anchor="middle" font-size="7.6" font-weight="700" class="mono" fill="#FFF">4×817</text>
+
+    <!-- Side 2: MCP2551 + NUP2105L TVS + LM7805 -->
+    <rect x="626" y="196" width="34" height="52" rx="2" fill="#2568B5" stroke="#93C5FD"/>
+    <text x="643" y="220" text-anchor="middle" font-size="7.2" font-weight="800" class="mono" fill="#FFF">2551</text>
+    <text x="643" y="232" text-anchor="middle" font-size="6.4" class="mono" fill="#DBEAFE">NUP</text>
+    <rect x="626" y="352" width="44" height="26" rx="2" fill="#2A2E36" stroke="#CBD5E1"/>
+    <text x="648" y="368" text-anchor="middle" font-size="7.6" font-weight="700" class="mono" fill="#FFF">7805</text>
+
+    <!-- Side 1: J6_IN -->
+    <rect x="716" y="256" width="28" height="84" rx="2" fill="#FCFBF8" stroke="#181A1F"/>
+    <text x="730" y="300" text-anchor="middle" font-size="7.8" font-weight="800" class="mono" fill="#181A1F" transform="rotate(-90 730 300)">J6 10P</text>
+
+    <circle cx="628" cy="176" r="4.5" fill="#FCFBF8" stroke="#64748B"/><circle cx="744" cy="176" r="4.5" fill="#FCFBF8" stroke="#64748B"/>
+    <circle cx="628" cy="420" r="4.5" fill="#FCFBF8" stroke="#64748B"/><circle cx="744" cy="420" r="4.5" fill="#FCFBF8" stroke="#64748B"/>
+    <text x="686" y="416" text-anchor="middle" font-size="9.6" font-weight="800" class="mono" fill="#FFF">BOARD 2</text>
+  </g>
+
+  <!-- ==================== BOARD 1 PCB (ZONE B SAFE EMERALD) ==================== -->
+  <g class="${itemCls('board1')}" onclick="selectItem('board1')">
+    <rect class="hit-outline" x="804" y="166" width="270" height="280" rx="5" fill="#1E5C45" stroke="#0F3526" stroke-width="2"/>
+    <circle cx="816" cy="178" r="5" fill="#FCFBF8" stroke="#64748B"/><circle cx="1062" cy="178" r="5" fill="#FCFBF8" stroke="#64748B"/>
+    <circle cx="816" cy="434" r="5" fill="#FCFBF8" stroke="#64748B"/><circle cx="1062" cy="434" r="5" fill="#FCFBF8" stroke="#64748B"/>
+
+    <!-- Top Strip: J_5VIN + J1_ARM -->
+    <rect x="822" y="182" width="76" height="26" rx="2" fill="#2A6D53" stroke="#86EFAC"/>
+    <text x="860" y="198" text-anchor="middle" font-size="8" font-weight="800" class="mono" fill="#FFF">J_5VIN+OR</text>
+    <rect x="910" y="182" width="144" height="26" rx="2" fill="#2A6D53" stroke="#86EFAC"/>
+    <text x="982" y="198" text-anchor="middle" font-size="8" font-weight="800" class="mono" fill="#FFF">J1_ARM + J4/J5 + BAT54S</text>
+
+    <!-- Left Column: ADS1115 + GS6002-SR -->
+    <rect x="822" y="224" width="72" height="54" rx="3" fill="#2568B5" stroke="#93C5FD"/>
+    <text x="858" y="249" text-anchor="middle" font-size="8.4" font-weight="800" class="mono" fill="#FFF">ADS1115</text>
+    <text x="858" y="263" text-anchor="middle" font-size="7.4" class="mono" fill="#DBEAFE">16-bit 0x48</text>
+
+    <rect x="822" y="290" width="72" height="44" rx="3" fill="#181A1F" stroke="#94A3B8"/>
+    <text x="858" y="309" text-anchor="middle" font-size="7.8" font-weight="700" class="mono" fill="#FFF">GS6002-SR</text>
+    <text x="858" y="322" text-anchor="middle" font-size="6.8" class="mono" fill="#94A3B8">SOP-8 R2R</text>
+
+    <!-- Center: ESP32-S3 DevKitC-1 -->
+    <rect x="910" y="224" width="96" height="156" rx="4" fill="#1A1E26" stroke="#94A3B8" stroke-width="1.5"/>
+    <rect x="930" y="236" width="56" height="46" rx="2" fill="#C4CCD6"/>
+    <text x="958" y="263" text-anchor="middle" font-size="8.4" font-weight="800" class="mono" fill="#181A1F">ESP32-S3</text>
+    <text x="958" y="308" text-anchor="middle" font-size="8.4" class="mono" fill="#CBD5E1">500 Hz</text>
+    <text x="958" y="322" text-anchor="middle" font-size="8" class="mono" fill="#94A3B8">Socketed</text>
+    <rect x="940" y="366" width="36" height="12" rx="2" fill="#D5DCE6"/>
+    <text x="958" y="375" text-anchor="middle" font-size="7" font-weight="800" class="mono" fill="#181A1F">USB-C</text>
+
+    <!-- Right: BZ1 Active Piezo -->
+    <circle cx="1040" cy="264" r="20" fill="#181A1F" stroke="#94A3B8" stroke-width="1.4"/>
+    <text x="1040" y="267" text-anchor="middle" font-size="8.5" font-weight="800" class="mono" fill="#FFF">BZ1</text>
+
+    <!-- Bottom Strip: J_PANEL & TP1-TP6 -->
+    <rect x="822" y="392" width="128" height="24" rx="2" fill="#2A6D53" stroke="#86EFAC"/>
+    <text x="886" y="407" text-anchor="middle" font-size="8" font-weight="800" class="mono" fill="#FFF">J_PANEL (8P LEDs)</text>
+    <text x="939" y="436" text-anchor="middle" font-size="10.2" font-weight="800" class="mono" fill="#FFFFFF">BOARD 1 PCB (SAFE 3.3V / 5V)</text>
+  </g>
+
+  <!-- ==================== THERAPIST-ACCESSIBLE OPERATOR PANEL (ZONE B LOWER EDGE) ==================== -->
+  <g class="${itemCls('panel')}" onclick="selectItem('panel')">
+    <rect class="hit-outline" x="804" y="492" width="270" height="92" rx="6" fill="#2A2E36" stroke="#14171D" stroke-width="2"/>
+    <text x="820" y="511" font-size="8.8" font-weight="800" class="mono" fill="#D5DCE6">OPERATOR SIDE PANEL (UNOBSTRUCTED)</text>
+    <!-- 6x 5mm Chrome LEDs -->
+    <circle cx="828" cy="534" r="5.5" fill="#F8FAFC" stroke="#94A3B8"/><circle cx="848" cy="534" r="5.5" fill="#2568B5" stroke="#94A3B8"/>
+    <circle cx="868" cy="534" r="5.5" fill="#E2A617" stroke="#94A3B8"/><circle cx="888" cy="534" r="5.5" fill="#1E8E5A" stroke="#94A3B8"/>
+    <circle cx="908" cy="534" r="5.5" fill="#DF6618" stroke="#94A3B8"/><circle cx="928" cy="534" r="5.5" fill="#C82E31" stroke="#94A3B8"/>
+    <rect x="822" y="552" width="112" height="18" rx="3" fill="#3B4252" stroke="#64748B"/>
+    <text x="878" y="564" text-anchor="middle" font-size="8" font-weight="800" class="mono" fill="#FFF">SW_LOGIC + 6× LEDs</text>
+    <!-- 40mm Industrial NC Mushroom E-Stop -->
+    <rect x="986" y="508" width="64" height="64" rx="5" fill="#E2B714" stroke="#14171D" stroke-width="1.6"/>
+    <circle cx="1018" cy="540" r="22" fill="#C82E31" stroke="#6E1012" stroke-width="1.8"/>
+    <text x="1018" y="543" text-anchor="middle" font-size="8" font-weight="900" fill="#FFF">E-STOP</text>
+  </g>
+
+  <!-- ==================== BOTTOM EXTERNAL TARGETS (MAINS AC IN & LAPTOP USB-C) ==================== -->
+  <g class="${itemCls('psu1')}" onclick="selectItem('psu1')">
+    <rect x="90" y="652" width="152" height="58" rx="5" fill="#262A32" stroke="#181A1F" stroke-width="1.6"/>
+    <text x="166" y="675" text-anchor="middle" font-size="10" font-weight="800" class="mono" fill="#FFFFFF">J_IEC · 220V AC IN</text>
+    <text x="166" y="692" text-anchor="middle" font-size="8.3" class="mono" fill="#C7CDD6">Single Cord · 5A Fuse + PE</text>
+  </g>
+
+  <g class="${itemCls('board1')}" onclick="selectItem('board1')">
+    <rect x="844" y="652" width="192" height="58" rx="5" fill="#E8F1FA" stroke="#2568B5" stroke-width="1.8"/>
+    <text x="940" y="676" text-anchor="middle" font-size="10" font-weight="800" class="mono" fill="#2568B5">WINDOWS LAPTOP (USB-C)</text>
+    <text x="940" y="693" text-anchor="middle" font-size="8.3" class="mono" fill="#434954">Direct Data · 100/200 Hz</text>
+  </g>
+
+  <!-- RED-LINE CALLOUTS LAYER -->
+  ${redlinesSvg}
+  `;
+}
+
+function renderInspector() {
+  const it = ITEMS[selectedId] || ITEMS.board3;
+  document.getElementById('ins-id').textContent = it.id;
+  document.getElementById('ins-content').innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:11px;margin-top:2px;">
+      <div class="badge-row">
+        <span class="badge ${it.mCls}">${it.mount}</span>
+        <span class="badge ${it.dCls}">${it.domain}</span>
+      </div>
+      <h3 class="ins-title">${it.title}</h3>
+      <p class="ins-summary">${it.summary}</p>
+      <div class="spec-box">
+        ${it.specs.map(([k, v]) => `<div class="spec-row"><span class="spec-k">${k}</span><span class="spec-v mono">${v}</span></div>`).join('')}
+      </div>
+      <div class="redline-box">
+        <strong>⚠ Mechanical Designer Red Line</strong>
+        ${it.redline}
+      </div>
+    </div>
+  `;
+}
+
+function renderTables() {
+  document.getElementById('mount-tbody').innerHTML = MOUNT_ROWS.map(([name, mnt, comps, id, cls]) => `
+    <tr class="${selectedId===id ? 'sel-row' : ''}" onclick="selectItem('${id}')">
+      <td><strong style="color:var(--ink)">${name}</strong></td>
+      <td><span class="badge ${cls}">${mnt}</span></td>
+      <td style="font-size:11.4px;">${comps}</td>
+    </tr>`).join('');
+
+  document.getElementById('wire-tbody').innerHTML = WIRE_ROWS.map(([name, spec, route, lay]) => `
+    <tr class="${activeLayer===lay ? 'sel-row' : ''}" onclick="setLayer('${lay}')">
+      <td><strong style="color:var(--ink)">${name}</strong></td>
+      <td class="mono" style="font-size:11px;">${spec}</td>
+      <td style="font-size:11.4px;">${route}</td>
+    </tr>`).join('');
+}
+
+function render() {
+  renderSVG();
+  renderInspector();
+  renderTables();
+}
+
+render();
+</script>
+</body>
+</html>

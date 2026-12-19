@@ -1,0 +1,29 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Local build / temp files
+*.tmp
+*.log
+*.bak
+node_modules/
+
+# Keep generated duplicate PDFs out of git (attach official exports to Releases)
+docs/**/*.pdf
+bom/*.pdf
+
+# Secrets / environment
+.env
+.env.*
+*.key
+*.pem
+
+# Internal/local invoices & receipts
+receipts/
+invoices/
+private/
