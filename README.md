@@ -2,7 +2,7 @@
 
 Electrical architecture, industrial safety design, 4-board PCB implementation, LTspice verification, team ICDs, interactive visualizers, and BOM for a **2D (XY-plane) gamified upper-limb rehabilitation robot** powered by two **48 V RobStride RS03** quasi-direct-drive actuators.
 
-> **Status:** Rev 2.3 locked & PCB designs exported from EasyEDA Pro (with 3D renders, 2D layouts, schematic SVGs, team ICDs, and LTspice verification suite). Fabrication Gerbers, `.step` 3D board models, ESP32-S3 firmware, and real bench photography are tracked in the [Master High-Tier Repo Checklist](#master-high-tier-repo-checklist) below.
+> **Status:** Rev 2.3 locked & PCB designs exported from EasyEDA Pro (with 3D renders, 2D layouts, schematic SVGs, team ICDs, and LTspice verification suite). Fabrication Gerbers, `.step` 3D board models, ESP32-S3 firmware, and real bench photography will be added as hardware progresses.
 
 ---
 
@@ -134,52 +134,6 @@ UpperLimb/
 │   └── boards/                         # PCB 3D renders & 2D layouts (.png)
 └── firmware/                           # Upcoming ESP32-S3 firmware
 ```
-
----
-
-## Master High-Tier Repo Checklist
-
-Everything currently completed vs. still needed to turn `UpperLimb` into a flagship open-hardware graduation project repository:
-
-### A. Hardware & Manufacturing
-- [x] Sync latest EasyEDA Pro project files (`.eprj2`) for Boards 1, 2, 3A/3B, and single-board reference (`hardware/easyeda/`)
-- [x] Export and commit clean schematic SVGs for Boards 1, 2, 3A, and 3B (`hardware/schematics/`)
-- [x] Export and embed PCB 3D renders & 2D layouts (`media/boards/`)
-- [ ] Complete remaining physical digital vernier checks on **Board 3A** (`T1–T4`, `R_PRE`, `C_BUS1/2`)
-- [ ] Export and upload **`.step` / `.stp` 3D board models** + enclosure CAD assembly (`hardware/cad/`)
-- [ ] Run final ERC/DRC checks and upload **Gerber + drill packages** + fabrication notes (`hardware/gerbers/`)
-- [ ] Export **Pick-and-Place / CPL + BOM CSV** for bottom-layer SMD assembly (`U4`, `D1–D5`, `D_TVS`)
-- [ ] Upload official exported **schematic PDFs** (attach to a GitHub Release such as `v2.3-pre-fab` rather than cluttering git)
-
-### B. Verification, Simulation & Firmware
-- [x] Add Master Test Plan & Resistor Measurement Register (`testing/`)
-- [x] Add clean **LTspice** source schematics & netlists (`SIM01–SIM05` + `MC01` Monte Carlo, zero `.raw` bloat)
-- [x] Add Mechanical & Control team ICDs + MATLAB `rehab_elec_params.m` (`docs/interfaces/`)
-- [ ] Record LTspice **waveform summary screenshots & pass/fail table** in `testing/results/` (so reviewers see proof without opening LTspice)
-- [ ] Upload **ESP32-S3 firmware** (`firmware/`) — 8-state FSM, precharge sequence, `1 Mbps` CAN driver, `TCA9548A`/`AS5600`, Velostat `ADS1115`, foot pedal debounce
-- [ ] Add automated **CI checks** (GitHub Actions: markdown link checker, firmware PlatformIO/ESP-IDF build check)
-
-### C. Build Proof & Media (Game-Changer for Public Launch)
-- [ ] Real **assembled PCB photos** (top & bottom, close-up of Board 2 isolation slot & Board 3A `12 AWG` busbars) in `media/photos/`
-- [ ] **Zone A enclosure wiring photo** (`XMC 18A`, `K1_PILOT`, `K2`, `ETI EFD 10` fuses, `R_DUMP`, `PSU1`, `PSU_5V`)
-- [ ] **Bench verification photos & oscilloscope captures** in `media/tests/`:
-  - Multimeter `OL` isolation proof across `GND_LOGIC ↔ GND_PWR ↔ PE`
-  - Precharge inrush current curve (`≤ 1.02 A`) & `48 V` bus rise
-  - Brake chopper turn-ON/OFF hysteresis (`54.5 V / 52.1 V`)
-  - `1 Mbps` CAN eye/edge waveforms across `2× 6N137`
-- [ ] Short **demo GIF / video link** of the working 2D rehab robot in action (`media/demos/`)
-
-### D. Repository Polish & Public Release
-- [x] 100% English documentation, clean URL-safe filenames, zero hardcoded local `file:///` paths
-- [x] Interactive GitHub Pages hub (`index.html`) ready with tools + board gallery
-- [x] Clean `.gitignore` excluding EasyEDA backups, debug logs, LTspice `.raw`/`.db` dumps, and duplicate PDFs
-- [x] MIT License (`LICENSE`) — *optional: consider switching hardware files to **CERN-OHL-P/W** if desired*
-- [ ] Add **Team Members / Supervisor / University / Credits** section & citation (`CITATION.cff`)
-- [ ] Add **`CHANGELOG.md`** (summarizing Rev 2.2 → Rev 2.3 design evolution) and GitHub **Release tags** (`v2.3`, `v2.4-revA-pcb`, etc.)
-- [ ] Add **GitHub Topics** (`rehabilitation-robot`, `pcb-design`, `easyeda`, `esp32-s3`, `can-bus`, `ltspice`, `power-electronics`, `hardware`)
-- [ ] Add a **short top-level System Block Diagram SVG/PNG** right under the title (10-second visual comprehension for visitors)
-- [ ] Switch repository from **Private → Public** & enable **GitHub Pages** (`Settings → Pages → main / root`)
-- [ ] Optional: Add **`CONTRIBUTING.md`** & **`SECURITY.md`** (high-voltage / medical-safety disclaimer: *research/educational prototype, not a certified medical device*)
 
 ---
 
