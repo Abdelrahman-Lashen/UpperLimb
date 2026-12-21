@@ -1,0 +1,67 @@
+* SIM-05: Upper-Limb Rehab Robot (Rev 2.3) — Relay Coil Drivers (TIP122 / BD139), Flyback & LED_HV
+* Boards: 03B (Q_K1 TIP122 + D_FLY1 1N4007, Q_K2 BD139 + D_FLY2 1N4007) & 03A (LED_HV + R_HV 15k/0.5W)
+* Coils: K1_PILOT & K2 = MY4N-J 12VDC (R_coil = 160 Ohm, L_coil ~ 150 mH, ~75 mA)
+* Pass Criteria:
+*   Collector flyback clamped <= 13.0 V
+*   Q_K1 / Q_K2 on-state dissipation < 100 mW
+*   LED_HV resistor dissipation < 0.25 W (< 50% of 0.5 W rating) at 48 V & 56 V
+
+V_12V +12V_ESTOP_SAFE 0 12.0
+
+* Optocoupler drive pulse (11.5 V from PC817 emitter-follower, ON 1ms..11ms)
+V_EN_K1 ISO_EN_K1 0 PULSE(0 11.5 1m 10u 10u 10m 25m)
+V_EN_K2 ISO_EN_K2 0 PULSE(0 11.5 1m 10u 10u 10m 25m)
+
+* --- K1_PILOT Driver: Q_K1 = TIP122 Darlington + D_FLY1 = 1N4007 ---
+R_P1 ISO_EN_K1 QK1_BASE 1k
+R_P2 QK1_BASE 0 10k
+X_QK1 K1_COIL_LOW QK1_BASE 0 TIP122_MOD
+L_K1_COIL +12V_ESTOP_SAFE K1_COIL_MID 150m
+R_K1_COIL K1_COIL_MID K1_COIL_LOW 160
+D_FLY1 K1_COIL_LOW +12V_ESTOP_SAFE D1N4007_MOD
+
+* --- K2 Precharge Driver: Q_K2 = BD139 NPN + D_FLY2 = 1N4007 ---
+R_P3 ISO_EN_K2 QK2_BASE 1k
+R_P4 QK2_BASE 0 10k
+Q_K2 K2_COIL_LOW QK2_BASE 0 QBD139
+L_K2_COIL +12V_ESTOP_SAFE K2_COIL_MID 150m
+R_K2_COIL K2_COIL_MID K2_COIL_LOW 160
+D_FLY2 K2_COIL_LOW +12V_ESTOP_SAFE D1N4007_MOD
+
+* --- Hardwired 48V LIVE Indicator (LED_HV) at 48 V and 56 V ---
+V_BUS48 BUS48 0 48.0
+R_HV48 BUS48 LED48_A 15k
+D_HV48 LED48_A 0 LED_RED
+
+V_BUS56 BUS56 0 56.0
+R_HV56 BUS56 LED56_A 15k
+D_HV56 LED56_A 0 LED_RED
+
+* --- Models ---
+.subckt TIP122_MOD C B E
+Q1 C B N1 QN_DARL
+Q2 C N1 E QN_DARL
+R_BE1 B N1 8k
+R_BE2 N1 E 120
+D_CE E C D1N4007_MOD
+.model QN_DARL NPN(Is=1e-13 Bf=80 Vaf=100 Ikf=5 Rb=1)
+.ends TIP122_MOD
+
+.model QBD139 NPN(Is=1e-13 Bf=120 Vaf=80 Ikf=1.5 Cje=80p Cjc=30p Rb=2)
+.model D1N4007_MOD D(Is=7e-9 Rs=0.04 N=1.8 Bv=1000 Tt=2u)
+.model LED_RED D(Is=1e-18 N=2.0 Rs=10)
+
+.tran 0 20m 0 10u
+
+* --- Automated Verification Measurements ---
+.meas TRAN I_K1_COIL_MA FIND (I(R_K1_COIL)*1000) AT=8m
+.meas TRAN I_K2_COIL_MA FIND (I(R_K2_COIL)*1000) AT=8m
+.meas TRAN V_K1_FLY_PEAK MAX V(K1_COIL_LOW)
+.meas TRAN V_K2_FLY_PEAK MAX V(K2_COIL_LOW)
+.meas TRAN P_QK1_ON_MW FIND (V(K1_COIL_LOW)*I(R_K1_COIL)*1000) AT=8m
+.meas TRAN P_QK2_ON_MW FIND (V(K2_COIL_LOW)*I(R_K2_COIL)*1000) AT=8m
+.meas TRAN I_HV48_MA FIND (I(R_HV48)*1000) AT=8m
+.meas TRAN P_RHV48_W FIND (I(R_HV48)*I(R_HV48)*15000) AT=8m
+.meas TRAN P_RHV56_W FIND (I(R_HV56)*I(R_HV56)*15000) AT=8m
+
+.end

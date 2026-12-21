@@ -7,16 +7,24 @@ desktop.ini
 .vscode/
 .idea/
 
-# Local build / temp files
+# Local build / temp / EasyEDA backups
 *.tmp
 *.log
 *.bak
 *_backup/
 node_modules/
 
+# LTspice simulation output dumps (keep .asc, .cir, .mjs sources only!)
+*.raw
+*.op.raw
+*.log.raw
+*.db
+*.net
+
 # Keep generated duplicate PDFs out of git (attach official exports to Releases)
 docs/**/*.pdf
 bom/*.pdf
+testing/**/*.pdf
 
 # Secrets / environment
 .env

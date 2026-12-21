@@ -1,0 +1,80 @@
+* MC-01: Upper-Limb Rehab Robot (Rev 2.3) — 100-Run Monte Carlo Tolerance Analysis (Brake Chopper)
+* Isolated folder: testing/ltspice_montecarlo/ (does NOT modify testing/ltspice/ nominal baselines)
+*
+* Realistic Rev 2.3 Component Tolerances Modeled Simultaneously:
+*   R_S1, R_S2 (100k), R_S3 (8.2k), R_S4 (1.5k), R_HYS (1M), R_PU1 (2.2k): +/- 1% metal film
+*   U_P3 TL431CLP reference voltage: 2.495 V +/- 1.0% (conservative vs 0.5% B-grade)
+*   U_P1 XL7015 +12V_AUX rail: 12.0 V +/- 2.5% (11.7 - 12.3 V)
+*   R_DUMP: 15.0 Ohm +/- 5% wirewound aluminum-housed resistor
+*
+* Acceptance Goals (All 100/100 Virtual Builds):
+*   1. V_CHOP_OFF_MIN > 49.5 V  (never latches ON against 48 V SMPS!)
+*   2. V_CHOP_ON_MAX  < 58.0 V  (guaranteed margin below 60.0 V RS03 OV fault!)
+*   3. V_HYST_MIN     > 2.0 V   (clean snap-action, zero chatter)
+
+.step param run 1 100 1
+
+.param rs1_v  = mc(100k, 0.01)
+.param rs2_v  = mc(100k, 0.01)
+.param rs3_v  = mc(8.2k, 0.01)
+.param rs4_v  = mc(1.5k, 0.01)
+.param rhys_v = mc(1Meg, 0.01)
+.param rpu_v  = mc(2.2k, 0.01)
+.param vref_v = mc(2.495, 0.01)
+.param vaux_v = mc(12.0, 0.025)
+.param rdmp_v = mc(15.0, 0.05)
+
+* --- Supply Rails ---
+V_AUX_SRC +12V_AUX 0 {vaux_v}
+V_BUS +48V_BUS 0 PWL(0 46 2m 48 4m 48 22m 58 24m 58 42m 46)
+
+* --- Board 3B: Kelvin Sense Divider ---
+R_S1 +48V_BUS VS_MID {rs1_v}
+R_S2 VS_MID V_SENSE {rs2_v}
+R_S3 V_SENSE VS_BOT_MID {rs3_v}
+R_S4 VS_BOT_MID 0 {rs4_v}
+C_S1 V_SENSE 0 4.7n
+
+* --- Board 3B: TL431 Precision Reference (C_REF = DNP) ---
+R_REF +12V_AUX V_REF 4.7k
+E_REF V_REF_INT 0 VALUE={vref_v}
+R_DYN V_REF V_REF_INT 0.25
+
+* --- Board 3B: LM393P Ch A + Hysteresis + Totem-Pole ---
+X_LM393A V_SENSE V_REF +12V_AUX 0 CHOP_GATE_CMD LM393_OC
+R_PU1 +12V_AUX CHOP_GATE_CMD {rpu_v}
+R_HYS CHOP_GATE_CMD V_SENSE {rhys_v}
+
+Q_DRV1 +12V_AUX CHOP_GATE_CMD TOTEM_3B QBD139
+Q_DRV2 0 CHOP_GATE_CMD TOTEM_3B QBD140
+
+L_HARN TOTEM_3B TOTEM_OUT 100n
+
+* --- Board 3A: Gate Resistors + IRF540N + R_DUMP + D_FW ---
+R_G1 TOTEM_OUT Q_CHOP_GATE 22
+R_G2 Q_CHOP_GATE 0 10k
+M_CHOP CHOP_DRAIN Q_CHOP_GATE 0 0 IRF540N_MOD
+R_DUMP +48V_BUS DUMP_MID {rdmp_v}
+L_DUMP DUMP_MID CHOP_DRAIN 5u
+D_FW CHOP_DRAIN +48V_BUS HER308_MOD
+
+.subckt LM393_OC INP INM VCC GND OUT
+B_CMP N_CTRL GND V=IF(V(INP,INM) > 0, 0, 1)
+S_OUT OUT GND N_CTRL GND SW_OC
+.model SW_OC SW(Ron=25 Roff=10Meg Vt=0.5 Vh=0.01)
+.ends LM393_OC
+
+.model QBD139 NPN(Is=1e-13 Bf=120 Vaf=80 Ikf=1.5 Cje=80p Cjc=30p Tf=1.5n Rb=2)
+.model QBD140 PNP(Is=1e-13 Bf=120 Vaf=80 Ikf=1.5 Cje=80p Cjc=30p Tf=1.5n Rb=2)
+.model IRF540N_MOD VDMOS(Rg=2.5 Vto=3.5 Rd=22m Rs=18m Rb=20m Kp=22 Cgdmax=1.8n Cgdmin=80p Cgs=1.5n Cjo=1n Is=1e-12)
+.model HER308_MOD D(Is=1e-9 Rs=0.05 N=1.5 Cjo=60p Tt=70n Bv=1000 Ibv=10u)
+
+.tran 0 44m 0 25u
+
+.meas TRAN TP_VSENSE_48V FIND V(V_SENSE) AT=3m
+.meas TRAN V_CHOP_ON  FIND V(+48V_BUS) WHEN V(Q_CHOP_GATE)=5 RISE=1
+.meas TRAN V_CHOP_OFF FIND V(+48V_BUS) WHEN V(Q_CHOP_GATE)=5 FALL=1
+.meas TRAN V_HYST PARAM V_CHOP_ON - V_CHOP_OFF
+.meas TRAN I_DUMP_PK MAX I(R_DUMP)
+
+.end

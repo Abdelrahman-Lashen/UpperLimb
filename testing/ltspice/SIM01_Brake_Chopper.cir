@@ -1,0 +1,89 @@
+* SIM-01: Upper-Limb Rehab Robot (Rev 2.3) — Hardware Brake Chopper & Gate Drive
+* Boards: 03B (Kelvin divider + TL431 + LM393P + BD139/BD140) + 03A (R_G1/R_G2 + IRF540N + R_DUMP + D_FW)
+* Exact Rev 2.3 values from schematics/Schematic_Plan_v2.3.md:
+*   R_S1=100k, R_S2=100k (200k upper), R_S3=8.2k, R_S4=1.5k (9.70k fixed E12 lower), C_S1=4.7nF
+*   R_REF=4.7k -> TL431 (2.495 V, C_REF = DNP!), R_HYS=1Meg, R_PU1=2.2k
+*   Q_DRV1=BD139, Q_DRV2=BD140 -> 10cm twisted harness (~100nH) -> R_G1=22, R_G2=10k -> IRF540N
+*   R_DUMP=15 Ohm (+ 5uH wiring/resistor inductance), D_FW=HER308/SR3100
+*
+* Sweep: Bus ramps 46V -> 58V -> 46V over 40ms to measure exact ON/OFF hysteresis, TP_VSENSE@48V,
+*        peak dump current, and gate damping across 10cm harness inductance.
+
+.param V_AUX=12.0
+
+* --- Supply Rails ---
+V_AUX_SRC +12V_AUX 0 {V_AUX}
+* Bus voltage ramp: 46V -> 48V (hold 2ms for TP_VSENSE check) -> 58V -> 46V
+V_BUS +48V_BUS 0 PWL(0 46 2m 48 4m 48 22m 58 24m 58 42m 46)
+
+* --- Board 3B: Kelvin Sense Divider (TP_VSENSE) ---
+R_S1 +48V_BUS VS_MID 100k
+R_S2 VS_MID V_SENSE 100k
+R_S3 V_SENSE VS_BOT_MID 8.2k
+R_S4 VS_BOT_MID 0 1.5k
+C_S1 V_SENSE 0 4.7n
+
+* --- Board 3B: TL431 Precision 2.495 V Reference (C_REF = DNP!) ---
+R_REF +12V_AUX V_REF 4.7k
+X_TL431 V_REF 0 TL431_BEH
+
+* --- Board 3B: Dual LM393P Comparator (Ch A: Gate Cmd, Ch B: PC817 Sink) ---
+* Ch A: IN+ = V_SENSE, IN- = V_REF, OUT = CHOP_GATE_CMD (open-collector)
+X_LM393A V_SENSE V_REF +12V_AUX 0 CHOP_GATE_CMD LM393_OC
+R_PU1 +12V_AUX CHOP_GATE_CMD 2.2k
+R_HYS CHOP_GATE_CMD V_SENSE 1Meg
+
+* Ch B: IN+ = V_REF, IN- = V_SENSE, OUT = CHOP_SINK (pulls PC817 #3 LOW when tripping)
+X_LM393B V_REF V_SENSE +12V_AUX 0 CHOP_SINK LM393_OC
+R_B3 +12V_AUX CHOP_SINK 2.2k
+
+* --- Board 3B: BD139 / BD140 Complementary Totem-Pole Driver ---
+Q_DRV1 +12V_AUX CHOP_GATE_CMD TOTEM_3B QBD139
+Q_DRV2 0 CHOP_GATE_CMD TOTEM_3B QBD140
+
+* --- 10 cm Twisted 3B <-> 3A Gate Harness Inductance ---
+L_HARN TOTEM_3B TOTEM_3A 100n
+R_HARN TOTEM_3A TOTEM_OUT 0.05
+
+* --- Board 3A: Fail-Safe Gate Resistors + IRF540N + R_DUMP + D_FW ---
+R_G1 TOTEM_OUT Q_CHOP_GATE 22
+R_G2 Q_CHOP_GATE 0 10k
+M_CHOP CHOP_DRAIN Q_CHOP_GATE 0 0 IRF540N_MOD
+R_DUMP +48V_BUS DUMP_MID 15
+L_DUMP DUMP_MID CHOP_DRAIN 5u
+D_FW CHOP_DRAIN +48V_BUS HER308_MOD
+
+* --- Self-Contained Behavioral & Device Models (Zero External Library Dependencies) ---
+.subckt TL431_BEH K A
+* Accurate 2.495 V shunt reference (r_dyn ~ 0.25 Ohm)
+E_REF N1 A VALUE={2.495}
+R_DYN K N1 0.25
+.ends TL431_BEH
+
+.subckt LM393_OC INP INM VCC GND OUT
+* Open-collector comparator: when INP > INM -> OUT high-Z; when INP < INM -> OUT pulled to GND
+B_CMP N_CTRL GND V=IF(V(INP,INM) > 0, 0, 1)
+S_OUT OUT GND N_CTRL GND SW_OC
+.model SW_OC SW(Ron=25 Roff=10Meg Vt=0.5 Vh=0.01)
+.ends LM393_OC
+
+.model QBD139 NPN(Is=1e-13 Bf=120 Vaf=80 Ikf=1.5 Cje=80p Cjc=30p Tf=1.5n Rb=2)
+.model QBD140 PNP(Is=1e-13 Bf=120 Vaf=80 Ikf=1.5 Cje=80p Cjc=30p Tf=1.5n Rb=2)
+.model IRF540N_MOD VDMOS(Rg=2.5 Vto=3.5 Rd=22m Rs=18m Rb=20m Kp=22 Cgdmax=1.8n Cgdmin=80p Cgs=1.5n Cjo=1n Is=1e-12)
+.model HER308_MOD D(Is=1e-9 Rs=0.05 N=1.5 Cjo=60p Tt=70n Bv=1000 Ibv=10u)
+
+.tran 0 44m 0 10u
+
+* --- Automated Verification Measurements ---
+.meas TRAN V_REF_NOM FIND V(V_REF) AT=3m
+.meas TRAN TP_VSENSE_48V FIND V(V_SENSE) AT=3m
+.meas TRAN V_CHOP_ON FIND V(+48V_BUS) WHEN V(Q_CHOP_GATE)=5 RISE=1
+.meas TRAN V_CHOP_OFF FIND V(+48V_BUS) WHEN V(Q_CHOP_GATE)=5 FALL=1
+.meas TRAN V_HYST PARAM V_CHOP_ON - V_CHOP_OFF
+.meas TRAN I_DUMP_PEAK MAX I(R_DUMP)
+.meas TRAN V_GATE_PEAK MAX V(Q_CHOP_GATE)
+.meas TRAN V_DRAIN_PEAK MAX V(CHOP_DRAIN)
+.meas TRAN V_CHOPSINK_ON FIND V(CHOP_SINK) AT=23m
+.meas TRAN V_CHOPSINK_OFF FIND V(CHOP_SINK) AT=3m
+
+.end

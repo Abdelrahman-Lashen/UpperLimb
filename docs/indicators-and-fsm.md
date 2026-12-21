@@ -1,7 +1,7 @@
 # Upper-Limb Rehabilitation Robot — Indicators, Buzzer & State Machine Plan (Rev 2.3 Locked)
 
 > **Purpose:** Complete electrical, mechanical, and firmware specification for the enclosure status panel, hardwired safety pilot indicators, `J_PANEL` harness, and `BZ1` safety-backup buzzer.
-> **Interactive Companion Visual:** Open [indicators_state_machine_visual.html](file:///c:/Users/DELL/.gemini/antigravity/scratch/rehab-robot-electrical/indicators-fsm/indicators_state_machine_visual.html) in any browser to test the tactile front panel, live 8-state FSM graph, `48V LIVE` cap discharge window, and synthesized piezo buzzer tones.
+> **Interactive Companion Visual:** Open [indicators_state_machine_visual.html](../visuals/indicators_state_machine_visual.html) in any browser to test the tactile front panel, live 8-state FSM graph, `48V LIVE` cap discharge window, and synthesized piezo buzzer tones.
 > **Applies to:** Board 1 (`GND_LOGIC`) + Board 3 (`GND_PWR` `48V LIVE` pilot only).
 > **Design Standard:** IEC 60073 medical/industrial indicator color coding; **zero `48 V` or `220 V` wires on the operator logic panel.**
 

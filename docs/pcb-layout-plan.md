@@ -1,7 +1,7 @@
 # Upper-Limb Rehabilitation Robot — Master PCB Layout Plan & Metanoia Non-PTH DFM Specification (Rev 2.3)
 
-> **Purpose:** Complete physical PCB layout rulebook, floorplan blueprint, thermal/mechanical keepout specification, and pre-Gerber verification checklist for the **Rev 2.3 (Locked)** electrical architecture. Follow this document alongside [Schematic_Plan_v2.3.md](file:///c:/Users/DELL/.gemini/antigravity/scratch/rehab-robot-electrical/schematics/Schematic_Plan_v2.3.md) during EasyEDA Pro PCB layout across all 3 projects (`01_Board1_Control_Logic`, `02_Board2_Isolation_CAN`, `03_Board3_Power_Chopper`).
-> **Interactive Companion Visual:** Open [pcb_layout_floorplan_visual.html](file:///c:/Users/DELL/.gemini/antigravity/scratch/rehab-robot-electrical/schematics/pcb_layout_floorplan_visual.html) for the to-scale 1:1 mm interactive floorplan (layer toggles, Top-Only Pre-Gerber Audit mode, 120×90 mm acrylic window overlay, and clickable drill/pad/keepout inspector).
+> **Purpose:** Complete physical PCB layout rulebook, floorplan blueprint, thermal/mechanical keepout specification, and pre-Gerber verification checklist for the **Rev 2.3 (Locked)** electrical architecture. Follow this document alongside [schematic-plan.md](schematic-plan.md) during EasyEDA Pro PCB layout across all 3 projects (`01_Board1_Control_Logic`, `02_Board2_Isolation_CAN`, `03_Board3_Power_Chopper`).
+> **Interactive Companion Visual:** Open [pcb_layout_floorplan_visual.html](../visuals/pcb_layout_floorplan_visual.html) for the to-scale 1:1 mm interactive floorplan (layer toggles, Top-Only Pre-Gerber Audit mode, 120×90 mm acrylic window overlay, and clickable drill/pad/keepout inspector).
 >
 > **Primary Fabrication House (LOCKED):** **Metanoia Egypt (`metanoia-eg.com`)** — **2-Layer FR-4 (`1.6 mm`, `1 oz` Cu), Non-PTH** (manual top+bottom solder-segment vias; professional SMD soldering supported).
 >
@@ -13,7 +13,7 @@
 
 ### 1.1 Key Architecture & Assembly Locks
 1. **Bottom-Layer Placement for All 7 SMD Parts (LOCKED):**
-   - All resistors and capacitors remain **100% Through-Hole (THT)** per [Master_BOM.md](file:///c:/Users/DELL/.gemini/antigravity/scratch/rehab-robot-electrical/bom/Master_BOM.md).
+   - All resistors and capacitors remain **100% Through-Hole (THT)** per [Master_BOM.md](../bom/Master_BOM.md).
    - The **7 SMD components** across the entire system — Board 1 **`U4` (`GS6002-SR` `SOP-8`)**, **`D1–D5` (`5× BAT54S` `SOT-23-3`)**, and Board 2 **`D_TVS` (`NUP2105L` `SOT-23-3`)** — are placed on the **Bottom Copper Layer**.
    - **Why:** Eliminates **~18–22 manual solder vias**, keeps ESD clamping loops (`~1.7 nH` vs `~7.1 nH`, per TI `SLVA680A` & onsemi `AND8308/D`) directly inline with THT connector pads, and sits safely `> 10 mm` above the enclosure floor on `M3 × 12 mm` nylon standoffs.
    - **Mandatory Assembly Rule:** Have Metanoia (or a mobile repair shop) solder these **7 Bottom SMDs FIRST** on the bare, flat PCBs *before* inserting any THT components!

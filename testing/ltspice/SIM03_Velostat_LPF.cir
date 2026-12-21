@@ -1,0 +1,32 @@
+* SIM-03: Upper-Limb Rehab Robot (Rev 2.3) — Velostat Grip 15.9 Hz Anti-Aliasing LPF
+* Board: 01_Board1 (Velostat + R3 10k -> U4 GS6002-SR RRIO Buffer -> R4 10k + C6 1uF -> ADS1115 A0)
+* Target:
+*   f_c (-3 dB)  = 15.9 Hz +/- 5%
+*   Atten @ 50Hz <= -10.0 dB (Egypt mains hum rejection)
+*   Atten @ 125Hz <= -17.5 dB (Nyquist for 250 SPS ADS1115)
+
+V_IN GRIP_RAW 0 DC 1.65 AC 1
+
+* GS6002-SR Unity-Gain Buffer (GBW = 1 MHz, low Z_out, 1 pA input bias)
+E_POLE OP_INT 0 GRIP_RAW 0 1
+R_POLE OP_INT OP_FILT 1k
+C_POLE OP_FILT 0 159p
+E_BUF  GRIP_BUF 0 OP_FILT 0 1
+
+* Passive 15.9 Hz Anti-Aliasing Filter (R4 = 10 kOhm, C6 = 1 uF)
+R4 GRIP_BUF GRIP_FILT 10k
+C6 GRIP_FILT 0 1u
+
+* ADS1115 High-Impedance ADC Input Load (~6 MOhm differential)
+R_ADS GRIP_FILT 0 6Meg
+
+.ac dec 200 0.5 2k
+
+* --- Automated Verification Measurements ---
+.meas AC GAIN_DC FIND mag(V(GRIP_FILT)) AT=0.5
+.meas AC FC_3DB WHEN mag(V(GRIP_FILT))=GAIN_DC/sqrt(2)
+.meas AC ATTEN_50HZ  FIND V(GRIP_FILT) AT=50
+.meas AC ATTEN_125HZ FIND V(GRIP_FILT) AT=125
+.meas AC AT_15P9HZ   FIND V(GRIP_FILT) AT=15.9
+
+.end

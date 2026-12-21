@@ -1,0 +1,51 @@
+* SIM-04: Upper-Limb Rehab Robot (Rev 2.3) — 6N137 High-Speed 1 Mbps CAN Isolation Edges
+* Board: 02_Board2 (U_B1A TX & U_B1B RX, cathode-driven non-inverting)
+* Critical Rev 2.3 Rule:
+*   U_B1B RX Pin 8 (VCC) & Pin 7 (VE) powered by +5V_LOGIC (J6 P1),
+*   while open-collector Pin 6 (VO) pulls up via R_6N4 = 470 Ohm to +3.3V_LOGIC!
+*   U_B1A TX Pin 6 pulls up via R_6N3 = 470 Ohm to +5V_PWR_BUS.
+* Bit period @ 1 Mbps = 1000 ns (1 us). Verify t_r < 80 ns, t_f < 50 ns, t_pd < 100 ns.
+
+V_5V_PWR   +5V_PWR_BUS 0 5.0
+V_5V_LOG   +5V_LOGIC   0 4.8
+V_3V3_LOG  +3.3V_LOGIC 0 3.3
+
+* 1 Mbps CAN Bit Stream (500 kHz square wave = alternating 0/1 bits, 1 us each)
+V_CAN_TX CAN_TX 0 PULSE(3.3 0 200n 5n 5n 1000n 2000n)
+
+* --- TX Path: U_B1A (6N137) LED Side (3.3V -> R_6N1 220 Ohm -> LED -> CAN_TX) ---
+R_6N1 +3.3V_LOGIC TX_LED_A 220
+D_TX_LED TX_LED_A CAN_TX LED_OPTO
+
+* U_B1A Open-Collector Output Stage (datasheet t_pd ~ 45 ns, C_out + stray = 25 pF)
+B_TX_DLY TX_DLY 0 V=delay(IF(I(R_6N1) > 5m, 1, 0), 45n)
+S_TX_OC ISO_CAN_TX 0 TX_DLY 0 SW_6N137
+R_6N3 +5V_PWR_BUS ISO_CAN_TX 470
+C_STRAY_TX ISO_CAN_TX 0 25p
+
+* --- RX Path: U_B1B (6N137) LED Side (5V -> R_6N2 330 Ohm -> LED -> ISO_CAN_RX) ---
+V_CAN_RX ISO_CAN_RX 0 PULSE(5.0 0 200n 5n 5n 1000n 2000n)
+R_6N2 +5V_PWR_BUS RX_LED_A 330
+D_RX_LED RX_LED_A ISO_CAN_RX LED_OPTO
+
+* U_B1B Open-Collector Output Stage (pulled up to +3.3V_LOGIC via R_6N4 = 470 Ohm, C_stray = 25 pF)
+B_RX_DLY RX_DLY 0 V=delay(IF(I(R_6N2) > 5m, 1, 0), 45n)
+S_RX_OC CAN_RX 0 RX_DLY 0 SW_6N137
+R_6N4 +3.3V_LOGIC CAN_RX 470
+C_STRAY_RX CAN_RX 0 25p
+
+.model LED_OPTO D(Is=1e-16 N=1.8 Rs=5)
+.model SW_6N137 SW(Ron=15 Roff=10Meg Vt=0.5 Vh=0.05)
+
+.tran 0 5u 0 1n
+
+* --- Automated Verification Measurements ---
+.meas TRAN I_TX_LED_MA FIND (I(R_6N1)*1000) AT=600n
+.meas TRAN I_RX_LED_MA FIND (I(R_6N2)*1000) AT=600n
+.meas TRAN T_RISE_RX TRIG V(CAN_RX)=0.33 RISE=1 TARG V(CAN_RX)=2.97 RISE=1
+.meas TRAN T_FALL_RX TRIG V(CAN_RX)=2.97 FALL=1 TARG V(CAN_RX)=0.33 FALL=1
+.meas TRAN T_RISE_TX TRIG V(ISO_CAN_TX)=0.5 RISE=1 TARG V(ISO_CAN_TX)=4.5 RISE=1
+.meas TRAN T_PD_FALL TRIG V(ISO_CAN_RX)=2.5 FALL=1 TARG V(CAN_RX)=1.65 FALL=1
+.meas TRAN T_PD_RISE TRIG V(ISO_CAN_RX)=2.5 RISE=1 TARG V(CAN_RX)=1.65 RISE=1
+
+.end

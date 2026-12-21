@@ -2,7 +2,7 @@
 
 > **Purpose:** Single unified, non-random engineering bibliography and traceability dossier for the **2D (XY-Plane) Gamified Upper-Limb Rehabilitation Robot (Rev 2.3 — Locked)**. Maps every major electrical, safety, PCB, firmware, communication, and power-sizing decision to **multiple independent sources**: peer-reviewed rehabilitation robotics papers, international safety/EMC standards, manufacturer datasheets/application notes, and classic engineering textbooks.
 >
-> **Companion Visual Evidence:** Direct unaltered screenshots from the 5 flagship papers live in [`evidence_screenshots/`](evidence_screenshots/) and are referenced inline below (see also [Defense_Literature_Evidence_EN.md](Defense_Literature_Evidence_EN.md) for full-page screenshot embeds).
+> **Companion Visual Evidence:** Direct unaltered screenshots from the 5 flagship papers live in [`evidence_screenshots/`](evidence_screenshots/) and are referenced inline below (see also [literature-evidence.md](literature-evidence.md) for full-page screenshot embeds).
 >
 > **Scope Note (Academic Honesty):** This graduation prototype is **designed in accordance with** the safety principles of medical/machinery standards (`IEC 60601-1`, `EN ISO 13849-1`, `ISO 13850`, `IEC 60204-1`, `IEC 60664-1`). It does **not** hold formal regulatory medical device certification.
 

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>UpperLimb — Interactive Engineering Visualizers (Rev 2.3)</title>
+  <title>UpperLimb — Interactive Engineering Hub (Rev 2.3)</title>
   <style>
     :root {
       --bg: #f4f3ef;
@@ -13,7 +13,6 @@
       --border: #d5d1c7;
       --accent: #1d4e5f;
       --accent-soft: #e6eff2;
-      --warn: #9a4a1a;
     }
     * { box-sizing: border-box; }
     body {
@@ -30,7 +29,7 @@
       border-bottom: 4px solid var(--accent);
     }
     .wrap {
-      max-width: 980px;
+      max-width: 1020px;
       margin: 0 auto;
     }
     header h1 {
@@ -59,26 +58,35 @@
       padding: 2rem 1.5rem 3rem;
     }
     h2 {
-      font-size: 1.15rem;
-      margin: 0 0 1rem;
+      font-size: 1.05rem;
+      margin: 2rem 0 0.9rem;
       color: var(--accent);
       text-transform: uppercase;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.06em;
     }
+    h2:first-child { margin-top: 0; }
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
       gap: 1rem;
     }
-    a.card {
+    .board-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 1rem;
+    }
+    a.card, .board-card {
       display: block;
       text-decoration: none;
       color: inherit;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 6px;
-      padding: 1.15rem 1.2rem;
+      overflow: hidden;
       transition: border-color 0.15s, transform 0.15s;
+    }
+    a.card {
+      padding: 1.15rem 1.2rem;
     }
     a.card:hover {
       border-color: var(--accent);
@@ -89,9 +97,9 @@
       border-left: 4px solid var(--accent);
       background: #fbfcfc;
     }
-    .card h3 {
+    .card h3, .board-card h3 {
       margin: 0 0 0.35rem;
-      font-size: 1.02rem;
+      font-size: 1rem;
       color: var(--ink);
     }
     .card p {
@@ -105,6 +113,30 @@
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       color: var(--accent);
     }
+    .board-card img {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      object-fit: cover;
+      display: block;
+      background: #e9e6df;
+      border-bottom: 1px solid var(--border);
+    }
+    .board-body {
+      padding: 0.9rem 1rem;
+    }
+    .links {
+      display: flex;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+      margin-top: 0.5rem;
+      font-size: 0.82rem;
+    }
+    .links a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .links a:hover { text-decoration: underline; }
     footer {
       border-top: 1px solid var(--border);
       padding: 1.2rem 1.5rem;
@@ -167,11 +199,62 @@
         <div class="meta">visuals/trace_wire_calculator.html</div>
       </a>
     </div>
+
+    <h2>PCB 3D Renders &amp; Schematics (Rev 2.3)</h2>
+    <div class="board-grid">
+      <div class="board-card">
+        <a href="media/boards/board1_logic_3d.png"><img src="media/boards/board1_logic_3d.png" alt="Board 1 Control Logic 3D Render" /></a>
+        <div class="board-body">
+          <h3>Board 1 &mdash; Control Logic</h3>
+          <div class="links">
+            <a href="hardware/schematics/board1_control_logic.svg">Schematic SVG</a>
+            <a href="media/boards/board1_logic_layout.png">2D Layout</a>
+            <a href="media/boards/board1_logic_3d.png">3D Render</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="board-card">
+        <a href="media/boards/board2_isolation_3d.png"><img src="media/boards/board2_isolation_3d.png" alt="Board 2 Isolation &amp; CAN 3D Render" /></a>
+        <div class="board-body">
+          <h3>Board 2 &mdash; Isolation &amp; CAN</h3>
+          <div class="links">
+            <a href="hardware/schematics/board2_isolation_can.svg">Schematic SVG</a>
+            <a href="media/boards/board2_isolation_layout.png">2D Layout</a>
+            <a href="media/boards/board2_isolation_3d.png">3D Render</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="board-card">
+        <a href="media/boards/board3a_power_busbar_3d.png"><img src="media/boards/board3a_power_busbar_3d.png" alt="Board 3A Power Busbar 3D Render" /></a>
+        <div class="board-body">
+          <h3>Board 3A &mdash; Power Busbar</h3>
+          <div class="links">
+            <a href="hardware/schematics/board3a_power_busbar.svg">Schematic SVG</a>
+            <a href="media/boards/board3a_power_busbar_layout.png">2D Layout</a>
+            <a href="media/boards/board3a_power_busbar_3d.png">3D Render</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="board-card">
+        <a href="media/boards/board3b_control_chopper_3d.png"><img src="media/boards/board3b_control_chopper_3d.png" alt="Board 3B Control &amp; Chopper 3D Render" /></a>
+        <div class="board-body">
+          <h3>Board 3B &mdash; Control &amp; Chopper</h3>
+          <div class="links">
+            <a href="hardware/schematics/board3b_control_chopper.svg">Schematic SVG</a>
+            <a href="media/boards/board3b_control_chopper_layout.png">2D Layout</a>
+            <a href="media/boards/board3b_control_chopper_3d.png">3D Render</a>
+          </div>
+        </div>
+      </div>
+    </div>
   </main>
 
   <footer>
     <div class="wrap">
-      UpperLimb Electrical System (Rev 2.3) &middot; See <code>README.md</code> and <code>docs/</code> for full specifications and BOM.
+      UpperLimb Electrical System (Rev 2.3) &middot; See <code>README.md</code>, <code>docs/</code>, <code>hardware/</code>, and <code>testing/</code> for full specifications and simulations.
     </div>
   </footer>
 </body>
