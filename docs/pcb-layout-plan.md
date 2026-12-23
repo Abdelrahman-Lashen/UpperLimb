@@ -19,7 +19,7 @@
    - **Mandatory Assembly Rule:** Have Metanoia (or a mobile repair shop) solder these **7 Bottom SMDs FIRST** on the bare, flat PCBs *before* inserting any THT components!
 2. **Board 2 Galvanic Isolation Barrier (LOCKED & CONFIRMED BY METANOIA):**
    - **Mandatory Copper Keepout:** **`5.0 mm` copper-free strip** on BOTH Top and Bottom layers (`X = 42.5 mm` to `47.5 mm`, centered at `X = 45.0 mm`) directly under all 6 optocouplers. With `7.62 mm` DIP row spacing and `1.8 mm` pads, edge-to-edge copper gap is **`5.82 mm`** — already exceeding **medical `IEC 60601-1` (3rd Ed., Table 12) `2 MOPP` (`4.0 mm` creepage / `2.0 mm` clearance at `≤ 85 V DC`)** on solid FR-4!
-   - **LOCKED 3-Segment `2.0 mm` Non-Plated Milled Air Slots (Confirmed Supported by Metanoia!):** Drawn on `BoardOutLine` / mechanical layer (`GKO`/`GML`) along `X = 44.0–46.0 mm` on **`90 × 70 mm`** Board 2 — **Slot 1 (`Y = 43.0–65.0 mm`, `22 mm` under `2× 6N137` CAN)**, **Slot 2 (`Y = 24.0–38.5 mm`, `14.5 mm` under `U_B2 + U_B7` Outputs)**, and **Slot 3 (`Y = 5.0–19.5 mm`, `14.5 mm` under `U_B3 + U_B4` Safety Inputs)** — separated by **two `4.5 mm` solid FR-4 ribs** (`Y = 38.5–43.0 mm` & `Y = 19.5–24.0 mm`) plus `5.0 mm` top/bottom borders. Pull Bottom `GND_LOGIC` / `GND_PWR` pours back to `X = 41.0` / `49.0 mm` (`8.0 mm` bare FR-4 creepage across ribs & borders = **`2×` medical `IEC 60601-1 2 MOPP`**!).
+   - **LOCKED 3-Segment `2.0 mm` Non-Plated Milled Air Slots (Confirmed Supported by Metanoia!):** Drawn on `Drill_NPTH_Through.DRL` (`G85`) along `X = 45.00 mm` on **`77.81 × 70.00 mm`** Board 2 — **Slot 1 (`Y = 44.0–64.0 mm`, `20.0 mm` under `2× 6N137` CAN)**, **Slot 2 (`Y = 25.0–37.5 mm`, `12.5 mm` under `U_B2 + U_B7` Outputs)**, and **Slot 3 (`Y = 6.0–18.5 mm`, `12.5 mm` under `U_B3 + U_B4` Safety Inputs)** — separated by **two `6.5 mm` solid FR-4 ribs** (`Y = 37.5–44.0 mm` & `Y = 18.5–25.0 mm`) plus `6.0 mm` top/bottom borders. Pad width stripped to `0.051 mm` (`Metallization: false`); pad-to-pad gap = **`5.62 mm`**, Bottom pour pullback = **`10.80 mm`**!
 3. **PCB-First Sizing → Enclosure Second:**
    - Metanoia supports up to **`170 × 290 mm`** with no `100 × 100 mm` price cliff. Boards are sized generously for low-via routing and cool thermal margins, then handed directly to mechanical CAD to lock `ENC1`.
 
@@ -28,19 +28,19 @@
 | Design Parameter | Metanoia Published Spec | **Locked EasyEDA Pro Rule** | Engineering Rationale |
 | :--- | :--- | :--- | :--- |
 | **Layers / Material** | 1–2 Layer FR-4 (`1.6 mm`, Non-PTH) | **2-Layer FR-4 (`1.6 mm`, `1 oz` Cu)** | Bottom = primary routing + GND pour; Top = minimal jumper bridges |
-| **Max Board Dimensions** | `170 × 290 mm` | `B1: 100×75`, `B2: 90×70`, **`B3A: 130×58` + `B3B: 130×45 mm`** | Split `3A + 3B` fits the exact same `130 × 105 mm` Zone A footprint w/ zero routing congestion |
+| **Max Board Dimensions** | `170 × 290 mm` | **`B1: 100.00×75.00`, `B2: 77.81×70.00`, `B3A: 129.49×70.51`, `B3B: 118.89×56.00 mm`** | Final Gerber-verified outlines (`M3` grids: `90.00×65.00`, `67.81×60.00`, `120.50×62.00`, `108.97×47.00 mm`) |
 | **Signal Trace Width** | `0.4 mm` min | **`0.5 mm`** nominal (`0.4 mm` min ONLY at `SOP-8` neck) | Clean etching margin; handles all logic, I²C, and `1 Mbps` CAN |
 | **Logic / `12 V` Power Traces** | `0.4 mm` min | **`1.0–1.5 mm`** (`+3.3V`, `+5V`, `+12V_AUX`); **`2.0 mm`** at `J_5VIN` & `K1/K2` coil feeds | Low voltage drop during contactor/buzzer actuation |
 | **Board 3 `48 V / 20 A` Busbar** | Non-PTH (no plated vias!) | **`5.0 mm` Bottom copper ONLY + `4.6–5.0 mm` Bottom Solder Mask OPEN + continuous bare `12 AWG` (`4 mm²`) solid copper wire soldered flat** *(reject aluminum scraps & adhesive copper foil tape!)* | `30 A+` ampacity (`~95%` carried by `12 AWG` wire), `< 4 °C` rise @ `20 A`, `4.5 mm` gap at `T1–T4`, **ZERO high-current vias** |
-| **Board 3 Chopper & Precharge** | Non-PTH (`1 oz` Cu) | **`CHOP_DRAIN` (`≤ 3.63 A`): `3.0 mm` bare** (`5.28 A` IPC-2221 @ `+10 °C`, **no wire needed**) · **`PRE_RES_IN` (`≤ 1.02 A`): `1.5 mm` bare** (`3.20 A` @ `+10 °C`, **no wire needed**) | Cleanly fits `J_DUMP`, `D_FW`, `Q_CHOP`, and `J_K2_SW` with wide `48 V` clearance |
+| **Board 3 Chopper & Precharge** | Non-PTH (`1 oz` Cu) | **`CHOP_DRAIN` (`≤ 3.63 A`): `3.0 mm` solder-masked** (`5.28 A` IPC-2221 @ `+10 °C`, **no wire / no `L6` opening needed**) · **`PRE_RES_IN` (`≤ 1.02 A`): `1.5 mm` bare** (`3.20 A` @ `+10 °C`, **no wire needed**) | Green mask protects `CHOP_DRAIN` from solder-bridging during `12 AWG` busbar tinning |
 | **Track-to-Track / Pad Clearance** | `0.4 mm` min (`0.3 mm` via-to-track) | **`0.5 mm`** (Logic / `12 V`); **`≥ 1.5–2.0 mm`** (`48 V` nets vs `GND_PWR` / other nets) | Prevents hand-solder bridges & exceeds IPC-2221 `60 V` spacing by `> 2.5×` |
 | **Hole-to-Hole Clearance (Diff Net)** | `0.6 mm` min | **`≥ 0.8 mm`** | Safe drill breakout tolerance |
-| **Manual Solder Vias** | `0.6 mm` drill / `1.2 mm` pad min | **`0.8 mm` drill / `2.0 mm` outer pad** (`0.6 mm` annular ring) | Strong mechanical anchor for top+bottom manual solder-segment riveting |
+| **Manual Solder Vias** | `0.6 mm` drill / `1.2 mm` pad min (`0.25 mm` ring) | **`B1: 0.80/1.30 mm` (`0.25 mm` ring, `42` vias) · `B2: 0.81/2.03 mm` (`0.61 mm` ring, `14` vias) · `B3A/B3B: 0` vias!** | All vias untented on BOTH `GTS`/`GBS` for manual Non-PTH wire/rivet soldering |
 | **THT Pads (`2.50 / 2.54 mm` Pitch)** | `≥ 0.3 mm` ring, `≥ 0.4 mm` gap | **`0.9–1.0 mm` drill / `1.7 × 2.4 mm` oval pad** (or `1.8 mm` round) | Guarantees **`0.70–0.80 mm` inter-pin gap** (`> 0.4 mm`) + large solder fillet |
 | **THT Pads (`KF301` `5.0/5.08 mm`)** | `≥ 0.3 mm` ring | **`1.3 mm` drill / `2.8 mm` pad** | High mechanical strength for screw-terminal torque |
-| **THT Pads (`HB9500SS` `9.5 mm`)** | `≥ 0.3 mm` ring | **`2.8 mm` drill / `5.2 mm` pad** *(verified `~2.4 mm` flat tab)* | Fits `2.4×0.8 mm` flat brass tab (`diag = 2.53 mm`), leaves **`4.3 mm` gap** between `P1/P2`! |
-| **THT Pads (`C_BUS1/2` Snap-In)** | `≥ 0.3 mm` ring | **`2.2 mm` drill / `4.5 mm` pad** (`10.0 mm` pitch) | Verified `Ø 22×40 mm` body with `~2 mm` wide leads |
-| **THT Pads (`R_PRE` `10 W` Cement)** | `≥ 0.3 mm` ring | **`1.6 mm` drill / `3.2 mm` pad** (`56–58 mm` bent pitch) | Verified **`1.0×1.0 mm` square lead** (`diag = 1.41 mm` → needs `1.6 mm` round drill!) |
+| **THT Pads (`HB9500SS` `9.5 mm`)** | `≥ 0.25 mm` ring | **`1.30 × 2.80 mm` oval slot / `4.20 × 2.60 mm` oval pad** *(verified `2.4 mm` flat tab)* | Fits `2.4 mm` flat brass tab cleanly w/ `0.65–0.70 mm` copper ring (`PCB_3A.zip` verified!) |
+| **THT Pads (`C_BUS1/2` Snap-In)** | `≥ 0.25 mm` ring | **`2.00 mm` drill / `4.20 mm` pad** (`10.0 mm` pitch, `24.66 mm` ctr-to-ctr) | Verified `Ø 22×40 mm` body (`2.66 mm` air gap between cans!) |
+| **THT Pads (`R_PRE` `10 W` Cement)** | `≥ 0.25 mm` ring | **`1.35 mm` drill / `2.80 mm` pad** (`52.0 mm` pitch) | Verified **`1.0 mm` round wire leads** (`+0.35 mm` clean insertion margin!) |
 | **SMD Pitch Verification** | `0.4 mm` pad-to-pad min | `SOP-8` (`1.27 mm` pitch → `0.67 mm` gap ✅) · `SOT-23-3` (`1.90 mm` → `1.10 mm` gap ✅) | Both packages pass Metanoia's `0.4 mm` rule with wide margin |
 | **Copper-to-Board-Edge** | `≥ 0.5 mm` | **`≥ 1.0 mm`** (`≥ 2.0 mm` along Board 3 `48 V` edge) | Clean V-cut/CNC edge safety |
 | **3-Segment Air Slots (Board 2)** | `1.0 mm` min (`GKO`/`GML`) | **`3×` (`2.0 × 22 / 14.5 / 14.5 mm`) slots — LOCKED** | Inside `5.0 mm` keepout (`8.0 mm` pour pullback at `2× 4.5 mm` solid ribs + `5.0 mm` ends) |
@@ -68,21 +68,21 @@ flowchart LR
     B1_R["RIGHT EDGE: J6 (10P JST-XH)"]
   end
 
-  subgraph B2["BOARD 2 · 90 × 70 mm (Straddles Zone B / Zone A)"]
+  subgraph B2["BOARD 2 · 77.81 × 70.00 mm (Straddles Zone B / Zone A)"]
     direction TB
-    B2_L["LEFT (X=0..42.5mm · GND_LOGIC)<br/>J6_IN (10P) on Left Edge"]
-    B2_S["CENTER SPINE (X=42.5..47.5mm)<br/>5.0 mm Copper-Free Barrier<br/>+ LOCKED 3-Segment 2.0 mm Air Slots<br/>CAN | Outputs | Safety Inputs"]
-    B2_R["RIGHT (X=47.5..90mm · GND_PWR)<br/>J7 (6P) on Right Edge<br/>J_CAN1/2 + Bottom D_TVS on Top/Rear Edge"]
+    B2_L["LEFT (X=12.19..42.19mm · GND_LOGIC)<br/>J6_IN (10P) on Left Edge"]
+    B2_S["CENTER SPINE (X=45.00mm)<br/>5.62 mm Pad Gap / 10.80 mm Pour Gap<br/>+ LOCKED 3-Segment 2.0 mm Air Slots<br/>CAN | Outputs | Safety Inputs"]
+    B2_R["RIGHT (X=47.81..90.00mm · GND_PWR)<br/>J7 (6P) on Right Edge<br/>J_CAN1/2 + Bottom D_TVS on Top/Rear Edge"]
     B2_L -. "IEC 60601-1 2 MOPP" .- B2_S -. "5 kVrms" .- B2_R
   end
 
-  subgraph B3A["BOARD 3A · 130 × 58 mm (Zone A · Power Busbar & Dump)"]
+  subgraph B3A["BOARD 3A · 129.49 × 70.51 mm (Zone A · Power Busbar & Dump)"]
     direction TB
-    B3A_TOP["TOP EDGE (Bottom 12 AWG Busbar)<br/>LED_HV (Under Window!) · T1 → D_BLK → T2 → C_BUS1/2 → T3/T4"]
+    B3A_TOP["TOP EDGE (Bottom 12 AWG Busbar)<br/>LED_HV (Zone A Safety!) · T1 → D_BLK → T2 → C_BUS1/2 → T3/T4"]
     B3A_BOT["BOTTOM EDGE (Precharge & Dump)<br/>J_K2_SW · R_PRE (47Ω/10W) · J_3A_HV · J_3A_CTRL · R_G1/R_G2 → Q_CHOP · D_FW · J_DUMP"]
   end
 
-  subgraph B3B["BOARD 3B · 130 × 45 mm (Zone A · Control & Chopper Brain)"]
+  subgraph B3B["BOARD 3B · 118.89 × 56.00 mm (Zone A · Control & Chopper Brain)"]
     direction TB
     B3B_TOP["TOP EDGE (Faces 3A · ≤10 cm harness)<br/>J_3B_HV (+C_48IN) · J_3B_CTRL"]
     B3B_BOT["LEFT/BOTTOM/RIGHT<br/>J7_B3 (6P) · XL7015_V2 · J_ESTOP/K1/K2 · Q_K1/K2 · TP_VSENSE → TL431/LM393 → BD139/140"]
@@ -97,10 +97,10 @@ flowchart LR
 
 | Board | Outline (`W × H`) | Corner Radius | M3 NPTH Mounting Holes (`Ø 3.2 mm`, `6.5 mm` keepout) | Standoff Hardware | Acrylic Window Coverage |
 | :--- | :---: | :---: | :--- | :--- | :--- |
-| **`01_Board1_Control_Logic`** | **`100.0 × 75.0 mm`** | `2.0 mm` | `(5, 5)`, `(95, 5)`, `(5, 70)`, `(95, 70)` | `4× M3×12 mm` **Nylon** | Outside window (Zone B) |
-| **`02_Board2_Isolation_CAN`** | **`90.0 × 70.0 mm`** | `2.0 mm` | `(5, 5)`, `(85, 5)`, `(5, 65)`, `(85, 65)` *(2 Left, 2 Right — ZERO near `X=45 mm`!)* | `4× M3×12 mm` **Nylon** | **Centered under `120×90 mm` window** |
-| **`03A_Board3A_Power_Busbar`** | **`130.0 × 58.0 mm`** | `2.0 mm` | `(5, 5)`, `(125, 5)`, `(5, 53)`, `(125, 53)` | `4× M3×12 mm` **Nylon** | **Top-Left (`LED_HV`) visible in same window** |
-| **`03B_Board3B_Control_Chopper`** | **`130.0 × 45.0 mm`** | `2.0 mm` | `(5, 5)`, `(125, 5)`, `(5, 40)`, `(125, 40)` | `4× M3×12 mm` **Nylon** | Directly below `3A` in Zone A (`≤ 10 cm` harness) |
+| **`01_Board1_Control_Logic`** | **`100.00 × 75.00 mm`** | `2.0 mm` | `4× Ø 3.2 mm` NPTH — grid **`90.00 × 65.00 mm`** (`(5,5), (95,5), (5,70), (95,70)`) | `4× M3×12 mm` **Nylon** | Outside window (Zone B) |
+| **`02_Board2_Isolation_CAN`** | **`77.81 × 70.00 mm`** | `2.0 mm` | `4× Ø 3.2 mm` NPTH — grid **`67.81 × 60.00 mm`** *(2 Left, 2 Right — ZERO near barrier!)* | `4× M3×12 mm` **Nylon** | **Centered under `120×90 mm` window** |
+| **`03A_Board3A_Power_Busbar`** | **`129.49 × 70.51 mm`** | `2.0 mm` | `4× Ø 3.2 mm` NPTH — grid **`120.50 × 62.00 mm`** | `4× M3×12 mm` **Nylon** | **`LED_HV` `(85.5, 22.0 mm)` visible in same window** |
+| **`03B_Board3B_Control_Chopper`** | **`118.89 × 56.00 mm`** | `2.0 mm` | `4× Ø 3.2 mm` NPTH — grid **`108.97 × 47.00 mm`** | `4× M3×12 mm` **Nylon** | Directly below `3A` in Zone A (`≤ 10 cm` harness) |
 
 ---
 
@@ -147,7 +147,7 @@ flowchart LR
 
 ---
 
-## 4. Project `02_Board2_Isolation_CAN` — Detailed Layout Blueprint (`90 × 70 mm`)
+## 4. Project `02_Board2_Isolation_CAN` — Detailed Layout Blueprint (`77.81 × 70.00 mm`)
 
 **Owner:** Engineer A · **Domains:** Left `GND_LOGIC` (`X = 0–42.5 mm`) | Right `GND_PWR` (`X = 47.5–90.0 mm`) · **Bottom SMD (`1` part):** `D_TVS` (`NUP2105L` `SOT-23-3`) · **Target Via Budget:** **`≤ 4–6` open `0.8/2.0 mm` vias**.
 
@@ -196,11 +196,11 @@ Arranging the 6 optocouplers in the **exact pin sequence of `J6_IN` (`P1→P10`)
 
 ---
 
-## 5. Split Power Subsystem: `03A_Board3A_Power_Busbar` (`130 × 58 mm`) & `03B_Board3B_Control_Chopper` (`130 × 45 mm`)
+## 5. Split Power Subsystem: `03A_Board3A_Power_Busbar` (`129.49 × 70.51 mm`) & `03B_Board3B_Control_Chopper` (`118.89 × 56.00 mm`)
 
 **Owner:** Engineer B · **Domain:** `GND_PWR` ONLY · **100% Through-Hole (`0` SMDs!)** · **Why Split (Locked):** Separates `5.0 mm` / `12 AWG` `20 A` busbars & hot power hardware (`3A`) from `0.5–1.5 mm` `12 V` relay drivers & `TL431/LM393` comparator (`3B`), eliminating Metanoia Non-PTH via congestion, removing thermal drift from `TL431`, and enabling standalone `3B` desk bring-up!
 
-### 5.1 Board `03A_Board3A_Power_Busbar` (`130 × 58 mm`) — High-Current Busbar, Precharge & Dump Stage
+### 5.1 Board `03A_Board3A_Power_Busbar` (`129.49 × 70.51 mm`) — High-Current Busbar, Precharge & Dump Stage
 - **Top Edge (`Y = 30–55 mm`): Bottom-Only Reinforced `12 AWG` Busbar Highway:**
   1. **`T1`** (`HB9500SS-2P`, `P1: +48V_RAW`, `P2: GND_PWR`) → tap `J_3A_HV P1 (+48V_RAW)` **PRE-DIODE** directly at `T1 P1`!
   2. **`D_BLK`** (`MBRF30100CT` staggered `P2 +5 mm` fwd away from `HS_BLK` `44 × 24 mm`): tie `P1 + P3` on `+48V_RAW`, exit `P2` on `+48V_PRE_K1` (`5.0 mm` + `12 AWG`) → **`T2 P1`**.
@@ -211,7 +211,7 @@ Arranging the 6 optocouplers in the **exact pin sequence of `J6_IN` (`P1→P10`)
   - **Bottom-Center:** **`J_3A_CTRL` (`KF301-3P`: `P1=TOTEM_OUT, P2=GND_PWR` from `Q_CHOP S/C_BUS2-`, `P3=GND_PWR` Kelvin star straight to `C_BUS1-`)**.
   - **Bottom-Right:** **`R_G1 (22 Ω / 0.5 W)`** + **`R_G2 (10 kΩ)`** (MUST stay on `3A` for fail-safe OFF & $\zeta = 1.15$ damping!) → **`Q_CHOP` (`IRF540N`, mica-insulated `HS_CHOP 22×14 mm`)** → **`D_FW` (`HER308/SR3100`)** + **`J_DUMP` (`KF301-2P`)** (`3.0 mm` bare Bottom copper, ZERO vias!).
 
-### 5.2 Board `03B_Board3B_Control_Chopper` (`130 × 45 mm`) — `12 V` Aux, E-Stop, Relay Drivers & Chopper Brain
+### 5.2 Board `03B_Board3B_Control_Chopper` (`118.89 × 56.00 mm`) — `12 V` Aux, E-Stop, Relay Drivers & Chopper Brain
 - **All Traces `0.5 – 1.5 mm` ONLY (ZERO `5.0 mm` busbars, ZERO `20 A` currents!):**
   - **Top Edge (Faces Board 3A, `≤ 10 cm` harness):** **`J_3B_HV` (`KF301-2P`)** + **`C_48IN (100 nF / 100 V)`** (`< 5 mm` from `P1`) + **`J_3B_CTRL` (`KF301-3P`: `P1=TOTEM_OUT, P2=GND_PWR, P3=GND_SENSE`)** aligned 1-for-1 directly below Board 3A's `J_3A_HV` & `J_3A_CTRL`!
   - **Left Edge (Faces Board 2):** **`J7_B3` (`B6B-XH-A`)** aligned 1-for-1 with Board 2 `J7`.
@@ -227,10 +227,10 @@ Arranging the 6 optocouplers in the **exact pin sequence of `J6_IN` (`P1→P10`)
 | :--- | :--- | :---: | :---: | :--- |
 | **`D_BLK + HS_BLK`** | `MBRF30100CT` on **`40×30×20 mm`** large heatsink (`6.5–12 W` continuous!) | **`44 × 24 mm`** | `~42 mm` | `≥ 20 mm` open overhead airflow; isolated `TO-220F` body w/ `HY510` paste *(do NOT shrink to `20×15×10 mm`!)* |
 | **`Q_CHOP + HS_CHOP`** | `IRF540NPBF` on **verified `20×15×10 mm`** heatsink (`~0.58 W` → `+15 °C`) | **`22 × 14 mm`** *(verified!)* | **`~22 mm`** | **Mica pad + nylon bushing mandatory**; `≥ 5 mm` clear of `D_FW` & `C_BUS2` |
-| **`R_PRE`** | `47 Ω / 10 W` ceramic cement (`48 mm` body) | **`58 × 14 mm`** *(verified)* | `~18 mm` | **`1.6 mm` drill** for `1×1 mm` square lead; mount raised **`3–5 mm`**, **`≥ 10 mm`** clear of `C_BUS1/2` |
-| **`C_BUS1, C_BUS2`** | `2× 2200 µF / 100 V` SHDR radial cans | **`2× Ø 24 mm`** *(verified `Ø 22 mm`)* | **`40 mm`** *(verified)* | **`10.0 mm` pitch, `2.2 mm` drill / `4.5 mm` pad**; keep clear of `HS_BLK` & `R_PRE` heat |
-| **`U_P1`** | `XL7015_V2` `80 V` buck module (`44.0 × 16.0 mm` outer PCB) | **`46 × 18 mm`** *(verified)* | `~14 mm` | Verified **`40.0 × 12.0 mm`** 4-corner hole centers; unobstructed top trimpot access |
-| **`T1–T4`** | `4× HB9500SS-2P` (`30 A`, `~2.4 mm` flat brass tabs) | **`4× 22 × 16 mm`** | `~18 mm` | `9.5 mm` pitch; **`2.8 mm` drill / `5.2 mm` pad** (`4.3 mm` inter-pad gap!); flush to Top edge |
+| **`R_PRE`** | `47 Ω / 10 W` ceramic cement (`48 mm` body) | **`58 × 14 mm`** *(verified)* | `~18 mm` | **`1.35 mm` drill / `2.80 mm` pad** for **`1.0 mm` round leads** (`52 mm` pitch); raise `3–5 mm`, `≥ 10 mm` clear of `C_BUS1/2` |
+| **`C_BUS1, C_BUS2`** | `2× 2200 µF / 100 V` SHDR radial cans | **`2× Ø 24 mm`** *(verified `Ø 22 mm`, `24.66 mm` ctr)* | **`40 mm`** *(verified)* | **`10.0 mm` pitch, `2.00 mm` drill / `4.20 mm` pad**; `2.66 mm` air gap between cans |
+| **`U_P1`** | `XL7015_V2` `80 V` buck module (`41.02 × 12.95 mm` THT) | **`46 × 18 mm`** *(verified)* | `~14 mm` | Verified on live Board 3B (`VIN+/VOUT+` top edge, `GND` bottom edge); unobstructed trimpot access |
+| **`T1–T4`** | `4× HB9500SS-2P` (`30 A`, `2.4 mm` flat brass tabs) | **`4× 22 × 16 mm`** | `~18 mm` | `9.5 mm` pitch; **`1.30 × 2.80 mm` oval slots / `4.20 × 2.60 mm` oval pads** (`0.65–0.70 mm` ring!) |
 
 ---
 

@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Velostat Grip Sensor &amp; TPU Cap — 3D Stack Visualizer (Rev 2.3)</title>
+<style>
+  :root {
+    --bg: #E9E6DF;
+    --grid: rgba(23, 26, 31, 0.065);
+    --surface: rgba(249, 248, 245, 0.94);
+    --surface-solid: #F9F8F5;
+    --surface-2: #EFECE4;
+    --surface-hover: #E5E1D7;
+    --ink: #171A1F;
+    --ink-2: #464C57;
+    --muted: #6C7380;
+    --border: #D2CDC1;
+    --border-strong: #A7A091;
+    --shadow: 0 8px 26px rgba(20, 24, 30, 0.09), 0 1px 3px rgba(20, 24, 30, 0.06);
+
+    --c-cu: #C96A12;
+    --c-cu-bot: #9F4A0D;
+    --c-velo: #22262C;
+    --c-kapton: #C68A12;
+    --c-tpu: #2B7A78;
+    --c-logic: #2563EB;
+    --c-ok: #1D8A4E;
+    --c-warn: #C82E31;
+    --accent: #171A1F;
+    --accent-ink: #F9F8F5;
+  }
+
+  [data-theme="dark"] {
+    --bg: #15181E;
+    --grid: rgba(255, 255, 255, 0.045);
+    --surface: rgba(27, 31, 38, 0.94);
+    --surface-solid: #1B1F26;
+    --surface-2: #242933;
+    --surface-hover: #2E3542;
+    --ink: #EDF0F5;
+    --ink-2: #B3BAC7;
+    --muted: #7F8897;
+    --border: #313845;
+    --border-strong: #4B5467;
+    --shadow: 0 10px 30px rgba(0, 0, 0, 0.42), 0 1px 3px rgba(0, 0, 0, 0.28);
+
+    --c-cu: #E28629;
+    --c-cu-bot: #BD6218;
+    --c-velo: #353B45;
+    --c-kapton: #DCA226;
+    --c-tpu: #3BA7A4;
+    --c-logic: #5390F5;
+    --c-ok: #34B36D;
+    --c-warn: #E05255;
+    --accent: #EDF0F5;
+    --accent-ink: #15181E;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--ink);
+    font-family: "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 12px; line-height: 1.38;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+  .mono {
+    font-family: "JetBrains Mono", "Cascadia Code", "Consolas", monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  #stage {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    cursor: grab; touch-action: none;
+  }
+  #stage.dragging { cursor: grabbing; }
+
+  /* Top Floating Toolbar */
+  .topbar {
+    position: fixed; top: 14px; left: 14px; right: 354px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; pointer-events: none; z-index: 20;
+    flex-wrap: wrap;
+  }
+  .title-card, .mode-bar {
+    pointer-events: auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    border-radius: 10px;
+    backdrop-filter: blur(10px);
+  }
+  .title-card {
+    padding: 8px 12px;
+    display: flex; flex-direction: column; gap: 1px;
+  }
+  .title-card h1 {
+    font-size: 13px; font-weight: 700; letter-spacing: -0.01em;
+    display: flex; align-items: center; gap: 7px;
+  }
+  .badge {
+    font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 4px;
+    background: var(--accent); color: var(--accent-ink); letter-spacing: 0.03em;
+  }
+  .title-sub { font-size: 10.5px; color: var(--muted); }
+
+  .mode-bar {
+    padding: 4px; display: flex; align-items: center; gap: 4px;
+  }
+  .btn {
+    border: 1px solid transparent; background: transparent; color: var(--ink-2);
+    font: inherit; font-size: 11px; font-weight: 600;
+    padding: 5px 9px; border-radius: 7px; cursor: pointer;
+    transition: background 0.14s, color 0.14s, border-color 0.14s;
+    white-space: nowrap;
+  }
+  .btn:hover { background: var(--surface-hover); color: var(--ink); }
+  .btn.active {
+    background: var(--accent); color: var(--accent-ink);
+  }
+  .btn.icon-btn { padding: 5px 8px; }
+
+  /* Right Inspector Panel */
+  .panel {
+    position: fixed; top: 14px; right: 14px; bottom: 14px; width: 326px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(10px);
+    display: flex; flex-direction: column;
+    overflow: hidden; z-index: 25;
+  }
+  .tabs {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+    padding: 6px; border-bottom: 1px solid var(--border);
+    background: var(--surface-2);
+  }
+  .tab-btn {
+    border: none; background: transparent; color: var(--ink-2);
+    padding: 6px 8px; border-radius: 7px; cursor: pointer;
+    font: inherit; font-size: 11.5px; font-weight: 650;
+  }
+  .tab-btn.active {
+    background: var(--surface-solid); color: var(--ink);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    border: 1px solid var(--border);
+  }
+  .panel-body {
+    flex: 1; overflow-y: auto; padding: 12px;
+    display: flex; flex-direction: column; gap: 12px;
+    user-select: text;
+  }
+  .panel-body::-webkit-scrollbar { width: 6px; }
+  .panel-body::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 3px; }
+
+  .sec {
+    background: var(--surface-solid);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 10px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .sec-title {
+    font-size: 10px; font-weight: 750; letter-spacing: 0.06em;
+    text-transform: uppercase; color: var(--muted);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .preset-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px;
+  }
+  .preset-grid .btn {
+    border: 1px solid var(--border); background: var(--surface-2);
+    padding: 5px 4px; font-size: 10.5px; text-align: center;
+  }
+  .preset-grid .btn:hover { border-color: var(--border-strong); }
+
+  /* Sliders */
+  .slider-row { display: flex; flex-direction: column; gap: 4px; }
+  .slider-hdr {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11.5px; font-weight: 600;
+  }
+  .slider-val {
+    font-size: 11px; color: var(--c-tpu); font-weight: 700;
+  }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 6px; border-radius: 3px;
+    background: var(--surface-hover); outline: none;
+    border: 1px solid var(--border);
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 15px; height: 15px; border-radius: 50%;
+    background: var(--accent); border: 2px solid var(--surface-solid);
+    cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.28);
+  }
+
+  /* Live Readout Grid */
+  .metrics {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+  }
+  .metric {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 7px; padding: 6px 8px;
+  }
+  .metric-k { font-size: 9.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .metric-v { font-size: 13px; font-weight: 750; margin-top: 1px; }
+  .status-pill {
+    font-size: 10px; font-weight: 700; padding: 3px 7px; border-radius: 99px;
+    display: inline-flex; align-items: center; gap: 5px;
+    background: rgba(29, 138, 78, 0.12); color: var(--c-ok);
+    border: 1px solid rgba(29, 138, 78, 0.25);
+  }
+  .status-pill.squeezing {
+    background: rgba(201, 106, 18, 0.13); color: var(--c-cu);
+    border-color: rgba(201, 106, 18, 0.30);
+  }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+  /* Voltage bar */
+  .vbar {
+    height: 7px; border-radius: 4px; background: var(--surface-hover);
+    border: 1px solid var(--border); overflow: hidden;
+  }
+  .vbar-fill {
+    height: 100%; width: 10%;
+    background: linear-gradient(90deg, var(--c-ok), var(--c-cu));
+    transition: width 0.08s linear;
+  }
+
+  /* Layer List */
+  .layer-item {
+    display: grid; grid-template-columns: 16px 12px 1fr auto;
+    align-items: center; gap: 7px;
+    padding: 5px 6px; border-radius: 6px;
+    cursor: pointer; border: 1px solid transparent;
+    transition: background 0.12s, border-color 0.12s;
+  }
+  .layer-item:hover { background: var(--surface-2); }
+  .layer-item.focused {
+    background: var(--surface-2); border-color: var(--accent);
+  }
+  .layer-item input[type="checkbox"] {
+    accent-color: var(--accent); cursor: pointer; width: 13px; height: 13px;
+  }
+  .swatch {
+    width: 11px; height: 11px; border-radius: 3px;
+    border: 1px solid rgba(0,0,0,0.22);
+  }
+  .layer-name { font-size: 11px; font-weight: 600; color: var(--ink); line-height: 1.2; }
+  .layer-sub { font-size: 9.5px; color: var(--muted); }
+  .layer-thk { font-size: 10px; color: var(--ink-2); font-weight: 600; }
+
+  .callout {
+    background: var(--surface-2);
+    border-left: 3px solid var(--c-tpu);
+    border-radius: 4px 7px 7px 4px;
+    padding: 7px 9px;
+    font-size: 10.8px; color: var(--ink-2); line-height: 1.42;
+  }
+  .callout strong { color: var(--ink); }
+
+  /* Dimension Tables */
+  table.spec {
+    width: 100%; border-collapse: collapse; font-size: 10.5px;
+  }
+  table.spec th, table.spec td {
+    text-align: left; padding: 4px 5px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  table.spec th {
+    font-size: 9.5px; text-transform: uppercase; color: var(--muted);
+    letter-spacing: 0.04em; font-weight: 700;
+  }
+  table.spec td:last-child { text-align: right; font-weight: 650; white-space: nowrap; }
+  table.spec tr:last-child td { border-bottom: none; }
+
+  /* Bottom-Left HUD */
+  .hud {
+    position: fixed; left: 14px; bottom: 14px;
+    display: flex; flex-wrap: wrap; gap: 6px;
+    pointer-events: none; z-index: 20;
+    max-width: calc(100% - 365px);
+  }
+  .chip {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 7px; padding: 5px 9px;
+    box-shadow: var(--shadow);
+    font-size: 10.5px; color: var(--ink-2);
+    backdrop-filter: blur(8px);
+  }
+  .chip strong { color: var(--ink); font-weight: 700; }
+
+  .hint {
+    position: fixed; left: 14px; bottom: 52px;
+    font-size: 10px; color: var(--muted);
+    pointer-events: none; z-index: 15;
+  }
+
+  .hidden { display: none !important; }
+
+  @media (max-width: 900px) {
+    .topbar { right: 14px; }
+    .panel {
+      top: auto; left: 10px; right: 10px; bottom: 10px;
+      width: auto; height: 42%;
+    }
+    .hud { display: none; }
+    .hint { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="stage"></canvas>
+
+<div class="topbar">
+  <div class="title-card">
+    <h1>
+      <span>Velostat Grip Sensor &amp; TPU Cap</span>
+      <span class="badge mono">REV 2.3</span>
+    </h1>
+    <div class="title-sub">100 × 50 mm Sheet Sandwich Stack · Right Palm Spine · Offline HTML5 3D</div>
+  </div>
+  <div class="mode-bar">
+    <button class="btn active" id="mode-3d" title="Interactive 3D Handle & Stack Assembly">3D Handle</button>
+    <button class="btn" id="mode-cut" title="Exact 100×50 mm Velostat Sheet Cutting Blueprint">Cut Sheet (100×50 mm)</button>
+    <button class="btn icon-btn" id="btn-theme" title="Toggle Light / Dark CAD Theme">◐</button>
+  </div>
+</div>
+
+<div class="hint" id="nav-hint">Drag to orbit · Scroll to zoom · Double-click to reset view</div>
+
+<div class="hud" id="hud-chips">
+  <div class="chip">Active Overlap: <strong class="mono">82 × 18.5 mm (15.2 cm²)</strong></div>
+  <div class="chip">Velostat Overhang: <strong class="mono">≥3.25 mm L/R · 4.0 mm T/B</strong></div>
+  <div class="chip">Resting Gap: <strong class="mono">0.30 mm (Zero Preload)</strong></div>
+  <div class="chip">Sensor Stack: <strong class="mono">0.41 mm / 0.60 mm Pocket</strong></div>
+</div>
+
+<aside class="panel">
+  <div class="tabs">
+    <button class="tab-btn active" id="tab-ctrl">Controls &amp; Live Lab</button>
+    <button class="tab-btn" id="tab-spec">Numbers &amp; TPU Spec</button>
+  </div>
+
+  <!-- TAB 1: CONTROLS -->
+  <div class="panel-body" id="pane-ctrl">
+    <div class="sec" id="sec-cam">
+      <div class="sec-title">Camera Views</div>
+      <div class="preset-grid">
+        <button class="btn" data-cam="iso">Iso 3D</button>
+        <button class="btn" data-cam="section">Side Stack</button>
+        <button class="btn" data-cam="palm">Palm Face</button>
+        <button class="btn" data-cam="top">Top Cross</button>
+        <button class="btn" data-cam="exit">Wire Exit</button>
+        <button class="btn" data-cam="reset">Reset</button>
+      </div>
+    </div>
+
+    <div class="sec" id="sec-sliders">
+      <div class="sec-title">Interactive Stack &amp; Force</div>
+
+      <div class="slider-row">
+        <div class="slider-hdr">
+          <span>Explode Layers</span>
+          <span class="slider-val mono" id="val-explode">38%</span>
+        </div>
+        <input type="range" id="rng-explode" min="0" max="100" value="38" />
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-hdr">
+          <span>Patient Grip Squeeze</span>
+          <span class="slider-val mono" id="val-squeeze">0% (Rest)</span>
+        </div>
+        <input type="range" id="rng-squeeze" min="0" max="100" value="0" />
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:2px;">
+        <span class="status-pill" id="gap-pill"><span class="dot"></span><span id="gap-txt">0.30 mm Air Gap</span></span>
+        <button class="btn" id="btn-demo-squeeze" style="border:1px solid var(--border);background:var(--surface-2);padding:3px 7px;font-size:10px;">Pulse Squeeze</button>
+      </div>
+
+      <div class="metrics">
+        <div class="metric">
+          <div class="metric-k">R<sub>VELO</sub> (est.)</div>
+          <div class="metric-v mono" id="m-r">85.0 kΩ</div>
+        </div>
+        <div class="metric">
+          <div class="metric-k">V<sub>GRIP</sub> (R3=10k)</div>
+          <div class="metric-v mono" id="m-v">0.347 V</div>
+        </div>
+        <div class="metric">
+          <div class="metric-k">ADS1115 (A0)</div>
+          <div class="metric-v mono" id="m-adc">2,779 LSB</div>
+        </div>
+        <div class="metric">
+          <div class="metric-k">TPU Deflection</div>
+          <div class="metric-v mono" id="m-def">0.00 mm</div>
+        </div>
+      </div>
+
+      <div class="vbar"><div class="vbar-fill" id="vbar-fill"></div></div>
+      <div style="font-size:9.5px;color:var(--muted);display:flex;justify-content:space-between;" class="mono">
+        <span>0 V (No Touch)</span>
+        <span>R3 = 10 kΩ → GS6002-SR → 15.9 Hz LPF</span>
+        <span>3.3 V</span>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">
+        <span>Layers (Click to Inspect)</span>
+        <label style="font-size:9.5px;font-weight:600;display:flex;align-items:center;gap:4px;cursor:pointer;text-transform:none;letter-spacing:0;">
+          <input type="checkbox" id="chk-labels" checked style="accent-color:var(--accent);" /> Labels
+        </label>
+      </div>
+      <div id="layer-list" style="display:flex;flex-direction:column;gap:2px;"></div>
+    </div>
+
+    <div class="callout" id="inspector-box">
+      <strong>Selected: Full Sandwich Stack</strong><br/>
+      Outer copper (+3.3 V) acts as a natural low-impedance AC shield over inner <code>GRIP_RAW</code> copper to cut 50 Hz mains hum. Click any layer above to inspect its exact dimensions and build rule.
+    </div>
+  </div>
+
+  <!-- TAB 2: EXACT NUMBERS & TPU SPEC -->
+  <div class="panel-body hidden" id="pane-spec">
+    <div class="sec">
+      <div class="sec-title">1. Velostat Sheet Cut (100 × 50 mm)</div>
+      <table class="spec">
+        <thead><tr><th>Piece</th><th>Size</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td>Strip 1 (Active)</td><td class="mono">90 × 25 mm</td><td>On handle</td></tr>
+          <tr><td>Bench Coupon</td><td class="mono">10 × 25 mm</td><td>Test R first</td></tr>
+          <tr><td>Strip 2 (Spare)</td><td class="mono">100 × 25 mm</td><td>Full backup</td></tr>
+        </tbody>
+      </table>
+      <div style="font-size:10px;color:var(--muted);">One lengthwise cut at <span class="mono">25 mm</span> gives 1 active sensor + 1 full spare sensor (zero waste).</div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">2. Sandwich Stack Numbers</div>
+      <table class="spec">
+        <thead><tr><th>Dimension / Feature</th><th>Value</th></tr></thead>
+        <tbody>
+          <tr><td>Bottom Cu (4 × 5 mm, 0.5 mm ovlp)</td><td class="mono">82 × 18.5 mm</td></tr>
+          <tr><td>Velostat Sheet (S_GRIP)</td><td class="mono">90 × 25 × 0.10 mm</td></tr>
+          <tr><td>Top Cu (4 × 5 mm, 0.5 mm ovlp)</td><td class="mono">82 × 18.5 mm</td></tr>
+          <tr><td>Active Sensing Overlap</td><td class="mono">1,517 mm² (15.2 cm²)</td></tr>
+          <tr><td>Safety Margin (L / R edges)</td><td class="mono">3.25 mm each</td></tr>
+          <tr><td>Safety Margin (Top / Bot)</td><td class="mono">4.0 mm each</td></tr>
+          <tr><td>Cu Tape Used (incl. tabs/bus)</td><td class="mono">~0.81 m / 15 m roll</td></tr>
+          <tr><td>Tab Spacing at Exit Neck</td><td class="mono">12 mm center-to-center</td></tr>
+          <tr><td>Solder Joint Keep-Out</td><td class="mono">≥ 6 mm outside overlap</td></tr>
+          <tr><td>Kapton Wrap Seal (2× top)</td><td class="mono">≥ 5 mm past Velostat</td></tr>
+          <tr><td>Total Uncompressed Stack</td><td class="mono">~0.41 mm thick</td></tr>
+          <tr><td>Handle Pocket Depth</td><td class="mono">0.60 mm (flat shelf)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">3. Recommended TPU Filament</div>
+      <table class="spec">
+        <tbody>
+          <tr><td>Best Everyday Choice (Cairo)</td><td class="mono">TPU 95A</td></tr>
+          <tr><td>Softer Upgrade (Direct-Drive)</td><td class="mono">TPU 85A–90A</td></tr>
+          <tr><td>Brands Locally Available</td><td>eSUN / Sunlu / Eryone</td></tr>
+          <tr><td>Cap Outer Footprint</td><td class="mono">~96 × 32 mm</td></tr>
+          <tr><td>Pressing Wall Thickness</td><td class="mono">1.4 mm (1.2–1.6)</td></tr>
+          <tr><td>Inner Concentrator Ridge</td><td class="mono">80 × 15 × 0.6 mm</td></tr>
+          <tr><td>Resting Air Gap (to Kapton)</td><td class="mono">0.30 mm (0.2–0.5)</td></tr>
+          <tr><td>Infill (zones &gt; 2 mm thick)</td><td class="mono">15–20% Gyroid</td></tr>
+          <tr><td>Perimeters / Walls</td><td class="mono">2 walls (0.8 mm)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">4. TPU 95A Slicer Recipe</div>
+      <table class="spec">
+        <tbody>
+          <tr><td>Nozzle / Layer Height</td><td class="mono">0.4 mm / 0.16–0.20</td></tr>
+          <tr><td>Nozzle / Bed Temp</td><td class="mono">220–230 °C / 40–50 °C</td></tr>
+          <tr><td>Print Speed</td><td class="mono">25–35 mm/s</td></tr>
+          <tr><td>Cooling Fan</td><td class="mono">30–50%</td></tr>
+          <tr><td>Retraction (DD / Bowden)</td><td class="mono">0.8 mm / 2–3 mm</td></tr>
+          <tr><td>Bed Prep</td><td>Glue stick / tape release</td></tr>
+          <tr><td>Print Orientation</td><td>Flat face down (smooth)</td></tr>
+          <tr><td>Dry Before Print</td><td class="mono">50 °C × 4 h (if wet)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">5. Rev 2.3 Wiring (Board 1 · J4)</div>
+      <table class="spec">
+        <tbody>
+          <tr><td>J4 Pin 1 → Top Cu (Outer)</td><td class="mono">+3.3V_LOGIC</td></tr>
+          <tr><td>J4 Pin 2 → Bot Cu (Inner)</td><td class="mono">GRIP_RAW</td></tr>
+          <tr><td>Divider Pull-Down (R3)</td><td class="mono">10 kΩ 1%</td></tr>
+          <tr><td>Buffer Op-Amp (U4)</td><td class="mono">GS6002-SR</td></tr>
+          <tr><td>Anti-Alias LPF (R4 / C6)</td><td class="mono">10 kΩ / 1 µF (15.9 Hz)</td></tr>
+          <tr><td>ADC (U3, 0x48, A0)</td><td class="mono">ADS1115 (±4.096 V)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout">
+      <strong>Bench Check Before Gluing:</strong><br/>
+      Resting resistance (with TPU snapped on) should stay <strong>&gt; 30–50 kΩ</strong>. If it drops sharply just from mounting the cap, trim 0.3 mm of preload. Pre-squeeze 10–20× and run a 1 s startup zero-tare in firmware.
+    </div>
+  </div>
+</aside>
+
+<script>
+(() => {
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+
+  // State
+  let viewMode = '3d'; // '3d' | 'cut'
+  let theme = 'light';
+  let yaw = -0.62;
+  let pitch = 0.24;
+  let zoom = 1.0;
+  let targetYaw = yaw, targetPitch = pitch, targetZoom = zoom;
+  let explode = 0.38;
+  let squeeze = 0.0;
+  let showLabels = true;
+  let focusedLayer = null;
+  let pulseActive = false;
+  let pulsePhase = 0;
+
+  // Visibility flags
+  const LAYERS = [
+    {
+      id: 'handle', name: 'Rigid Handle Body', sub: 'Palm spine w/ 0.60 mm pocket', thk: 'Solid',
+      color: '#7D828A', visible: true,
+      note: '<strong>Rigid Handle Body (PETG/ABS):</strong> Left side shows your 4 sculpted finger grooves; right palm spine has a flat <code>92 × 27 × 0.60 mm</code> recessed pocket so the sandwich sits crease-free without tight bending preload.'
+    },
+    {
+      id: 'cubot', name: 'Bottom Cu Electrode', sub: '4× 5 mm strips · J4 P2 (GRIP_RAW)', thk: '0.065 mm',
+      color: '#B85A14', visible: true,
+      note: '<strong>Bottom Copper (<code>S_GRIP_CU</code>):</strong> 4 parallel <code>5 mm</code> strips overlapped by <code>0.5 mm</code> → <code>82 × 18.5 mm</code>. Connects to <strong>J4 Pin 2 (GRIP_RAW)</strong> feeding <code>R3 = 10 kΩ</code>. Solder the cross-bridge bus <code>≥ 6 mm</code> below the overlap so no bump presses into Velostat!'
+    },
+    {
+      id: 'velo', name: 'Velostat Sheet (S_GRIP)', sub: 'Cut from 100×50 mm sheet', thk: '0.10 mm',
+      color: '#232830', visible: true,
+      note: '<strong>Velostat Sheet (<code>90 × 25 × 0.10 mm</code>):</strong> Extends <strong>3.25 mm</strong> past the copper on Left/Right and <strong>4.0 mm</strong> on Top/Bottom so the two electrodes can never short at the edges. Keep the leftover <code>100 × 25 mm</code> strip as a full spare!'
+    },
+    {
+      id: 'cutop', name: 'Top Cu Electrode', sub: '4× 5 mm strips · J4 P1 (+3.3 V)', thk: '0.065 mm',
+      color: '#DF8125', visible: true,
+      note: '<strong>Top Copper (<code>+3.3V_LOGIC</code> Shield):</strong> Identical <code>82 × 18.5 mm</code> footprint directly aligned over Bottom Cu. Placing low-impedance <code>+3.3 V</code> on the outer hand-facing side shields <code>GRIP_RAW</code> from patient 50 Hz mains hum. Exit tab is offset <code>12 mm</code> laterally from Bottom Cu!'
+    },
+    {
+      id: 'kapton', name: 'Kapton Tape Seal', sub: 'Sweat & moisture barrier (S_GRIP_INS)', thk: '0.18 mm',
+      color: '#C99616', visible: true,
+      note: '<strong>Kapton Polyimide Seal (<code>10 mm × 30 m</code>):</strong> 2 overlapping top layers + 1 insulating strip separating the two copper exit tabs at the neck. Wrap <strong>≥ 5 mm past every Velostat edge</strong> onto the handle pocket so sweat can never reach the copper.'
+    },
+    {
+      id: 'tpu', name: 'TPU 90A Palm Cap', sub: 'Curved outer · Flat inner · 0.3 mm gap', thk: '1.4+0.6 mm',
+      color: '#2B7A78', visible: true,
+      note: '<strong>3D-Printed TPU 90A Cap (Curved Outer / Flat Inner):</strong> Outer palm face matches your smooth <strong>ergonomic rounded SolidWorks curve</strong> (never flat in the hand!). Inner face stays <strong>flat</strong> with a <code>15 × 80 × 0.6 mm</code> force-concentrator ridge and a <strong>0.30 mm zero-preload gap</strong> above Kapton. Thicker curved flanks use <code>15–20% Gyroid</code> infill so the grip stays soft.'
+    }
+  ];
+
+  // Build Layer UI
+  const layerListEl = document.getElementById('layer-list');
+  const inspectorEl = document.getElementById('inspector-box');
+  LAYERS.forEach(L => {
+    const row = document.createElement('div');
+    row.className = 'layer-item';
+    row.dataset.id = L.id;
+    row.innerHTML = `
+      <input type="checkbox" checked aria-label="Show ${L.name}" />
+      <span class="swatch" style="background:${L.color}"></span>
+      <div><div class="layer-name">${L.name}</div><div class="layer-sub">${L.sub}</div></div>
+      <div class="layer-thk mono">${L.thk}</div>
+    `;
+    const chk = row.querySelector('input');
+    chk.addEventListener('change', (e) => {
+      L.visible = e.target.checked;
+      e.stopPropagation();
+    });
+    chk.addEventListener('click', e => e.stopPropagation());
+    row.addEventListener('click', () => {
+      focusedLayer = (focusedLayer === L.id) ? null : L.id;
+      document.querySelectorAll('.layer-item').forEach(el => {
+        el.classList.toggle('focused', el.dataset.id === focusedLayer);
+      });
+      if (focusedLayer) {
+        inspectorEl.innerHTML = L.note;
+      } else {
+        inspectorEl.innerHTML = '<strong>Selected: Full Sandwich Stack</strong><br/>Outer copper (+3.3 V) acts as a natural low-impedance AC shield over inner <code>GRIP_RAW</code> copper to cut 50 Hz mains hum. Click any layer above to inspect its exact dimensions and build rule.';
+      }
+    });
+    layerListEl.appendChild(row);
+  });
+
+  // Controls
+  const rngExplode = document.getElementById('rng-explode');
+  const rngSqueeze = document.getElementById('rng-squeeze');
+  const valExplode = document.getElementById('val-explode');
+  const valSqueeze = document.getElementById('val-squeeze');
+  const chkLabels = document.getElementById('chk-labels');
+
+  function updateReadouts() {
+    valExplode.textContent = `${Math.round(explode * 100)}%`;
+    const sqPct = Math.round(squeeze * 100);
+    let label = 'Rest';
+    if (sqPct > 0 && sqPct < 18) label = 'Contact';
+    else if (sqPct >= 18 && sqPct < 55) label = 'Light Grip';
+    else if (sqPct >= 55 && sqPct < 85) label = 'Moderate';
+    else if (sqPct >= 85) label = 'Hard Grip';
+    valSqueeze.textContent = `${sqPct}% (${label})`;
+
+    // Realistic Velostat resistance curve (unpressed ~85 kΩ -> hard squeeze ~380 Ω)
+    // First 12% closes 0.30 mm air gap with tiny change, then steep piezoresistive drop
+    let rOhm;
+    let defMm;
+    if (squeeze <= 0.12) {
+      const t = squeeze / 0.12;
+      defMm = t * 0.30;
+      rOhm = 85000 - t * 3000;
+    } else {
+      const t = (squeeze - 0.12) / 0.88;
+      defMm = 0.30 + t * 0.55;
+      // Exponential drop in log-R (classic Velostat curve)
+      const logR = Math.log10(82000) * (1 - Math.pow(t, 0.72)) + Math.log10(380) * Math.pow(t, 0.72);
+      rOhm = Math.pow(10, logR);
+    }
+
+    const vGrip = 3.30 * (10000 / (rOhm + 10000));
+    const lsb = Math.round(vGrip / (4.096 / 32768));
+
+    document.getElementById('m-r').textContent = rOhm >= 1000 ? `${(rOhm / 1000).toFixed(rOhm >= 10000 ? 1 : 2)} kΩ` : `${Math.round(rOhm)} Ω`;
+    document.getElementById('m-v').textContent = `${vGrip.toFixed(3)} V`;
+    document.getElementById('m-adc').textContent = `${lsb.toLocaleString()} LSB`;
+    document.getElementById('m-def').textContent = `${defMm.toFixed(2)} mm`;
+    document.getElementById('vbar-fill').style.width = `${Math.min(100, (vGrip / 3.3) * 100)}%`;
+
+    const gapPill = document.getElementById('gap-pill');
+    const gapTxt = document.getElementById('gap-txt');
+    if (squeeze < 0.12) {
+      const rem = (0.30 - defMm).toFixed(2);
+      gapPill.classList.remove('squeezing');
+      gapTxt.textContent = `${rem} mm Air Gap`;
+    } else {
+      gapPill.classList.add('squeezing');
+      gapTxt.textContent = `Compressing (${(squeeze * 100).toFixed(0)}%)`;
+    }
+  }
+
+  rngExplode.addEventListener('input', () => {
+    explode = Number(rngExplode.value) / 100;
+    updateReadouts();
+  });
+  rngSqueeze.addEventListener('input', () => {
+    pulseActive = false;
+    squeeze = Number(rngSqueeze.value) / 100;
+    updateReadouts();
+  });
+  chkLabels.addEventListener('change', () => showLabels = chkLabels.checked);
+
+  document.getElementById('btn-demo-squeeze').addEventListener('click', () => {
+    pulseActive = !pulseActive;
+    pulsePhase = 0;
+  });
+
+  // Tabs
+  const tabCtrl = document.getElementById('tab-ctrl');
+  const tabSpec = document.getElementById('tab-spec');
+  const paneCtrl = document.getElementById('pane-ctrl');
+  const paneSpec = document.getElementById('pane-spec');
+  tabCtrl.addEventListener('click', () => {
+    tabCtrl.classList.add('active'); tabSpec.classList.remove('active');
+    paneCtrl.classList.remove('hidden'); paneSpec.classList.add('hidden');
+  });
+  tabSpec.addEventListener('click', () => {
+    tabSpec.classList.add('active'); tabCtrl.classList.remove('active');
+    paneSpec.classList.remove('hidden'); paneCtrl.classList.add('hidden');
+  });
+
+  // Mode toggle
+  const btn3d = document.getElementById('mode-3d');
+  const btnCut = document.getElementById('mode-cut');
+  btn3d.addEventListener('click', () => {
+    viewMode = '3d';
+    btn3d.classList.add('active'); btnCut.classList.remove('active');
+    document.getElementById('sec-cam').style.opacity = '1';
+    document.getElementById('nav-hint').textContent = 'Drag to orbit · Scroll to zoom · Double-click to reset view';
+  });
+  btnCut.addEventListener('click', () => {
+    viewMode = 'cut';
+    btnCut.classList.add('active'); btn3d.classList.remove('active');
+    document.getElementById('sec-cam').style.opacity = '0.45';
+    document.getElementById('nav-hint').textContent = 'Exact scaled blueprint of your 100 × 50 mm Future Electronics Velostat sheet';
+  });
+
+  // Theme toggle
+  document.getElementById('btn-theme').addEventListener('click', () => {
+    theme = theme === 'light' ? 'dark' : 'light';
+    document.documentElement.dataset.theme = theme;
+  });
+
+  // Camera Presets
+  const CAMS = {
+    iso:     { yaw: -0.62, pitch: 0.24, zoom: 1.00 },
+    section: { yaw:  0.00, pitch: 0.04, zoom: 1.25 },
+    palm:    { yaw: -1.56, pitch: 0.02, zoom: 1.08 },
+    top:     { yaw: -0.18, pitch: 1.22, zoom: 1.18 },
+    exit:    { yaw: -0.52, pitch: -0.58, zoom: 1.28 },
+    reset:   { yaw: -0.62, pitch: 0.24, zoom: 1.00 }
+  };
+  document.querySelectorAll('[data-cam]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (viewMode !== '3d') {
+        viewMode = '3d';
+        btn3d.classList.add('active'); btnCut.classList.remove('active');
+        document.getElementById('sec-cam').style.opacity = '1';
+      }
+      const c = CAMS[btn.dataset.cam];
+      targetYaw = c.yaw; targetPitch = c.pitch; targetZoom = c.zoom;
+    });
+  });
+
+  // Pointer Orbit & Zoom
+  let dragging = false, lastX = 0, lastY = 0;
+  canvas.addEventListener('pointerdown', (e) => {
+    if (viewMode !== '3d') return;
+    dragging = true; lastX = e.clientX; lastY = e.clientY;
+    canvas.classList.add('dragging');
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!dragging || viewMode !== '3d') return;
+    const dx = e.clientX - lastX, dy = e.clientY - lastY;
+    lastX = e.clientX; lastY = e.clientY;
+    targetYaw += dx * 0.0078;
+    targetPitch = Math.max(-1.42, Math.min(1.42, targetPitch + dy * 0.0072));
+  });
+  canvas.addEventListener('pointerup', (e) => {
+    dragging = false; canvas.classList.remove('dragging');
+    try { canvas.releasePointerCapture(e.pointerId); } catch {}
+  });
+  canvas.addEventListener('wheel', (e) => {
+    if (viewMode !== '3d') return;
+    e.preventDefault();
+    const factor = e.deltaY > 0 ? 0.92 : 1.085;
+    targetZoom = Math.max(0.55, Math.min(2.4, targetZoom * factor));
+  }, { passive: false });
+  canvas.addEventListener('dblclick', () => {
+    if (viewMode !== '3d') return;
+    targetYaw = CAMS.reset.yaw; targetPitch = CAMS.reset.pitch; targetZoom = CAMS.reset.zoom;
+  });
+
+  // Resize Hi-DPI
+  let W = 1200, H = 800, DPR = 1;
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // ---------------- MINI PURE-JS 3D ENGINE ----------------
+  // World coordinates in mm!
+  //   X = normal toward patient's PALM (+X = outward through sensor stack)
+  //   Y = vertical along handle axis (+Y = UP)
+  //   Z = width across palm spine (+Z / -Z)
+  function getCamCenter() {
+    const rightReserve = W > 900 ? 335 : 0;
+    return { cx: (W - rightReserve) * 0.5 + 14, cy: H * 0.52 };
+  }
+
+  function rotVec(x, y, z) {
+    const cy = Math.cos(yaw), sy = Math.sin(yaw);
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+    // Rotate around Y
+    const x1 = x * cy + z * sy;
+    const z1 = -x * sy + z * cy;
+    // Rotate around X
+    const y2 = y * cp - z1 * sp;
+    const z2 = y * sp + z1 * cp;
+    return { x: x1, y: y2, z: z2 };
+  }
+
+  function project(x, y, z) {
+    const p = rotVec(x, y, z);
+    const dist = 330;
+    const baseScale = Math.min(W - (W > 900 ? 350 : 20), H) * 0.0059 * zoom;
+    const k = dist / (dist + p.z);
+    const { cx, cy } = getCamCenter();
+    return { sx: cx + p.x * baseScale * k, sy: cy - p.y * baseScale * k, z: p.z, p };
+  }
+
+  // Light direction (normalized in camera-space)
+  const LDIR = (() => {
+    const v = [-0.45, 0.72, -0.58];
+    const m = Math.hypot(...v);
+    return [v[0]/m, v[1]/m, v[2]/m];
+  })();
+
+  function parseHex(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function shadeHex(hex, factor, alpha = 1) {
+    const [r, g, b] = parseHex(hex);
+    const cr = Math.max(0, Math.min(255, Math.round(r * factor)));
+    const cg = Math.max(0, Math.min(255, Math.round(g * factor)));
+    const cb = Math.max(0, Math.min(255, Math.round(b * factor)));
+    return alpha < 1 ? `rgba(${cr},${cg},${cb},${alpha})` : `rgb(${cr},${cg},${cb})`;
+  }
+
+  // Build quad list for painter's algorithm
+  function pushQuad(faces, pts, color, opts = {}) {
+    const proj = pts.map(p => project(p[0], p[1], p[2]));
+    const avgZ = (proj[0].z + proj[1].z + proj[2].z + proj[3].z) * 0.25;
+    // Camera-space normal
+    const a = proj[0].p, b = proj[1].p, c = proj[2].p;
+    const ux = b.x - a.x, uy = b.y - a.y, uz = b.z - a.z;
+    const vx = c.x - a.x, vy = c.y - a.y, vz = c.z - a.z;
+    let nx = uy * vz - uz * vy;
+    let ny = uz * vx - ux * vz;
+    let nz = ux * vy - uy * vx;
+    const nm = Math.hypot(nx, ny, nz) || 1;
+    nx /= nm; ny /= nm; nz /= nm;
+    // Double-sided shading
+    const dot = Math.abs(nx * LDIR[0] + ny * LDIR[1] + nz * LDIR[2]);
+    const lit = 0.56 + 0.50 * dot;
+    faces.push({
+      proj, avgZ, color, lit,
+      alpha: opts.alpha ?? 1,
+      stroke: opts.stroke ?? (theme === 'light' ? 'rgba(20,24,30,0.22)' : 'rgba(255,255,255,0.18)'),
+      strokeW: opts.strokeW ?? 0.7,
+      layer: opts.layer ?? null,
+      dash: opts.dash ?? null
+    });
+  }
+
+  function pushBox(faces, x0, x1, y0, y1, z0, z1, color, opts = {}) {
+    const v = [
+      [x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0],
+      [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]
+    ];
+    pushQuad(faces, [v[1], v[5], v[6], v[2]], color, opts); // +X (palm side)
+    pushQuad(faces, [v[4], v[0], v[3], v[7]], color, opts); // -X (finger side)
+    pushQuad(faces, [v[3], v[2], v[6], v[7]], color, opts); // +Y (top)
+    pushQuad(faces, [v[4], v[5], v[1], v[0]], color, opts); // -Y (bottom)
+    pushQuad(faces, [v[5], v[4], v[7], v[6]], color, opts); // +Z (right)
+    pushQuad(faces, [v[0], v[1], v[2], v[3]], color, opts); // -Z (left)
+  }
+
+  function isVisible(id) {
+    return LAYERS.find(l => l.id === id)?.visible ?? true;
+  }
+  function layerAlpha(id, base = 1) {
+    if (!focusedLayer) return base;
+    return focusedLayer === id ? base : base * 0.22;
+  }
+
+  function drawGrid() {
+    ctx.save();
+    ctx.strokeStyle = theme === 'light' ? 'rgba(23,26,31,0.06)' : 'rgba(255,255,255,0.045)';
+    ctx.lineWidth = 1;
+    const step = 36;
+    for (let x = 0; x < W; x += step) {
+      ctx.beginPath(); ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, H); ctx.stroke();
+    }
+    for (let y = 0; y < H; y += step) {
+      ctx.beginPath(); ctx.moveTo(0, y + 0.5); ctx.lineTo(W, y + 0.5); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawCallout(p3d, text, sub, color, dx, dy) {
+    const p = project(p3d[0], p3d[1], p3d[2]);
+    const tx = p.sx + dx, ty = p.sy + dy;
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(p.sx, p.sy);
+    ctx.lineTo(tx, ty);
+    ctx.stroke();
+
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.arc(p.sx, p.sy, 2.8, 0, Math.PI * 2); ctx.fill();
+
+    ctx.font = '700 10.5px "Inter","Segoe UI",sans-serif';
+    const w1 = ctx.measureText(text).width;
+    ctx.font = '500 9.5px "JetBrains Mono","Consolas",monospace';
+    const w2 = sub ? ctx.measureText(sub).width : 0;
+    const bw = Math.max(w1, w2) + 12;
+    const bh = sub ? 29 : 18;
+    const bx = dx >= 0 ? tx : tx - bw;
+    const by = ty - bh * 0.5;
+
+    ctx.fillStyle = theme === 'light' ? 'rgba(249,248,245,0.92)' : 'rgba(27,31,38,0.92)';
+    ctx.strokeStyle = theme === 'light' ? '#C7C1B5' : '#3E4656';
+    ctx.lineWidth = 1;
+    roundRect(ctx, bx, by, bw, bh, 5);
+    ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = theme === 'light' ? '#171A1F' : '#EDF0F5';
+    ctx.font = '700 10px "Inter","Segoe UI",sans-serif';
+    ctx.fillText(text, bx + 6, by + 12);
+    if (sub) {
+      ctx.fillStyle = color;
+      ctx.font = '600 9px "JetBrains Mono","Consolas",monospace';
+      ctx.fillText(sub, bx + 6, by + 23);
+    }
+    ctx.restore();
+  }
+
+  function roundRect(c, x, y, w, h, r) {
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.lineTo(x + w - r, y);
+    c.quadraticCurveTo(x + w, y, x + w, y + r);
+    c.lineTo(x + w, y + h - r);
+    c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    c.lineTo(x + r, y + h);
+    c.quadraticCurveTo(x, y + h, x, y + h - r);
+    c.lineTo(x, y + r);
+    c.quadraticCurveTo(x, y, x + r, y);
+    c.closePath();
+  }
+
+  function render3D() {
+    const faces = [];
+    const eGap = explode * 18.0; // spread in mm per layer
+
+    // Compression offset from squeeze slider
+    let defGap = 0, defVelo = 0;
+    if (squeeze <= 0.12) {
+      defGap = (squeeze / 0.12) * 0.30;
+    } else {
+      defGap = 0.30;
+      defVelo = ((squeeze - 0.12) / 0.88) * 0.45;
+    }
+
+    // Handle Base X plane (pocket bottom = xPocket)
+    const xPocket = 0;
+
+    // 1. RIGID HANDLE BODY (contoured 4 finger grooves on -X, flat pocket shelf on +X)
+    if (isVisible('handle')) {
+      const a = layerAlpha('handle', 1);
+      const col = theme === 'light' ? '#959AA2' : '#58606D';
+      const segs = 28;
+      const yMin = -54, yMax = 54;
+      const profile = (y) => {
+        // 4 ergonomic concave finger grooves on the left (-X)
+        const ny = (y - yMin) / (yMax - yMin); // 0..1
+        const groove = -3.4 * Math.pow(Math.sin(ny * Math.PI * 4), 2) * (ny > 0.05 && ny < 0.95 ? 1 : 0.2);
+        const swell = -1.6 * Math.sin(ny * Math.PI);
+        return -29 + groove + swell;
+      };
+      const halfZ = (y) => {
+        const ny = (y - yMin) / (yMax - yMin);
+        return 17.5 + 1.8 * Math.sin(ny * Math.PI);
+      };
+
+      for (let i = 0; i < segs; i++) {
+        const y0 = yMin + (i / segs) * (yMax - yMin);
+        const y1 = yMin + ((i + 1) / segs) * (yMax - yMin);
+        const xL0 = profile(y0), xL1 = profile(y1);
+        const z0 = halfZ(y0), z1 = halfZ(y1);
+        const xR = 0.6; // rim sits 0.60 mm proud of pocket bottom (xPocket = 0)
+
+        // Left contoured finger surface (-X)
+        pushQuad(faces, [[xL0, y0, -z0 * 0.72], [xL0, y0, z0 * 0.72], [xL1, y1, z1 * 0.72], [xL1, y1, -z1 * 0.72]], col, { alpha: a, strokeW: 0.45 });
+        // Chamfered shoulders left
+        pushQuad(faces, [[xL0, y0, z0 * 0.72], [-8, y0, z0], [-8, y1, z1], [xL1, y1, z1 * 0.72]], col, { alpha: a, strokeW: 0.35 });
+        pushQuad(faces, [[-8, y0, -z0], [xL0, y0, -z0 * 0.72], [xL1, y1, -z1 * 0.72], [-8, y1, -z1]], col, { alpha: a, strokeW: 0.35 });
+        // Side cheeks reaching pocket rim
+        pushQuad(faces, [[-8, y0, z0], [xR, y0, z0], [xR, y1, z1], [-8, y1, z1]], col, { alpha: a, strokeW: 0.35 });
+        pushQuad(faces, [[xR, y0, -z0], [-8, y0, -z0], [-8, y1, -z1], [xR, y1, -z1]], col, { alpha: a, strokeW: 0.35 });
+        // Pocket raised side walls (only outside y ∈ [-46, 46] or z ∈ [-13.5, 13.5])
+        const inPocketY = (y0 >= -46 && y1 <= 46);
+        if (inPocketY) {
+          pushQuad(faces, [[xR, y0, 13.5], [xR, y0, z0], [xR, y1, z1], [xR, y1, 13.5]], col, { alpha: a, strokeW: 0.4 });
+          pushQuad(faces, [[xR, y0, -z0], [xR, y0, -13.5], [xR, y1, -13.5], [xR, y1, -z1]], col, { alpha: a, strokeW: 0.4 });
+        } else {
+          pushQuad(faces, [[xR, y0, -z0], [xR, y0, z0], [xR, y1, z1], [xR, y1, -z1]], col, { alpha: a, strokeW: 0.4 });
+        }
+      }
+      // Pocket flat recessed floor (x = 0, y ∈ [-46, 46], z ∈ [-13.5, 13.5])
+      const pocketFloorCol = theme === 'light' ? '#797E86' : '#444B57';
+      pushQuad(faces, [[0, -46, -13.5], [0, -46, 13.5], [0, 46, 13.5], [0, 46, -13.5]], pocketFloorCol, { alpha: a, strokeW: 0.7 });
+      // Top & bottom end caps
+      pushQuad(faces, [[profile(yMax), yMax, -halfZ(yMax) * 0.72], [0.6, yMax, -halfZ(yMax)], [0.6, yMax, halfZ(yMax)], [profile(yMax), yMax, halfZ(yMax) * 0.72]], col, { alpha: a });
+      pushQuad(faces, [[0.6, yMin, -halfZ(yMin)], [profile(yMin), yMin, -halfZ(yMin) * 0.72], [profile(yMin), yMin, halfZ(yMin) * 0.72], [0.6, yMin, halfZ(yMin)]], col, { alpha: a });
+      // Top & bottom mounting necks (like SolidWorks fork)
+      pushBox(faces, -22, -4, yMax, yMax + 7, -11, 11, theme === 'light' ? '#636870' : '#3C424D', { alpha: a });
+      pushBox(faces, -22, -4, yMin - 7, yMin, -11, 11, theme === 'light' ? '#636870' : '#3C424D', { alpha: a });
+      // Handle spine groove label box (wire exit slot)
+      pushBox(faces, -4, 0.8, yMin - 7, yMin, -9, 9, theme === 'light' ? '#51565D' : '#2C313A', { alpha: a });
+    }
+
+    // Layer X positions (exaggerated minimum visual thickness so sheets stay crystal clear in 3D!)
+    const cuT = 0.75;
+    const veloT = 0.85;
+    const kapT = 0.45;
+    const xCuBot  = xPocket + 0.15 + eGap * 0.9;
+    const xVelo   = xCuBot + cuT + eGap * 1.1;
+    const xCuTop  = xVelo + veloT + eGap * 1.1;
+    const xKapton = xCuTop + cuT + eGap * 1.15;
+    const airGapVisual = explode < 0.05 ? Math.max(0, 1.3 - (defGap / 0.30) * 1.3) : 0;
+    const xTpuBase = xKapton + kapT + (eGap * 1.55) + airGapVisual - (defVelo * 0.55);
+
+    // 2. BOTTOM COPPER ELECTRODE (4 × 5 mm parallel strips, 0.5 mm overlap = 18.5 mm wide × 82 mm long)
+    if (isVisible('cubot')) {
+      const a = layerAlpha('cubot', 1);
+      const cuCol = theme === 'light' ? '#B85A14' : '#C4681E';
+      const stripW = 4.625; // 4 × 4.625 = 18.5 mm visible pitch
+      for (let s = 0; s < 4; s++) {
+        const z0 = -9.25 + s * stripW;
+        const z1 = z0 + stripW - 0.18;
+        pushBox(faces, xCuBot, xCuBot + cuT, -41, 41, z0, z1, cuCol, { alpha: a, strokeW: 0.6 });
+      }
+      // Cross-bridge solder bus outside overlap (bottom end)
+      pushBox(faces, xCuBot, xCuBot + cuT + 0.05, -48.5, -41, -9.25, 9.25, '#99480C', { alpha: a, strokeW: 0.6 });
+      // Exit tab on LEFT side (z = -6 mm)
+      pushBox(faces, xCuBot, xCuBot + cuT, -56, -48.5, -8.5, -3.5, '#A85110', { alpha: a, strokeW: 0.6 });
+      // Solder pad lump mark (outside active zone!)
+      pushBox(faces, xCuBot + cuT, xCuBot + cuT + 0.55, -53, -49.5, -7.2, -4.8, '#BFC7D1', { alpha: a, strokeW: 0.5 });
+      // Wire to J4 Pin 2 (GRIP_RAW)
+      pushBox(faces, xCuBot + 0.1, xCuBot + 1.0, -70, -53, -6.5, -5.5, '#1D4ED8', { alpha: a, strokeW: 0.4 });
+    }
+
+    // 3. VELOSTAT SHEET (90 × 25 mm, overhangs Copper on all 4 sides!)
+    if (isVisible('velo')) {
+      const a = layerAlpha('velo', 0.96);
+      const vCol = theme === 'light' ? '#252932' : '#323844';
+      pushBox(faces, xVelo, xVelo + veloT, -45, 45, -12.5, 12.5, vCol, {
+        alpha: a,
+        stroke: focusedLayer === 'velo' ? '#34B36D' : 'rgba(255,255,255,0.22)',
+        strokeW: focusedLayer === 'velo' ? 1.5 : 0.7
+      });
+      // Highlight active overlap footprint inside Velostat when squeezing
+      if (squeeze > 0.12) {
+        const pCol = squeeze > 0.65 ? '#E05255' : '#E28629';
+        const pAlpha = Math.min(0.68, 0.18 + (squeeze - 0.12) * 0.58);
+        pushQuad(faces, [
+          [xVelo + veloT + 0.06, -40, -7.5],
+          [xVelo + veloT + 0.06, -40,  7.5],
+          [xVelo + veloT + 0.06,  40,  7.5],
+          [xVelo + veloT + 0.06,  40, -7.5]
+        ], pCol, { alpha: pAlpha, stroke: pCol, strokeW: 1.0 });
+      }
+    }
+
+    // 4. TOP COPPER ELECTRODE (4 × 5 mm strips = 18.5 × 82 mm, offset tab RIGHT z = +6 mm)
+    if (isVisible('cutop')) {
+      const a = layerAlpha('cutop', 1);
+      const cuCol = theme === 'light' ? '#DE8223' : '#E89135';
+      const stripW = 4.625;
+      for (let s = 0; s < 4; s++) {
+        const z0 = -9.25 + s * stripW;
+        const z1 = z0 + stripW - 0.18;
+        pushBox(faces, xCuTop, xCuTop + cuT, -41, 41, z0, z1, cuCol, { alpha: a, strokeW: 0.6 });
+      }
+      // Cross-bridge bus bar outside active overlap
+      pushBox(faces, xCuTop, xCuTop + cuT + 0.05, -48.5, -41, -9.25, 9.25, '#C46C14', { alpha: a, strokeW: 0.6 });
+      // Exit tab on RIGHT side (z = +6 mm -> 12 mm apart from Bottom Cu!)
+      pushBox(faces, xCuTop, xCuTop + cuT, -56, -48.5, 3.5, 8.5, '#D1761A', { alpha: a, strokeW: 0.6 });
+      // Solder pad lump mark
+      pushBox(faces, xCuTop + cuT, xCuTop + cuT + 0.55, -53, -49.5, 4.8, 7.2, '#C8D0DA', { alpha: a, strokeW: 0.5 });
+      // Wire to J4 Pin 1 (+3.3V_LOGIC)
+      pushBox(faces, xCuTop + 0.1, xCuTop + 1.0, -70, -53, 5.5, 6.5, '#C82E31', { alpha: a, strokeW: 0.4 });
+    }
+
+    // 5. KAPTON POLYIMIDE SEAL (translucent amber extending ≥ 5 mm past Velostat)
+    if (isVisible('kapton')) {
+      const a = layerAlpha('kapton', 0.46);
+      pushBox(faces, xKapton, xKapton + kapT, -50, 50, -16.0, 16.0, '#D49A14', {
+        alpha: a, stroke: '#9E6E04', strokeW: 0.9
+      });
+    }
+
+    // 6. 3D-PRINTED TPU 95A PALM CAP (1.4 mm thin wall + 0.6 mm inner force concentrator ridge)
+    if (isVisible('tpu')) {
+      const a = layerAlpha('tpu', 0.72);
+      const tpuCol = theme === 'light' ? '#2B7A78' : '#3BA7A4';
+      const ridgeCol = theme === 'light' ? '#1E5B59' : '#2C8683';
+      // Inner concentrator ridge (80 × 15 × 0.6 mm — drawn as 1.1 mm visual thickness so obvious!)
+      pushBox(faces, xTpuBase, xTpuBase + 1.1, -40, 40, -7.5, 7.5, ridgeCol, { alpha: Math.min(0.95, a + 0.12), strokeW: 0.8 });
+      // Main TPU pressing shell: FLAT inner face (x = xTpuBase + 1.1), SMOOTH ERGONOMIC CURVED OUTER PALM DOME!
+      // Matches SolidWorks handle contour vertically & transversely (1.4 mm center, thicker rounded edges).
+      const xIn = xTpuBase + 1.1;
+      const ySegs = 20, zSegs = 10;
+      const outerX = (y, z) => {
+        const ny = (y + 48) / 96; // 0..1 along handle height
+        const nz = z / 16.0;      // -1..1 across palm width
+        const archY = Math.sin(ny * Math.PI);            // smooth vertical palm swell
+        const archZ = Math.max(0, 1 - nz * nz * 0.92);   // rounded palm cross-section
+        // Center = ~2.1 visual thickness (1.4 mm real), gently swelling in middle & rounding cleanly down to rim
+        return xIn + 0.55 + (1.75 + 1.85 * archY) * archZ + 0.65 * archY * (1 - archZ);
+      };
+      // Build curved outer palm surface quads + top/bottom/left/right sealing walls back to flat inner face
+      for (let iy = 0; iy < ySegs; iy++) {
+        const y0 = -48 + (iy / ySegs) * 96;
+        const y1 = -48 + ((iy + 1) / ySegs) * 96;
+        for (let iz = 0; iz < zSegs; iz++) {
+          const z0 = -16 + (iz / zSegs) * 32;
+          const z1 = -16 + ((iz + 1) / zSegs) * 32;
+          pushQuad(faces, [
+            [outerX(y0, z0), y0, z0],
+            [outerX(y0, z1), y0, z1],
+            [outerX(y1, z1), y1, z1],
+            [outerX(y1, z0), y1, z0]
+          ], tpuCol, { alpha: a, strokeW: 0.42 });
+          // Top & bottom curved end caps
+          if (iy === 0) {
+            pushQuad(faces, [[xIn, y0, z0], [xIn, y0, z1], [outerX(y0, z1), y0, z1], [outerX(y0, z0), y0, z0]], tpuCol, { alpha: a, strokeW: 0.5 });
+          }
+          if (iy === ySegs - 1) {
+            pushQuad(faces, [[xIn, y1, z1], [xIn, y1, z0], [outerX(y1, z0), y1, z0], [outerX(y1, z1), y1, z1]], tpuCol, { alpha: a, strokeW: 0.5 });
+          }
+        }
+        // Flat inner backing plane strips
+        pushQuad(faces, [[xIn, y0, 16], [xIn, y0, -16], [xIn, y1, -16], [xIn, y1, 16]], ridgeCol, { alpha: Math.min(0.85, a), strokeW: 0.35 });
+        // Left & right side skirts gripping lightly past handle rim (zero resting squeeze)
+        pushQuad(faces, [[xTpuBase - 2.0, y0, 16], [outerX(y0, 16), y0, 16], [outerX(y1, 16), y1, 16], [xTpuBase - 2.0, y1, 16]], tpuCol, { alpha: a, strokeW: 0.55 });
+        pushQuad(faces, [[outerX(y0, -16), y0, -16], [xTpuBase - 2.0, y0, -16], [xTpuBase - 2.0, y1, -16], [outerX(y1, -16), y1, -16]], tpuCol, { alpha: a, strokeW: 0.55 });
+      }
+
+      // Animated pressure arrow when squeezing
+      if (squeeze > 0.05) {
+        const ax = xTpuBase + 10 + (1 - squeeze) * 14;
+        const aCol = squeeze > 0.65 ? '#C82E31' : '#C96A12';
+        pushBox(faces, xTpuBase + 3.6, ax, -2.2, 2.2, -2.2, 2.2, aCol, { alpha: 0.92, strokeW: 0.6 });
+        pushBox(faces, xTpuBase + 3.6, ax, 22, 26.4, -2.2, 2.2, aCol, { alpha: 0.85, strokeW: 0.5 });
+        pushBox(faces, xTpuBase + 3.6, ax, -26.4, -22, -2.2, 2.2, aCol, { alpha: 0.85, strokeW: 0.5 });
+      }
+    }
+
+    // Painter's Sort (back-to-front: larger camera Z drawn first!)
+    faces.sort((a, b) => b.avgZ - a.avgZ);
+
+    for (const f of faces) {
+      ctx.beginPath();
+      ctx.moveTo(f.proj[0].sx, f.proj[0].sy);
+      ctx.lineTo(f.proj[1].sx, f.proj[1].sy);
+      ctx.lineTo(f.proj[2].sx, f.proj[2].sy);
+      ctx.lineTo(f.proj[3].sx, f.proj[3].sy);
+      ctx.closePath();
+      ctx.fillStyle = shadeHex(f.color, f.lit, f.alpha);
+      ctx.fill();
+      if (f.stroke && f.strokeW > 0) {
+        ctx.strokeStyle = f.stroke;
+        ctx.lineWidth = f.strokeW;
+        ctx.stroke();
+      }
+    }
+
+    // Technical Callout Labels
+    if (showLabels) {
+      if (isVisible('handle'))
+        drawCallout([-30, 14, 0], '4 Finger Grooves', 'No sensor here (creases)', theme === 'light' ? '#585E67' : '#9AA2B0', -64, -18);
+      if (isVisible('cubot'))
+        drawCallout([xCuBot + 0.4, 28, -9.2], 'Bottom Cu (Inner)', '82×18.5 · J4 P2 GRIP_RAW', '#A85110', 24, -46);
+      if (isVisible('velo'))
+        drawCallout([xVelo + 0.4, 42, 10], 'Velostat (S_GRIP)', '90×25 mm · ≥3.25 mm margin', theme === 'light' ? '#171A1F' : '#CBD2DE', 28, -54);
+      if (isVisible('cutop'))
+        drawCallout([xCuTop + 0.5, 4, 9.2], 'Top Cu (+3.3 V Shield)', '4×5 mm tape · J4 P1', '#C96A12', 38, -12);
+      if (isVisible('kapton'))
+        drawCallout([xKapton + 0.2, -26, 15.8], 'Kapton Wrap', 'Sweat seal · +5 mm edge', '#B8840C', 32, 12);
+      if (isVisible('tpu'))
+        drawCallout([xTpuBase + 4.8, 22, 11], 'TPU 90A Cap (Curved Outer)', 'Flat inner · 1.4 mm ctr · 0.30 gap', '#2B7A78', 42, -26);
+      if (isVisible('cubot') || isVisible('cutop'))
+        drawCallout([xVelo, -62, 0], 'J4 Exit (2-Wire)', '12 mm tab separation', '#2563EB', 28, 16);
+    }
+  }
+
+  // ---------------- 2D BLUEPRINT: 100 × 50 mm CUT SHEET ----------------
+  function renderCutSheet() {
+    const rightReserve = W > 900 ? 335 : 0;
+    const availW = W - rightReserve - 90;
+    const availH = H - 180;
+    const scale = Math.min(availW / 128, availH / 76);
+    const ox = (W - rightReserve) * 0.5 - (100 * scale) * 0.5 + 14;
+    const oy = H * 0.50 - (50 * scale) * 0.5 + 8;
+
+    const sx = mm => ox + mm * scale;
+    const sy = mm => oy + mm * scale;
+
+    ctx.save();
+    // Drafting card behind blueprint
+    const pad = 28;
+    ctx.fillStyle = theme === 'light' ? 'rgba(249,248,245,0.96)' : 'rgba(27,31,38,0.96)';
+    ctx.strokeStyle = theme === 'light' ? '#C8C2B6' : '#353C4B';
+    ctx.lineWidth = 1.2;
+    roundRect(ctx, ox - pad, oy - pad - 24, 100 * scale + pad * 2, 50 * scale + pad * 2 + 40, 12);
+    ctx.fill(); ctx.stroke();
+
+    // Header
+    ctx.fillStyle = theme === 'light' ? '#171A1F' : '#EDF0F5';
+    ctx.font = '700 13px "Inter","Segoe UI",sans-serif';
+    ctx.fillText('Future Electronics Velostat Sheet — Exact Cutting Blueprint (100 × 50 mm)', ox, oy - 30);
+
+    // Outer 100 × 50 mm Velostat sheet
+    ctx.fillStyle = theme === 'light' ? '#20242B' : '#2E3440';
+    ctx.fillRect(sx(0), sy(0), 100 * scale, 50 * scale);
+    ctx.strokeStyle = theme === 'light' ? '#0E1014' : '#7C8596';
+    ctx.lineWidth = 1.8;
+    ctx.strokeRect(sx(0), sy(0), 100 * scale, 50 * scale);
+
+    // Strip 1 copper overlap (82 × 18.5 mm centered inside 90 × 25 mm!)
+    // X: 4 .. 86, Y: 3.25 .. 21.75
+    const stripW = 18.5 / 4;
+    for (let i = 0; i < 4; i++) {
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(222,130,35,0.88)' : 'rgba(201,106,18,0.88)';
+      ctx.fillRect(sx(4), sy(3.25 + i * stripW), 82 * scale, (stripW - 0.14) * scale);
+    }
+    ctx.strokeStyle = '#FFF5E0';
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(sx(4), sy(3.25), 82 * scale, 18.5 * scale);
+
+    // Active TPU concentrator ridge dashed outline (80 × 15 mm centered)
+    ctx.save();
+    ctx.setLineDash([5, 4]);
+    ctx.strokeStyle = '#53D1CE';
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(sx(5), sy(5), 80 * scale, 15 * scale);
+    ctx.restore();
+
+    // Bench test coupon shading (90..100, 0..25)
+    ctx.fillStyle = 'rgba(29, 138, 78, 0.25)';
+    ctx.fillRect(sx(90), sy(0), 10 * scale, 25 * scale);
+
+    // Spare Strip 2 subtle hatch (0..100, 25..50)
+    ctx.fillStyle = 'rgba(255,255,255,0.04)';
+    ctx.fillRect(sx(0), sy(25), 100 * scale, 25 * scale);
+
+    // Cut lines (dashed red/white scissor lines)
+    ctx.save();
+    ctx.setLineDash([8, 6]);
+    ctx.strokeStyle = '#E05255';
+    ctx.lineWidth = 2.0;
+    // Horizontal split at Y = 25 mm
+    ctx.beginPath(); ctx.moveTo(sx(-6), sy(25)); ctx.lineTo(sx(106), sy(25)); ctx.stroke();
+    // Vertical trim at X = 90 mm (top half only)
+    ctx.beginPath(); ctx.moveTo(sx(90), sy(-4)); ctx.lineTo(sx(90), sy(25)); ctx.stroke();
+    ctx.restore();
+
+    // Labels inside regions
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '700 12px "Inter","Segoe UI",sans-serif';
+    ctx.fillText('STRIP 1 · ACTIVE COPPER OVERLAP: 82 × 18.5 mm (15.2 cm²)', sx(45), sy(11.6));
+    ctx.fillStyle = '#B8F2F0';
+    ctx.font = '600 10px "JetBrains Mono","Consolas",monospace';
+    ctx.fillText('4× 5 mm Cu tape strips (0.5 mm overlap) · TPU ridge: 80 × 15 mm (cyan)', sx(45), sy(16.2));
+
+    ctx.fillStyle = '#A7F3C8';
+    ctx.font = '700 9.5px "JetBrains Mono","Consolas",monospace';
+    ctx.save();
+    ctx.translate(sx(95), sy(12.5));
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText('COUPON 10×25', 0, 3);
+    ctx.restore();
+
+    ctx.fillStyle = 'rgba(235,240,248,0.82)';
+    ctx.font = '700 12px "Inter","Segoe UI",sans-serif';
+    ctx.fillText('STRIP 2 · FULL SPARE VELOSTAT (100 × 25 mm)', sx(50), sy(36.5));
+    ctx.font = '500 10.5px "JetBrains Mono","Consolas",monospace';
+    ctx.fillStyle = 'rgba(200,210,224,0.72)';
+    ctx.fillText('Store flat in anti-static bag — builds a complete 2nd backup sensor!', sx(50), sy(41.2));
+
+    // Dimension lines
+    ctx.textAlign = 'center';
+    ctx.strokeStyle = theme === 'light' ? '#464C57' : '#9AA3B2';
+    ctx.fillStyle = theme === 'light' ? '#171A1F' : '#EDF0F5';
+    ctx.lineWidth = 1;
+    // Bottom width 100 mm
+    drawDimH(sx(0), sx(100), sy(50) + 18, '100 mm (10 cm) — FULL SHEET WIDTH');
+    // Top segment 90 + 10
+    drawDimH(sx(0), sx(90), sy(0) - 12, '90 mm Active Velostat');
+    drawDimH(sx(90), sx(100), sy(0) - 12, '10 mm');
+    // Left heights 25 + 25
+    drawDimV(sx(0) - 14, sy(0), sy(25), '25 mm');
+    drawDimV(sx(0) - 14, sy(25), sy(50), '25 mm');
+    // Overhang notes right side
+    ctx.textAlign = 'left';
+    ctx.font = '600 9.5px "JetBrains Mono","Consolas",monospace';
+    ctx.fillStyle = '#C96A12';
+    ctx.fillText('← 3.25 mm margin T/B', sx(100) + 6, sy(5));
+    ctx.fillText('← 4.0 mm margin L/R', sx(100) + 6, sy(13));
+    ctx.fillStyle = '#E05255';
+    ctx.fillText('✂ Cut @ Y = 25 mm', sx(100) + 6, sy(25.8));
+
+    ctx.restore();
+  }
+
+  function drawDimH(x1, x2, y, label) {
+    ctx.beginPath();
+    ctx.moveTo(x1, y); ctx.lineTo(x2, y);
+    ctx.moveTo(x1, y - 4); ctx.lineTo(x1, y + 4);
+    ctx.moveTo(x2, y - 4); ctx.lineTo(x2, y + 4);
+    ctx.stroke();
+    ctx.font = '600 10px "JetBrains Mono","Consolas",monospace';
+    ctx.fillText(label, (x1 + x2) * 0.5, y - 5);
+  }
+  function drawDimV(x, y1, y2, label) {
+    ctx.beginPath();
+    ctx.moveTo(x, y1); ctx.lineTo(x, y2);
+    ctx.moveTo(x - 4, y1); ctx.lineTo(x + 4, y1);
+    ctx.moveTo(x - 4, y2); ctx.lineTo(x + 4, y2);
+    ctx.stroke();
+    ctx.save();
+    ctx.translate(x - 6, (y1 + y2) * 0.5);
+    ctx.rotate(-Math.PI / 2);
+    ctx.font = '600 10px "JetBrains Mono","Consolas",monospace';
+    ctx.fillText(label, 0, 0);
+    ctx.restore();
+  }
+
+  // Main Loop
+  let lastT = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.05, (now - lastT) / 1000);
+    lastT = now;
+
+    // Smooth camera damping
+    yaw += (targetYaw - yaw) * Math.min(1, dt * 10);
+    pitch += (targetPitch - pitch) * Math.min(1, dt * 10);
+    zoom += (targetZoom - zoom) * Math.min(1, dt * 10);
+
+    // Demo squeeze pulse
+    if (pulseActive) {
+      pulsePhase += dt * 1.45;
+      squeeze = 0.5 - 0.5 * Math.cos(pulsePhase * Math.PI);
+      rngSqueeze.value = Math.round(squeeze * 100);
+      updateReadouts();
+    }
+
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    drawGrid();
+
+    if (viewMode === '3d') render3D();
+    else renderCutSheet();
+
+    requestAnimationFrame(frame);
+  }
+
+  updateReadouts();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

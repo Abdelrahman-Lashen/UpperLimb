@@ -2,7 +2,8 @@
 
 > **Purpose:** Electrical-to-Mechanical Interface Control Document (ICD) defining the **non-negotiable safety, isolation, thermal, and cable-routing red lines** for the electrical enclosure (`ENC1`) mounted on the **back of the vertical aluminum extrusion backbone** and the robot arm harness. Hand this document directly to the mechanical enclosure designer before modeling starts.
 > **Interactive Companion Visuals:** Open [enclosure_floorplan_visual.html](../visuals/enclosure_floorplan_visual.html) for the 2D backbone-mounted cutaway layout, on-PCB vs. chassis-mounted split (bolted DC contactor `K1`), color-coded wire harness filters, and Red-Line clearance overlay, or open [wire_harness_3d.html](../visuals/wire_harness_3d.html) for the interactive 3D wire harness & routing visualizer.
-> **Mounting Location (LOCKED):** Bolted directly onto the **BACK of the vertical aluminum extrusion backbone** (opposite the front-facing coaxial `2× RS03` motors & 5-bar arm). Target footprint: `~340 × 240 × 130 mm` ventilated ABS / Polycarbonate / PETG enclosure (lock exact SMPS/K1 hole pattern once Tier-1A parts arrive).
+> **Mounting Location (LOCKED):** Bolted directly onto the **BACK of the vertical aluminum extrusion backbone** (opposite the front-facing coaxial `2× RS03` motors & 5-bar arm). Target footprint: `~340 × 240 × 130 mm` ventilated ABS / Polycarbonate / PETG enclosure (lock exact SMPS/K1/DIN hole pattern once remaining `TBD` parts arrive — see [mechanical-team-icd.md](interfaces/mechanical-team-icd.md) for current `REF (EST)` vs `MEASURE NOW` vs `TBD` status).
+> **Mains Configuration (Rev 2.3 Egypt/Bench Update):** Uses a **2-wire mains cord (`L` & `N` only — NO `PE` earth wire connected)**. Therefore, an **insulating ABS / Polycarbonate / PETG enclosure** is mandatory, the laptop runs on battery during patient sessions, and **nothing electrical (`PE`, `Neutral`, `GND_LOGIC`, or `GND_PWR`) may be bonded to the aluminum frame.** *(Earlier 3-prong `PE` notes below are superseded by this 2-wire update until a true earthed 3-prong outlet is available.)*
 
 ---
 
@@ -25,8 +26,8 @@ The mechanical designer **MUST** satisfy all six constraints below without excep
 ### Red Line 3 — Opposite / Separated Cable Exit Faces (Zero Crosstalk)
 Never run `48 V` motor cables or `220 V AC` cords through the same wall opening or cable bundle as the `3.3 V` `I2C` arm sensors:
 - **Rear / Mast Face (Zone A Power Exits):**
-  1. `J_IEC` fused `220 V AC` inlet + rocker switch (single AC cord for the entire robot!).
-  2. `PE` (`16 AWG` Green/Yellow) chassis-bond cable → routes straight to the vertical aluminum motor mast.
+  1. `J_IEC` fused `220 V AC` inlet + rocker switch (**2-wire `L` & `N` only — NO `PE` earth connected!** Single AC cord for the entire robot).
+  2. *(If a true 3-prong earthed outlet is used later: add `PE` `16 AWG` Green/Yellow bond to the mast. Under current 2-wire Rev 2.3 bench setup, leave aluminum mast **completely unbonded**!)*
   3. `2× RS03` `48 V` motor cables (`16 AWG` Red/Black, `XT30`/`XT60`) + `24 AWG` shielded twisted-pair CAN daisy-chain (`GH1.25`, stubs `< 15 cm`) → exits directly toward the **stationary vertical coaxial motor mast**.
 - **Front / Operator Face (Zone B Safe Exits & Controls):**
   1. Direct Laptop **USB-C** strain-relieved port / panel bulkhead into `ESP32-S3`.
@@ -83,13 +84,13 @@ flowchart LR
 
 ## 3. Split Board 3A + 3B Hybrid Layout: What Bolts to the Chassis vs. Lives on PCBs
 
-To eliminate high-current solder-joint risk, remove thermal drift from `TL431/LM393`, and simplify Metanoia Non-PTH fabrication, Board 3 is split cleanly into **`Board 3A` (`130 × 58 mm`, Top)** and **`Board 3B` (`130 × 45 mm`, Bottom)** — occupying the exact same `130 × 105 mm` Zone A footprint:
+To eliminate high-current solder-joint risk, remove thermal drift from `TL431/LM393`, and simplify Metanoia Non-PTH fabrication, Board 3 is split cleanly into **`Board 3A` (`129.49 × 70.51 mm`, M3 grid `120.50 × 62.00 mm`)** and **`Board 3B` (`118.89 × 56.00 mm`, M3 grid `108.97 × 47.00 mm`)** *(paired with `Board 1: 100.00 × 75.00 mm` [grid `90.00 × 65.00`] and `Board 2: 77.81 × 70.00 mm` [grid `67.81 × 60.00`])*:
 
-- **Mounted Directly ON `Board 3A` PCB (`130 × 58 mm`, `4×` M3 Nylon Standoffs — Reinforced `12 AWG` Busbar & Dump Stage):**
-  - **Reinforced Busbar Highway (`5.0 mm` Bottom mask-open + continuous bare `12 AWG` / `4 mm²` solid copper wire):** `T1–T4` (`4× 2P HB9500SS`), `D_BLK` (`MBRF30100CT` staggered `P2`, `40×30×20 mm` heatsink), `C_BUS1/2` (`2× 2200 µF / 100 V`), `R_BLEED`, and hardwired `LED_HV` (`48V LIVE`, Top-Left directly under clear viewing window!).
+- **Mounted Directly ON `Board 3A` PCB (`129.49 × 70.51 mm`, `4×` M3 Nylon Standoffs — Reinforced `12 AWG` Busbar & Dump Stage):**
+  - **Reinforced Busbar Highway (`5.0 mm` Bottom mask-open + continuous bare `12 AWG` / `4 mm²` solid copper wire):** `T1–T4` (`4× 2P HB9500SS`, `1.30×2.80 mm` slots), `D_BLK` (`MBRF30100CT` staggered `P2`, `21 mm` vertical space for slim/tall heatsink), `C_BUS1/2` (`2× 2200 µF / 100 V`, `Ø 22 mm / 10.0 mm` pitch), `R_BLEED`, and hardwired `LED_HV` (`48V LIVE` Zone A safety indicator at `(85.5, 22.0 mm)` visible under clear viewing window).
   - **Precharge & Chopper Power Stage:** `R_PRE (47 Ω / 10 W)`, `J_K2_SW`, **`R_G1 (22 Ω / 0.5 W)` + `R_G2 (10 kΩ)`** *(fail-safe gate clamp ON `3A`!)*, `Q_CHOP` (`IRF540N` on mica-insulated `HS_CHOP`), `D_FW` (`HER308/SR3100`), `J_DUMP` (`3.0 mm` bare copper).
   - **Keyed Inter-Board Terminals (`≤ 10 cm` harness to `Board 3B`):** `J_3A_HV` (`KF301-2P`: `P1=+48V_RAW [pre-diode]`, `P2=+48V_BUS [C_BUS1+ Kelvin]`) & `J_3A_CTRL` (`KF301-3P`: `P1=TOTEM_OUT` twisted w/ `P2=GND_PWR`, `P3=GND_SENSE` star at `C_BUS1-`).
-- **Mounted Directly ON `Board 3B` PCB (`130 × 45 mm`, `4×` M3 Nylon Standoffs — `0.5–1.5 mm` Control & Chopper Brain):**
+- **Mounted Directly ON `Board 3B` PCB (`118.89 × 56.00 mm`, `4×` M3 Nylon Standoffs — `0.5–1.2 mm` Control & Chopper Brain):**
   - `J_3B_HV` (`KF301-2P`) + `C_48IN (100 nF / 100 V)` + `J_3B_CTRL` (`KF301-3P`), `U_P1 (XL7015_V2)` + `C_AUX1/2`, `J7_B3` (facing Board 2), `J_ESTOP`, `J_K1_COIL`, `J_K2_COIL`, `Q_K1 (TIP122)`, `Q_K2 (BD139)`, `D_FLY1/2`, `R_P1–P4`, `R_S1–S4`, `C_S1`, **`TP_VSENSE`**, `U_P3 (TL431, C_REF DNP)`, `U_P4 (LM393P)`, `Q_DRV1/2 (BD139/BD140)`, `C_DRV1/2`.
 - **Bolted / DIN-Mounted Off-Board in Enclosure Zone A Chassis (6 Mechanical/Thermal Items):**
   1. **`F1` (`ETI 16 A gG` in `ETI EFD 10` DIN Holder — PURCHASED)** — short `12 AWG` wire from `PSU1 (+V)` to Board 3 `T1`.
@@ -112,10 +113,9 @@ Based on the mechanical CAD render (table-clamped T-slot aluminum extrusion base
    - **Joint Axis Clearance Rule:** Because the `3× AS5600` diametric magnets sit axially on the joint shafts, provide **deburred rubber-grommet exit/re-entry ports** beside each pivot so cables bypass the magnet axis in a gentle strain-relieved flex loop without rubbing sharp aluminum edges or pinching at full joint travel!
    - **ESD Isolation at Arm Sensors:** Every `AS5600` PCB and the arm-mounted `TCA9548A` PCB **MUST** sit inside **3D-printed insulating housings on nylon standoffs** — zero PCB copper touching aluminum tubes!
    - **Single-End Shield Grounding:** Terminate the `CAB_ARM` shield drain wire at **Board 1 `J1_ARM Pin 2` ONLY** (leave floating/heat-shrunk at the arm end).
-3. **Anodized vs. Bare Aluminum `PE` Earthing Rule:**
-   - Route `16 AWG` Green/Yellow `PE` wire from `IEC C14 ⏚` → `PSU1 ⏚` → `PSU_5V ⏚` → **main vertical aluminum motor mast** via an `M4`/`M5` crimp ring lug + **serrated star lock washer**.
-   - **Anodizing Check:** If the extrusions arrive **anodized**, sand a `10 × 10 mm` bare shiny aluminum patch under the lug before bolting; if **raw bare aluminum**, bolt directly with the star lock washer.
-   - **Mandatory Verification:** Confirm **`< 1.0 Ω`** continuity across `IEC ⏚ ↔ Vertical Mast ↔ Horizontal Clamp Rails`, and **`OL` ($\infty\,\Omega$)** between `PE` and BOTH `GND_LOGIC` and `GND_PWR`!
+3. **Aluminum Extrusion Frame — 2-Wire Mains Update (No `PE` Connected):**
+   - **Current Rev 2.3 Bench/Egypt Setup (2-Wire `L` & `N` Only):** Do **NOT** bond `PE`, `Neutral`, `GND_LOGIC`, or `GND_PWR` to the aluminum frame. Keep ALL `220 V AC` wiring & non-earthed SMPS cases (`PSU1`, `PSU_5V`) completely inside the insulating ABS/PC/PETG enclosure; run the laptop on battery during patient sessions and use an optional `30 mA` RCD plug adapter on the bench.
+   - *(Future Upgrade Only — If Moved to a True Earthed 3-Prong Outlet):* Route `16 AWG` Green/Yellow `PE` from `IEC C14 ⏚` → `PSU1 ⏚` → `PSU_5V ⏚` → vertical mast via `M4/M5` ring lug + star lock washer (sand `10×10 mm` patch if anodized; verify `< 1.0 Ω` across frame and `OL` to both `GND_LOGIC` and `GND_PWR`).
 
 ---
 

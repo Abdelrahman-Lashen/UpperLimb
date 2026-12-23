@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Pre-Gerber Vernier Measurement Guide — Rev 2.3</title>
+<style>
+  :root {
+    --bg: #f3f1ec;
+    --paper: #ffffff;
+    --ink: #1b222a;
+    --muted: #5a6673;
+    --line: #d4dae2;
+    --line-strong: #9aa6b4;
+    --blue: #185b8f;
+    --blue-soft: #e9f2f9;
+    --amber: #a85f0b;
+    --amber-soft: #fdf3e4;
+    --green: #176c3f;
+    --green-soft: #e8f5ee;
+    --red: #b42318;
+    --red-soft: #fdecea;
+    --brass: #b88b2e;
+    --brass-fill: #e7c873;
+    --mono: ui-monospace, "Cascadia Mono", SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 14px; line-height: 1.4; }
+
+  /* Subtle drafting grid background */
+  body {
+    background-image:
+      linear-gradient(to right, rgba(24,91,143,0.04) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(24,91,143,0.04) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 30;
+    background: rgba(255,255,255,0.96);
+    border-bottom: 2px solid var(--ink);
+    padding: 10px 20px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    backdrop-filter: blur(6px);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .rev-badge {
+    font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: 0.06em;
+    background: var(--ink); color: #fff; padding: 4px 8px; border-radius: 3px;
+  }
+  .brand h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+  .brand p { margin: 0; font-size: 12px; color: var(--muted); }
+
+  .toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .progress-pill {
+    font-family: var(--mono); font-size: 12px; font-weight: 600;
+    padding: 5px 10px; border: 1px solid var(--line-strong); border-radius: 3px; background: var(--bg);
+  }
+  button {
+    font-family: var(--sans); font-size: 12.5px; font-weight: 600;
+    padding: 6px 12px; border-radius: 3px; border: 1px solid var(--ink);
+    background: #fff; color: var(--ink); cursor: pointer; transition: background 0.12s ease;
+  }
+  button:hover { background: #eceae4; }
+  button.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+  button.primary:hover { background: #134a75; }
+
+  .container { max-width: 1180px; margin: 18px auto 48px; padding: 0 16px; }
+
+  .intro {
+    background: var(--paper); border: 1px solid var(--line-strong); border-left: 4px solid var(--blue);
+    padding: 12px 16px; margin-bottom: 18px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: center;
+  }
+  .intro .tip { font-size: 12.5px; color: var(--muted); }
+  .intro code { font-family: var(--mono); background: var(--bg); padding: 1px 5px; border-radius: 2px; color: var(--ink); }
+
+  .grid { display: grid; grid-template-columns: 1fr; gap: 18px; }
+  @media (min-width: 980px) {
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  }
+
+  .card {
+    background: var(--paper); border: 1px solid var(--line-strong);
+    box-shadow: 0 1px 2px rgba(27,34,42,0.05);
+    break-inside: avoid; page-break-inside: avoid;
+  }
+  .card-head {
+    padding: 10px 14px; border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: #faf9f6;
+  }
+  .card-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .board-tag {
+    font-family: var(--mono); font-size: 11px; font-weight: 700;
+    padding: 2px 6px; border-radius: 2px; background: var(--blue-soft); color: var(--blue); border: 1px solid #b8d3ea;
+  }
+  .board-tag.b1 { background: #eef6f0; color: var(--green); border-color: #b7dec6; }
+  .board-tag.b3b { background: #fdf3e4; color: var(--amber); border-color: #f0cf9e; }
+  .card-title h2 { margin: 0; font-size: 14.5px; font-weight: 700; }
+  .card-title .sub { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+
+  .status {
+    font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: 0.04em;
+    padding: 3px 8px; border-radius: 2px; border: 1px solid var(--line-strong);
+    background: var(--bg); color: var(--muted); white-space: nowrap;
+  }
+  .status.pass { background: var(--green-soft); color: var(--green); border-color: #96cfad; }
+  .status.warn { background: var(--amber-soft); color: var(--amber); border-color: #e6be82; }
+  .status.fail { background: var(--red-soft); color: var(--red); border-color: #eaaba6; }
+
+  .card-body {
+    padding: 14px;
+    display: grid; grid-template-columns: 1fr; gap: 14px;
+  }
+  @media (min-width: 780px) {
+    .card-body.split { grid-template-columns: 1.35fr 1fr; align-items: start; }
+  }
+
+  .drawing-wrap {
+    border: 1px solid var(--line); background: #fcfcfa;
+    background-image:
+      linear-gradient(to right, rgba(24,91,143,0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(24,91,143,0.05) 1px, transparent 1px);
+    background-size: 16px 16px;
+    padding: 8px; border-radius: 2px;
+  }
+  .drawing-wrap svg { width: 100%; height: auto; display: block; }
+  .svg-caption {
+    font-family: var(--mono); font-size: 11px; color: var(--muted);
+    margin-top: 6px; padding-top: 5px; border-top: 1px dashed var(--line);
+    display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  }
+
+  /* SVG drafting styles */
+  .dim-line { stroke: var(--blue); stroke-width: 1.25; fill: none; }
+  .dim-ext { stroke: var(--blue); stroke-width: 0.9; stroke-dasharray: 2,2; fill: none; opacity: 0.85; }
+  .dim-lbl { font-family: var(--mono); font-size: 10.5px; font-weight: 700; fill: var(--blue); }
+  .dim-tag-bg { fill: var(--blue); }
+  .dim-tag-txt { font-family: var(--mono); font-size: 9.5px; font-weight: 700; fill: #fff; text-anchor: middle; dominant-baseline: central; }
+  .part-body { fill: #e6eaef; stroke: var(--ink); stroke-width: 1.5; }
+  .part-body-green { fill: #dcebe2; stroke: #1e4d32; stroke-width: 1.5; }
+  .part-body-blue { fill: #d6e4f0; stroke: #164060; stroke-width: 1.5; }
+  .part-body-dark { fill: #313942; stroke: #14191e; stroke-width: 1.5; }
+  .part-body-ceramic { fill: #f5f2e9; stroke: #4b473f; stroke-width: 1.5; }
+  .part-body-pcb { fill: #25684a; stroke: #143d2a; stroke-width: 1.5; }
+  .lead-brass { fill: var(--brass-fill); stroke: #6f5212; stroke-width: 1.2; }
+  .lead-metal { fill: #c6cdd6; stroke: #3c4652; stroke-width: 1.2; }
+  .part-txt { font-family: var(--mono); font-size: 10px; fill: var(--ink); font-weight: 600; }
+  .part-txt-light { font-family: var(--mono); font-size: 9.5px; fill: #ffffff; font-weight: 600; }
+  .view-lbl { font-family: var(--mono); font-size: 9.5px; font-weight: 700; fill: var(--muted); letter-spacing: 0.08em; }
+  .note-red { font-family: var(--mono); font-size: 9.5px; fill: var(--red); font-weight: 700; }
+
+  table.meas { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.meas th {
+    text-align: left; font-family: var(--mono); font-size: 10.5px; text-transform: uppercase;
+    letter-spacing: 0.05em; color: var(--muted); padding: 6px 6px; border-bottom: 1.5px solid var(--ink);
+    background: #faf9f6;
+  }
+  table.meas td { padding: 6px 6px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  .key-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 18px; height: 18px; border-radius: 50%;
+    background: var(--blue); color: #fff; font-family: var(--mono); font-size: 10px; font-weight: 700;
+    margin-right: 4px;
+  }
+  .target-val { font-family: var(--mono); font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+  .meas-input {
+    width: 78px; padding: 4px 6px; border: 1px solid var(--line-strong); border-radius: 2px;
+    font-family: var(--mono); font-size: 12.5px; font-weight: 600; text-align: right; color: var(--ink);
+    background: #fff;
+  }
+  .meas-input:focus { outline: 2px solid var(--blue); border-color: var(--blue); }
+  .meas-input.unit-wrap { width: 72px; }
+  .unit { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-left: 3px; }
+
+  .calc-box {
+    margin-top: 10px; padding: 8px 10px; border: 1px solid var(--line); background: #faf9f6;
+    font-family: var(--mono); font-size: 11.5px; line-height: 1.5; border-radius: 2px;
+  }
+  .calc-box strong { color: var(--ink); }
+  .calc-box .rec { color: var(--blue); font-weight: 700; }
+  .calc-box .warn-txt { color: var(--amber); font-weight: 700; }
+  .calc-box .ok-txt { color: var(--green); font-weight: 700; }
+
+  .pin-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  .radio-row {
+    display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px;
+  }
+  .radio-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 10px; border: 1px solid var(--line-strong); border-radius: 3px;
+    font-family: var(--mono); font-size: 11.5px; background: #fff; cursor: pointer;
+  }
+  .radio-pill input { margin: 0; }
+
+  .notes-area {
+    width: 100%; margin-top: 8px; padding: 6px 8px; border: 1px solid var(--line);
+    font-family: var(--mono); font-size: 11.5px; border-radius: 2px; resize: vertical; min-height: 36px;
+  }
+
+  .summary-panel {
+    margin-top: 18px; background: var(--paper); border: 1px solid var(--ink); padding: 14px;
+  }
+  .summary-panel h3 { margin: 0 0 8px; font-size: 13.5px; font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.04em; }
+  pre#summaryOut {
+    margin: 0; padding: 10px; background: #f7f6f2; border: 1px solid var(--line);
+    font-family: var(--mono); font-size: 11.5px; white-space: pre-wrap; max-height: 260px; overflow: auto;
+  }
+
+  .toast {
+    position: fixed; bottom: 20px; right: 20px; z-index: 50;
+    background: var(--ink); color: #fff; padding: 9px 14px; border-radius: 3px;
+    font-family: var(--mono); font-size: 12px; opacity: 0; pointer-events: none;
+    transition: opacity 0.18s ease;
+  }
+  .toast.show { opacity: 1; }
+
+  @media print {
+    body { background: #fff; font-size: 12px; }
+    .topbar .toolbar button, .summary-panel { display: none !important; }
+    .topbar { position: static; border-bottom: 1.5px solid #000; padding: 6px 0; }
+    .container { max-width: 100%; margin: 8px 0; padding: 0; }
+    .card { box-shadow: none; margin-bottom: 12px; border-color: #000; }
+    .meas-input { border: none; border-bottom: 1px solid #000; border-radius: 0; background: transparent; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <span class="rev-badge">REV 2.3</span>
+    <div>
+      <h1>Pre-Gerber Vernier Measurement Guide</h1>
+      <p>Upper-Limb Rehab Robot · Boards 1, 3A &amp; 3B · All dimensions in <strong>mm</strong> (use 0.01 mm digital caliper)</p>
+    </div>
+  </div>
+  <div class="toolbar">
+    <span class="progress-pill" id="progressPill">0 / 26 measured</span>
+    <button onclick="resetAll()">Reset</button>
+    <button onclick="window.print()">Print Sheet</button>
+    <button class="primary" onclick="copySummary()">Copy Results for AI</button>
+  </div>
+</div>
+
+<div class="container">
+  <div class="intro">
+    <div class="tip">
+      <strong>How to use:</strong> Measure each blue lettered callout (<span class="key-badge" style="width:15px;height:15px;font-size:9px;margin:0 2px;">A</span>, <span class="key-badge" style="width:15px;height:15px;font-size:9px;margin:0 2px;">B</span>, …) with your vernier caliper, type the number in <code>mm</code>, and check the auto-calculated <strong>Drill / Pad recommendation</strong>. Values auto-save in your browser (`localStorage`). When done, click <strong>Copy Results for AI</strong> and paste it into chat.
+    </div>
+    <div class="tip"><strong>Rule:</strong> Rectangular/square leads need <code>drill ≥ √(W² + T²) + 0.25 mm</code>.</div>
+  </div>
+
+  <div class="grid">
+
+    <!-- 1. T1-T4 HB9500SS-9.5-2P -->
+    <section class="card" id="card-t1">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="board-tag">BOARD 3A · MANDATORY</span>
+          <h2>1. T1–T4 — HB9500SS-9.5-2P (30 A Barrier Terminal ×4)</h2>
+          <span class="sub">Current PCB: 2.00 mm drill · 3.50 mm pad · 9.5 mm pitch</span>
+        </div>
+        <span class="status" id="st-t1">PENDING</span>
+      </div>
+      <div class="card-body split">
+        <div class="drawing-wrap">
+          <svg viewBox="0 0 460 190" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arr" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M0,1 L8,4 L0,7 Z" fill="#185b8f"/>
+              </marker>
+            </defs>
+            <!-- FRONT VIEW -->
+            <text x="16" y="18" class="view-lbl">FRONT VIEW (PINS DOWN)</text>
+            <!-- Plastic body -->
+            <rect x="30" y="42" width="160" height="72" rx="2" class="part-body-dark"/>
+            <!-- Divider barriers -->
+            <rect x="30" y="42" width="12" height="72" fill="#22282e"/>
+            <rect x="104" y="42" width="12" height="72" fill="#22282e"/>
+            <rect x="178" y="42" width="12" height="72" fill="#22282e"/>
+            <!-- Screws -->
+            <circle cx="72" cy="76" r="16" fill="#c7ced6" stroke="#222"/>
+            <line x1="60" y1="76" x2="84" y2="76" stroke="#333" stroke-width="2.5"/>
+            <line x1="72" y1="64" x2="72" y2="88" stroke="#333" stroke-width="2.5"/>
+            <circle cx="148" cy="76" r="16" fill="#c7ced6" stroke="#222"/>
+            <line x1="136" y1="76" x2="160" y2="76" stroke="#333" stroke-width="2.5"/>
+            <line x1="148" y1="64" x2="148" y2="88" stroke="#333" stroke-width="2.5"/>
+            <!-- Brass flat tabs -->
+            <rect x="60" y="114" width="24" height="34" class="lead-brass"/>
+            <rect x="136" y="114" width="24" height="34" class="lead-brass"/>
+            <!-- Dim D: Body Width -->
+            <line x1="30" y1="26" x2="30" y2="42" class="dim-ext"/>
+            <line x1="190" y1="26" x2="190" y2="42" class="dim-ext"/>
+            <line x1="32" y1="30" x2="188" y2="30" class="dim-line" marker-start="url(#arr)" marker-end="url(#arr)"/>
+            <circle cx="110" cy="30" r="8" class="dim-tag-bg"/><text x="110" y="30" class="dim-tag-txt">D</text>
+            <!-- Dim C: Pitch -->
+            <line x1="72" y1="148" x2="72" y2="174" class="dim-ext"/>
+            <line x1="148" y1="148" x2="148" y2="174" class="dim-ext"/>
+            <line x1="74" y1="168" x2="146" y2="168" class="dim-line" marker-start="url(#arr)" marker-end="url(#arr)"/>
+            <circle cx="110" cy="168" r="8" class="dim-tag-bg"/><text x="110" y="168" class="dim-tag-txt">C</text>
+            <!-- Dim A: Tab Width -->
+            <line x1="60" y1="148" x2="60" y2="156" class="dim-ext"/>
+            <line x1="84" y1="148" x2="84" y2="156" class="dim-ext"/>
+            <line x1="40" y1="138" x2="60" y2="138" class="dim-line" marker-end="url(#arr)"/>
+            <line x1="104" y1="138" x2="84" y2="138" class="dim-line" marker-end="url(#arr)"/>
+            <circle cx="32" cy="138" r="8" class="dim-tag-bg"/><text x="32" y="138" class="dim-tag-txt">A</text>
+
+            <!-- SIDE VIEW -->
+            <text x="260" y="18" class="view-lbl">SIDE VIEW (TAB THICKNESS)</text>
+            <rect x="275" y="42" width="110" height="72" rx="2" class="part-body-dark"/>
+            <rect x="324" y="114" width="12" height="34" class="lead-brass"/>
+            <!-- Dim E: Body Depth -->
+            <line x1="275" y1="26" x2="275" y2="42" class="dim-ext"/>
+            <line x1="385" y1="26" x2="385" y2="42" class="dim-ext"/>
+            <line x1="277" y1="30" x2="383" y2="30" class="dim-line" marker-start="url(#arr)" marker-end="url(#arr)"/>
+            <circle cx="330" cy="30" r="8" class="dim-tag-bg"/><text x="330" y="30" class="dim-tag-txt">E</text>
+            <!-- Dim B: Tab Thickness -->
+            <line x1="304" y1="138" x2="324" y2="138" class="dim-line" marker-end="url(#arr)"/>
+            <line x1="356" y1="138" x2="336" y2="138" class="dim-line" marker-end="url(#arr)"/>
+            <circle cx="366" cy="138" r="8" class="dim-tag-bg"/><text x="366" y="138" class="dim-tag-txt">B</text>
+            <text x="262" y="170" class="part-txt">Tab diag = √(A² + B²)</text>
+            <text x="262" y="183" class="dim-lbl">Drill ≥ diag + 0.25 mm</text>
+          </svg>
+          <div class="svg-caption">
+            <span>Measure center-to-center of both brass tabs for C</span>
+            <span>Ref: CONN-TH_HB9500-9.5-2P</span>
+          </div>
+        </div>
+
+        <div>
+          <table class="meas">
+            <thead><tr><th>Dim</th><th>Measurement</th><th>Target</th><th>Value</th></tr></thead>
+            <tbody>
+              <tr><td><span class="key-badge">A</span></td><td>Brass tab width</td><td class="target-val">~2.40 mm</td><td><input class="meas-input" type="number" step="0.01" data-group="t1" data-key="t1_a" placeholder="0.00"><span class="unit">mm</span></td></tr>
+              <tr><td><span class="key-badge">B</span></td><td>Brass tab thickness</td><td class="target-val">~0.80 mm</td><td><input class="meas-input" type="number" step="0.01" data-group="t1" data-key="t1_b" placeholder="0.00"><span class="unit">mm</span></td></tr>
+              <tr><td><span class="key-badge">C</span></td><td>Pin-to-pin pitch</td><td class="target-val">9.50 mm</td><td><input class="meas-input" type="number" step="0.01" data-group="t1" data-key="t1_c" placeholder="0.00"><span class="unit">mm</span></td></tr>
+              <tr><td><span class="key-badge">D</span></td><td>Plastic body width</td><td class="target-val">~22.0 mm</td><td><input class="meas-input" type="number" step="0.01" data-group="t1" data-key="t1_d" placeholder="0.00"><span class="unit">mm</span></td></tr>
+              <tr><td><span class="key-badge">E</span></td><td>Plastic body depth</td><td class="target-val">~16.0 mm</td><td><input class="meas-input" type="number" step="0.01" data-group="t1" data-key="t1_e" placeholder="0.00"><span class="unit">mm</span></td></tr>
+            </tbody>
+          </table>
+          <div class="calc-box" id="calc-t1">Enter A &amp; B to auto-calculate tab diagonal and recommended EasyEDA drill &amp; pad.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. R_PRE 47 Ohm / 10W -->
+    <section class="card" id="card-rpre">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="board-tag">BOARD 3A · MANDATORY</span>
+          <h2>2. R_PRE — 47 Ω / 10 W Ceramic Cement Resistor (RX27)</h2>
+          <span class="sub">Current PCB: 1.30 mm drill · 2.00 mm pad · 52.0 mm pitch</span>
+        </div>
+        <span class="status" id="st-rpre">PENDING</span>
+      </div>
+      <div class="card-body split">
+        <div class="drawing-wrap">
+          <svg viewBox="0 0 460 185" xmlns="http://www.w3.org/2000/svg">
+            <text x="16" y="18" class="view-lbl">SIDE PROFILE (LEADS BENT DOWN FOR PCB)</text>
+            <!-- Bent leads -->
+            <path d="M58,86 L58,66 L90,66" fill="none" stroke="#3c4652" stroke-width="5" stroke-linejoin="round"/>
+            <path d="M362,86 L362,66 L330,66" fill="none" stroke="#3c4652" stroke-width="5" stroke-linejoin="round"/>
+            <rect x="55" y="84" width="6" height="44" class="lead-metal"/>
+            <rect x="359" y="84" width="6" height="44" class="lead-metal"/>
+            <!-- Ceramic body -->
+            <rect x="90" y="48" width="240" height="36" rx="2" class="part-body-ceramic"/>
+            <text x="210" y="70" text-anchor="middle" class="part-txt">47 Ω  10 W  5%</text>
+            <!-- Dim C: Body Length -->
+            <line x1="90" y1="26" x2="90" y2="48" class="dim-ext"/>
+            <line x1="330" y1="26" x2="330" y2="48" class="dim-ext"/>
+            <line x1="92" y1="30" x2="328" y2="30" class="dim-line" marker-start="url(#arr)" marker-end="url(#arr)"/>
+            <circle cx="210" cy="30" r="8" class="dim-tag-bg"/><text x="210" y="30" class="dim-tag-txt">C</text>
+            <!-- Dim E: Bent Pitch -->
+            <line x1="58" y1="128" x2="58" y2="162" class="dim-ext"/>
+            <line x1="362" y1="128" x2="362" y2="162" class="dim-ext"/>
+            <line x1="60" y1="156" x2="360" y2="156" class="dim-line" marker-start="url(#arr)" marker-end="url(#arr)"/>
+            <circle cx="210" cy="156" r="8" class="dim-tag-bg"/><text x="210" y="156" class="dim-tag-txt">E</text>
+            <!-- End cross-section for Body Width D & Square Lead A/B -->
+            <rect x="392" y="48" width="38" height="36" rx="2" class="part-body-ceramic"/>
+            <line x1="392" y1="26" x2="392" y2="48" class="dim-ext"/>
+            <line x1="430" y1="26" x2="430" y2="48" class="dim-ext"/>
+            <line x1="394" y1="30" x2="428" y2="30" class="dim-line" marker-start="url(#arr)" marker-end="url(#arr)"/>
+            <circle cx="411" cy="30" r="8" class="dim-tag-bg"/><text x="411" y="30" class="dim-tag-txt">D</text>
+            <!-- Zoomed lead cross section -->
+            <text x="383" y="106" class="view-lbl">LEAD X-SEC</text>
+            <rect x="401" y="114" width="20" height="20" class="lead-metal"/>
+            <line x1="401" y1="142" x2="421" y2="142" class="dim-line" marker-start="url(#arr)" marker-end="url(#arr)"/>
+            <circle cx="411" cy="156" r="8" class="dim-tag-bg"/><text x="411" y="156" class="dim-tag-txt">A</text>
+            <line x1="430" y1="114" x2="430" y2="134" class="dim-line" marker-start="url(#arr)" marker-end="url(#arr)"/>
+            <circle cx="445" cy="124" r="8" class="dim-tag-bg"/><text x="445" y="124" class="dim-tag-txt">B</text>
+            <text x="16" y="178" class="part-txt">Mount raised 3–5 mm off PCB, ≥ 10 mm clear of C_BUS1/2</text>
+          </svg>
+          <div class="svg-caption">
+            <span>Bend leads gently (don't stress ceramic) before measuring E</span>
+            <span>Ref: RES-TH_L48.0-W9.5</span>
+          </div>
+        </div>
+
+        <div>
+          <table class="meas">
+            <thead><tr><th>Dim</th><th>Measurement</th><th>Target</th><th>Value</th></tr></thead>
+            <tbody>
+              <tr><td><span class="key-badge">A</span></td><td>Lead width (side 1)</td><td class="target-val">~1.00 mm</td><td><input class="meas-input" type="number" step="0.01" data-group="rpre" data-key="rpre_a" placeholder="0.00"><span class="unit">mm</span></td></tr>
+              <tr><td><span class="key-badge">B</span></td><td>Lead thickness (side 2)</td><td class="target-val">~1.00 mm</td><td><input class="meas-input" type="number" step="0.01" data-group="rpre" data-key="rpre_b" placeholder="0.00"><span class="unit">mm</span></td></tr>
+              <tr><td><span class="key-badge">C</span></td><td>Ceramic body length</td><td class="target-val">~48.0 mm</td><td><input class="meas-input" type="number" step="0.01" data-group="rpre" data-key="rpre_c" placeholder="0.00"><span class="unit">mm</span></td></tr>
+              <tr><td><span class="key-badge">D</span></td><td>Ceramic body width</td><td class="target-val">~9.5–10 mm</td><td><input class="meas-input" type="number" step="0.01" data-group="rpre" data-key="rpre_d" placeholder="0.00"><span class="unit">mm</span></td></tr>
+              <tr><td><span class="key-badge">E</span></td><td>Comfortable bent pitch</td><td class="target-val">56–58 mm</td><td><input class="meas-input" type="number" step="0.01" data-group="rpre" data-key="rpre_e" placeholder="0.00"><span class="unit">mm</span></td></tr>
+            </tbody>
+          </table>
+          <div class="calc-box" id="calc-rpre">Enter A, B &amp; E to compute lead diagonal, drill &amp; pitch delta vs 52.0 mm.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. C_BUS1/2 2200uF / 100V -->
+    <section class="card" id="card-cbus">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="board-tag">BOARD 3A · MANDATORY</span>
+          <h2>3. C_BUS1, C_BUS2 — 2200 µF / 100 V 105 °C SHDR Cap (×2)</h2>
+          <span class="sub">Current PCB: Ø 30.0 mm silkscreen · 2.30 mm drill · 10.0 mm pitch</span>
+        </div>
+        <span class="status" id="st-cbus">PENDING</span>
+      </div>
+      <div class="card-body split">
+        <div class="drawing-wrap">
+          <svg viewBox="0 0 460 185" xmlns="http://www.w3.org/2000/svg">
+            <!-- SIDE VIEW -->
+            <text x="16" y="18" class="view-lbl">SIDE VIEW</text>
+            <rect x="65" y="34" width="106" height="106" rx="4" class="part-body-blue"/>
+            <rect x="65" y="34" width="18" height="106" fill="#eef2f6" opacity="0.7"/>
+            <text x="74" y="64" text-anchor="middle" class="part-txt">−</text>
+            <text x="74" y="94" text-anchor="middle" class="part-txt">−</text>
+            <text x="74" y="124" text-anchor="middle" class="part-txt">−</text>
+            <text x="128" y="84" text-anchor="middle" class="part-txt">2200 µF</text>
+            <text x="128" y="99" text-anchor="middle" class="part-txt">100 V</text>
+            <!-- Leads -->
+            <rect x="92" y="140" width="9" height="24" class="lead-metal"/>
+            <rect x="135" y="140" width="9" height="24" class="lead-metal"/>
+            <!-- Dim A: Can Dia -->
+            <line x1="65" y1="22" x2="65" y2="34" class="dim-ext"/>
+            <line x1="171" y1="22" x2="171" y2="34" class="dim-ext"/>
+            <line x1="67" y1="26" x2="169" y2="26" class="dim-line" marker-start="url(#arr)" marker-end="url(#arr)"/>
+            <circle cx="118" cy="26" r="8" class="dim-tag-bg"/><text x="118" y="26" class="dim-tag-txt">A</text>
+            <!-- Dim B: Height -->
+            <line x1="171" y1="34" x2="198" y2="34" class="dim-ext"/>
+            <line x1="171" y1="140" x2="198" y2="140" class="dim-ext"/>
+            <line x1="194" y1="36" x2="194" y2="138" class="dim-line" marker-start="url(#arr)" marker-end="url(#arr)"/>
+            <circle cx="194" cy="87" r="8" class="dim-tag-bg"/><text x="194" y="87" class="dim-tag-txt">B</text>
+
+            <!-- BOTTOM VIEW -->
+            <text x="275" y="18" class="view-lbl">BOTTOM VIEW (LEADS)</text>
+            <circle cx="348" cy="96" r="56" class="part-body"/>
+            <circle cx="322" cy="96" r="8" class="lead-metal"/>
+            <circle cx="374" cy="96" r="8" class="lead-metal"/>
+            <text x="322" y="79" text-anchor="middle" class="part-txt">−</text>
+            <text x="374" y="79" text-anchor="middle" class="part-txt">+</text>
+            <!-- Dim C: Lead Pitch -->
+            <line x1="322" y1="104" x2="322" y2="134" class="dim-ext"/>
+            <line x1="374" y1="104" x2="374" y2="134" class="dim-ext"/>
+            <line x1="324" y1="128" x2="372" y2="128" class="dim-line" marker-start="url(#arr)" marker-end="url(#arr)"/>
+            <circle cx="348" cy="128" r="8" class="dim-tag-bg"/><text x="348" y="128" class="dim-tag-txt">C</text>
+            <!-- Dim D: Lead width -->
+            <line x1="374" y1="96" x2="414" y2="96" class="dim-ext"/>
+            <circle cx="422" cy="96" r="8" class="dim-tag-bg"/><text x="422" y="96" class="dim-tag-txt">D</text>
+            <text x="255" y="176" class="note-red">Verify Ø 22 mm body &amp; 10.0 mm pitch</text>
+          </svg>
+          <div class="svg-caption">
+            <span>For snap-in lugs, measure the widest flat width for D</span>
+            <span>Current silkscreen: Ø 30 mm</span>
+          </div>
+        </div>
+
+        <div>
+          <table class="meas">
+            <thead><tr><th>Dim</th><th>Measurement</th><th>Target</th><th>Value</th></tr></thead>
+            <tbody>
+              <tr><td><span class="key-badge">A</span></td><td>Can diameter (Ø)</td><td class="target-val">~22.0 mm</td><td><input class="meas-input" type="number" step="0.01" data-group="cbus" data-key="cbus_a" placeholder="0.00"><span class="unit">mm</span></td></tr>
+              <tr><td><span class="key-badge">B</span></td><td>Can height</td><td class="target-val">~40.0 mm</td><td><input class="meas-input" type="number" step="0.01" data-group="cbus" data-key="cbus_b" placeholder="0.00"><span class="unit">mm</span></td></tr>
+              <tr><td><span class="key-badge">C</span></td><td>Lead pitch (center-to-center)</td><td class="target-val">10.00 mm</td><td><input class="meas-input" type="number" step="0.01" data-group="cbus" data-key="cbus_c" placeholder="0.00"><span class="unit">mm</span></td></tr>
+              <tr><td><span class="key-badge">D</span></td><td>Lead max width / Ø</td><td class="target-val">~2.00 mm</td><td><input class="meas-input" type="number" step="0.01" data-group="cbus" data-key="cbus_d" placeholder="0.00"><span class="unit">mm</span></td></tr>
+            </tbody>
+          </table>
+          <div class="calc-box" id="calc-cbus">Enter A, C &amp; D to check vs Ø 30 mm silkscreen, 10.0 mm pitch &amp; 2.3 mm drill.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. U_P1 XL7015_V2 -->
+    <section class="card" id="card-up1">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="board-tag b3b">BOARD 3B · SANITY CHECK</span>
+          <h2>4. U_P1 — XL7015_V2 Buck Module (80 V → 12.0 V)</h2>
+          <span class="sub">Photo-verified: 44.0 × 16.0 mm outer · 40.0 × 12.0 mm holes</span>
+        </div>
+        <span class="status" id="st-up1">PENDING</span>
+      </div>
+      <div class="card-body split">
+        <div class="drawing-wrap">
+          <svg viewBox="0 0 460 175" xmlns="http://www.w3.org/2000/svg">
+            <text x="16" y="18" class="view-lbl">TOP VIEW (0° — VOUT LEFT / VIN RIGHT)</text>
+            <!-- PCB rectangle -->
+            <rect x="65" y="42" width="310" height="92" rx="3" class="part-body-pcb"/>
+            <!-- 4 corner holes -->
+            <circle cx="88" cy="60" r="8" fill="#e7c873" stroke="#6f5212" stroke-width="1.5"/>
+            <circle cx="88" cy="60" r="4" fill="#fcfcfa"/>
+            <text x="102" y="64" class="part-txt-light">P4 GND</text>
+
+            <circle cx="88" cy="116" r="8" fill="#e7c873" stroke="#6f5212" stroke-width="1.5"/>
+            <circle cx="88" cy="116" r="4" fill="#fcfcfa"/>
+            <text x="102" y="120" class="part-txt-light">P3 VOUT</text>
+
+            <circle cx="352" cy="60" r="8" fill="#e7c873" stroke="#6f5212" stroke-width="1.5"/>
+            <circle cx="352" cy="60" r="4" fill="#fcfcfa"/>
+            <text x="338" y="64" text-anchor="end" class="part-txt-light">P1 VIN</text>
+
+            <circle cx="352" cy="116" r="8" fill="#e7c873" stroke="#6f5212" stroke-width="1.5"/>
+            <circle cx="352" cy="116" r="4" fill="#fcfcfa"/>
+            <text x="338" y="120" text-anchor="end" class="part-txt-light">P2 GND</text>
+
+            <!-- Inductor & trimpot silhouette -->
+            <rect x="180" y="66" width="46" height="44" rx="2" fill="#3a424b" stroke="#1b222a"/>
+            <text x="203" y="92" text-anchor="middle" class="part-txt-light">L1</text>
+            <rect x="236" y="72" width="24" height="32" rx="1" fill="#2c6eb5" stroke="#163c66"/>
+            <circle cx="248" cy="84" r="4" fill="#e7c873"/>
+
+            <!-- Dim A: Outer length -->
+            <line x1="65" y1="24" x2="65" y2="42" class="dim-ext"/>
+            <line x1="375" y1="24" x2="375" y2="42" class="dim-ext"/>
+            <line x1="67" y1="28" x2="373" y2="28" class="dim-line" marker-start="url(#arr)" marker-end="url(#arr)"/>
+            <circle cx="220" cy="28" r="8" class="dim-tag-bg"/><text x="220" y="28" class="dim-tag-txt">A</text>
+            <!-- Dim B: Outer width -->
+            <line x1="375" y1="42" x2="412" y2="42" class="dim-ext"/>
+            <line x1="375" y1="134" x2="412" y2="134" class="dim-ext"/>
+            <line x1="406" y1="44" x2="406" y2="132" class="dim-line" marker-start="url(#arr)" marker-end="url(#arr)"/>
+            <circle cx="406" cy="88" r="8" class="dim-tag-bg"/><text x="406" y="88" class="dim-tag-txt">B</text>
+            <!-- Dim C: Hole pitch X -->
+            <line x1="88" y1="124" x2="88" y2="158" class="dim-ext"/>
+            <line x1="352" y1="124" x2="352" y2="158" class="dim-ext"/>
+            <line x1="90" y1="152" x2="350" y2="152" class="dim-line" marker-start="url(#arr)" marker-end="url(#arr)"/>
+            <circle cx="220" cy="152" r="8" class="dim-tag-bg"/><text x="220" y="152" class="dim-tag-txt">C</text>
+            <!-- Dim D: Hole pitch Y -->
+            <line x1="40" y1="60" x2="80" y2="60" class="dim-ext"/>
+            <line x1="40" y1="116" x2="80" y2="116" class="dim-ext"/>
+            <line x1="46" y1="62" x2="46" y2="114" class="dim-line" marker-start="url(#arr)" marker-end="url(#arr)"/>
+            <circle cx="46" cy="88" r="8" class="dim-tag-bg"/><text x="46" y="88" class="dim-tag-txt">D</text>
+            <text x="16" y="170" class="part-txt">Check silkscreen matches P1=VIN+, P2=GND, P3=VOUT+, P4=GND</text>
+          </svg>
+          <div class="svg-caption">
+            <span>Pre-trim VOUT to 12.00 V on bench PSU before connecting J7_B3</span>
+            <span>Pad drill: 1.3 mm</span>
+          </div>
+        </div>
+
+        <div>
+          <table class="meas">
+            <thead><tr><th>Dim</th><th>Measurement</th><th>Target</th><th>Value</th></tr></thead>
+            <tbody>
+              <tr><td><span class="key-badge">A</span></td><td>Outer PCB length</td><td class="target-val">44.0 mm</td><td><input class="meas-input" type="number" step="0.01" data-group="up1" data-key="up1_a" placeholder="0.00"><span class="unit">mm</span></td></tr>
+              <tr><td><span class="key-badge">B</span></td><td>Outer PCB width</td><td class="target-val">16.0 mm</td><td><input class="meas-input" type="number" step="0.01" data-group="up1" data-key="up1_b" placeholder="0.00"><span class="unit">mm</span></td></tr>
+              <tr><td><span class="key-badge">C</span></td><td>Hole pitch X</td><td class="target-val">40.0 mm</td><td><input class="meas-input" type="number" step="0.01" data-group="up1" data-key="up1_c" placeholder="0.00"><span class="unit">mm</span></td></tr>
+              <tr><td><span class="key-badge">D</span></td><td>Hole pitch Y</td><td class="target-val">12.0 mm</td><td><input class="meas-input" type="number" step="0.01" data-group="up1" data-key="up1_d" placeholder="0.00"><span class="unit">mm</span></td></tr>
+            </tbody>
+          </table>
+          <div class="radio-row">
+            <label class="radio-pill"><input type="radio" name="up1_pol" value="MATCH"> Silkscreen polarity MATCHES diagram</label>
+            <label class="radio-pill"><input type="radio" name="up1_pol" value="SWAPPED"> SWAPPED (note below)</label>
+          </div>
+          <div class="calc-box" id="calc-up1">Leave blank if not yet arrived.</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="grid-2">
+      <!-- 5. Heatsinks HS_BLK & HS_CHOP -->
+      <section class="card" id="card-hs">
+        <div class="card-head">
+          <div class="card-title">
+            <span class="board-tag">BOARD 3A</span>
+            <h2>5. Heatsinks — HS_BLK &amp; HS_CHOP</h2>
+          </div>
+          <span class="status" id="st-hs">PENDING</span>
+        </div>
+        <div class="card-body">
+          <div class="drawing-wrap">
+            <svg viewBox="0 0 420 130" xmlns="http://www.w3.org/2000/svg">
+              <text x="12" y="16" class="view-lbl">TOP VIEW (KEEP OUT FOOTPRINT)</text>
+              <!-- HS_BLK -->
+              <rect x="24" y="36" width="160" height="68" class="part-body"/>
+              <g stroke="#5a6673" stroke-width="2">
+                <line x1="40" y1="36" x2="40" y2="88"/><line x1="58" y1="36" x2="58" y2="88"/>
+                <line x1="76" y1="36" x2="76" y2="88"/><line x1="94" y1="36" x2="94" y2="88"/>
+                <line x1="112" y1="36" x2="112" y2="88"/><line x1="130" y1="36" x2="130" y2="88"/>
+                <line x1="148" y1="36" x2="148" y2="88"/><line x1="166" y1="36" x2="166" y2="88"/>
+              </g>
+              <text x="104" y="120" text-anchor="middle" class="part-txt">HS_BLK (44×24 keepout)</text>
+              <line x1="26" y1="26" x2="182" y2="26" class="dim-line" marker-start="url(#arr)" marker-end="url(#arr)"/>
+              <circle cx="104" cy="26" r="8" class="dim-tag-bg"/><text x="104" y="26" class="dim-tag-txt">A</text>
+              <line x1="196" y1="38" x2="196" y2="102" class="dim-line" marker-start="url(#arr)" marker-end="url(#arr)"/>
+              <circle cx="196" cy="70" r="8" class="dim-tag-bg"/><text x="196" y="70" class="dim-tag-txt">B</text>
+
+              <!-- HS_CHOP -->
+              <rect x="252" y="48" width="96" height="50" class="part-body"/>
+              <g stroke="#5a6673" stroke-width="2">
+                <line x1="268" y1="48" x2="268" y2="84"/><line x1="286" y1="48" x2="286" y2="84"/>
+                <line x1="304" y1="48" x2="304" y2="84"/><line x1="322" y1="48" x2="322" y2="84"/>
+                <line x1="336" y1="48" x2="336" y2="84"/>
+              </g>
+              <text x="300" y="120" text-anchor="middle" class="part-txt">HS_CHOP (22×14 keepout)</text>
+              <line x1="254" y1="36" x2="346" y2="36" class="dim-line" marker-start="url(#arr)" marker-end="url(#arr)"/>
+              <circle cx="300" cy="36" r="8" class="dim-tag-bg"/><text x="300" y="36" class="dim-tag-txt">C</text>
+              <line x1="362" y1="50" x2="362" y2="96" class="dim-line" marker-start="url(#arr)" marker-end="url(#arr)"/>
+              <circle cx="362" cy="73" r="8" class="dim-tag-bg"/><text x="362" y="73" class="dim-tag-txt">D</text>
+            </svg>
+          </div>
+          <table class="meas">
+            <thead><tr><th>Dim</th><th>Part / Axis</th><th>Keepout</th><th>Value</th></tr></thead>
+            <tbody>
+              <tr><td><span class="key-badge">A</span></td><td>HS_BLK width</td><td class="target-val">≤ 44.0 mm</td><td><input class="meas-input" type="number" step="0.1" data-group="hs" data-key="hs_a" placeholder="0.0"><span class="unit">mm</span></td></tr>
+              <tr><td><span class="key-badge">B</span></td><td>HS_BLK depth</td><td class="target-val">≤ 24.0 mm</td><td><input class="meas-input" type="number" step="0.1" data-group="hs" data-key="hs_b" placeholder="0.0"><span class="unit">mm</span></td></tr>
+              <tr><td><span class="key-badge">C</span></td><td>HS_CHOP width</td><td class="target-val">≤ 22.0 mm</td><td><input class="meas-input" type="number" step="0.1" data-group="hs" data-key="hs_c" placeholder="0.0"><span class="unit">mm</span></td></tr>
+              <tr><td><span class="key-badge">D</span></td><td>HS_CHOP depth</td><td class="target-val">≤ 14.0 mm</td><td><input class="meas-input" type="number" step="0.1" data-group="hs" data-key="hs_d" placeholder="0.0"><span class="unit">mm</span></td></tr>
+            </tbody>
+          </table>
+          <div class="calc-box" id="calc-hs">Check that physical heatsinks fit inside reserved keepouts (and note below if they have PCB mounting pins).</div>
+        </div>
+      </section>
+
+      <!-- 6. Board 1 Variable-Pitch THT -->
+      <section class="card" id="card-b1">
+        <div class="card-head">
+          <div class="card-title">
+            <span class="board-tag b1">BOARD 1</span>
+            <h2>6. BZ1, F_5V (RUEF110) &amp; C6 (1 µF)</h2>
+          </div>
+          <span class="status" id="st-b1">PENDING</span>
+        </div>
+        <div class="card-body">
+          <div class="drawing-wrap">
+            <svg viewBox="0 0 420 120" xmlns="http://www.w3.org/2000/svg">
+              <!-- BZ1 -->
+              <circle cx="62" cy="54" r="32" class="part-body-dark"/>
+              <circle cx="62" cy="54" r="6" fill="#111"/>
+              <circle cx="42" cy="54" r="4" class="lead-metal"/>
+              <circle cx="82" cy="54" r="4" class="lead-metal"/>
+              <line x1="44" y1="98" x2="80" y2="98" class="dim-line" marker-start="url(#arr)" marker-end="url(#arr)"/>
+              <circle cx="62" cy="98" r="8" class="dim-tag-bg"/><text x="62" y="98" class="dim-tag-txt">A</text>
+              <text x="62" y="16" text-anchor="middle" class="view-lbl">BZ1 (BOTTOM)</text>
+
+              <!-- F_5V -->
+              <rect x="172" y="28" width="52" height="40" rx="10" fill="#e8c866" stroke="#7a5c10" stroke-width="1.5"/>
+              <line x1="184" y1="68" x2="184" y2="90" stroke="#3c4652" stroke-width="2.5"/>
+              <line x1="212" y1="68" x2="212" y2="90" stroke="#3c4652" stroke-width="2.5"/>
+              <line x1="186" y1="98" x2="210" y2="98" class="dim-line" marker-start="url(#arr)" marker-end="url(#arr)"/>
+              <circle cx="198" cy="98" r="8" class="dim-tag-bg"/><text x="198" y="98" class="dim-tag-txt">B</text>
+              <text x="198" y="16" text-anchor="middle" class="view-lbl">F_5V RUEF110</text>
+
+              <!-- C6 -->
+              <rect x="304" y="34" width="60" height="36" rx="4" fill="#d97b29" stroke="#6d3a0c" stroke-width="1.5"/>
+              <line x1="316" y1="70" x2="316" y2="90" stroke="#3c4652" stroke-width="2.5"/>
+              <line x1="352" y1="70" x2="352" y2="90" stroke="#3c4652" stroke-width="2.5"/>
+              <line x1="318" y1="98" x2="350" y2="98" class="dim-line" marker-start="url(#arr)" marker-end="url(#arr)"/>
+              <circle cx="334" cy="98" r="8" class="dim-tag-bg"/><text x="334" y="98" class="dim-tag-txt">C</text>
+              <text x="334" y="16" text-anchor="middle" class="view-lbl">C6 1 µF</text>
+            </svg>
+          </div>
+          <table class="meas">
+            <thead><tr><th>Dim</th><th>Component / Axis</th><th>Plan</th><th>Value</th></tr></thead>
+            <tbody>
+              <tr><td><span class="key-badge">A</span></td><td>BZ1 lead pitch</td><td class="target-val">7.62 mm</td><td><input class="meas-input" type="number" step="0.01" data-group="b1" data-key="b1_a" placeholder="0.00"><span class="unit">mm</span></td></tr>
+              <tr><td><span class="key-badge">B</span></td><td>F_5V (RUEF110) pitch</td><td class="target-val">5.10 mm</td><td><input class="meas-input" type="number" step="0.01" data-group="b1" data-key="b1_b" placeholder="0.00"><span class="unit">mm</span></td></tr>
+              <tr><td><span class="key-badge">C</span></td><td>C6 (1 µF) lead pitch</td><td class="target-val">5.08 mm</td><td><input class="meas-input" type="number" step="0.01" data-group="b1" data-key="b1_c" placeholder="0.00"><span class="unit">mm</span></td></tr>
+              <tr><td><span class="key-badge">D</span></td><td>C6 body length</td><td class="target-val">~7.2 mm</td><td><input class="meas-input" type="number" step="0.01" data-group="b1" data-key="b1_d" placeholder="0.00"><span class="unit">mm</span></td></tr>
+            </tbody>
+          </table>
+          <div class="calc-box" id="calc-b1">Measure pin center-to-center pitch right where leads exit the body.</div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 7. DMM Pinout Check: Q1 & U_P3 -->
+    <section class="card" id="card-dmm">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="board-tag b3b">DMM CHECK · BOARDS 1 &amp; 3B</span>
+          <h2>7. TO-92 Pinout Verification (Q1 2N2222A &amp; U_P3 TL431CLP)</h2>
+          <span class="sub">Flat face pointing toward YOU, legs pointing DOWN</span>
+        </div>
+        <span class="status" id="st-dmm">PENDING</span>
+      </div>
+      <div class="card-body split">
+        <div class="drawing-wrap">
+          <svg viewBox="0 0 460 120" xmlns="http://www.w3.org/2000/svg">
+            <!-- Q1 -->
+            <text x="110" y="16" text-anchor="middle" class="view-lbl">Q1 — TO-92 (FLAT FACE)</text>
+            <rect x="68" y="26" width="84" height="44" rx="4" class="part-body-dark"/>
+            <text x="110" y="52" text-anchor="middle" class="part-txt-light">2N2222A</text>
+            <line x1="84" y1="70" x2="84" y2="96" stroke="#3c4652" stroke-width="3"/>
+            <line x1="110" y1="70" x2="110" y2="96" stroke="#3c4652" stroke-width="3"/>
+            <line x1="136" y1="70" x2="136" y2="96" stroke="#3c4652" stroke-width="3"/>
+            <text x="84" y="110" text-anchor="middle" class="dim-lbl">1:E</text>
+            <text x="110" y="110" text-anchor="middle" class="dim-lbl">2:B</text>
+            <text x="136" y="110" text-anchor="middle" class="dim-lbl">3:C</text>
+
+            <!-- U_P3 -->
+            <text x="340" y="16" text-anchor="middle" class="view-lbl">U_P3 — TL431CLP (FLAT FACE)</text>
+            <rect x="298" y="26" width="84" height="44" rx="4" class="part-body-dark"/>
+            <text x="340" y="52" text-anchor="middle" class="part-txt-light">TL431</text>
+            <line x1="314" y1="70" x2="314" y2="96" stroke="#3c4652" stroke-width="3"/>
+            <line x1="340" y1="70" x2="340" y2="96" stroke="#3c4652" stroke-width="3"/>
+            <line x1="366" y1="70" x2="366" y2="96" stroke="#3c4652" stroke-width="3"/>
+            <text x="314" y="110" text-anchor="middle" class="dim-lbl">1:REF</text>
+            <text x="340" y="110" text-anchor="middle" class="dim-lbl">2:A</text>
+            <text x="366" y="110" text-anchor="middle" class="dim-lbl">3:K</text>
+          </svg>
+        </div>
+        <div class="pin-grid">
+          <div>
+            <strong>Q1 (`2N2222A` on Board 1):</strong>
+            <div class="radio-row">
+              <label class="radio-pill"><input type="radio" name="q1_pin" value="EBC"> Confirmed E-B-C (2N2222A)</label>
+              <label class="radio-pill"><input type="radio" name="q1_pin" value="CBE"> C-B-E (P2N2222A!)</label>
+            </div>
+          </div>
+          <div>
+            <strong>U_P3 (`TL431CLP` on Board 3B):</strong>
+            <div class="radio-row">
+              <label class="radio-pill"><input type="radio" name="up3_pin" value="RAK"> Confirmed 1:REF, 2:A, 3:K</label>
+              <label class="radio-pill"><input type="radio" name="up3_pin" value="OTHER"> Different / Unsure</label>
+            </div>
+          </div>
+          <textarea class="notes-area" id="extraNotes" placeholder="Optional notes (e.g., heatsink mounting pins, vendor part markings, missing parts)..."></textarea>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <div class="summary-panel">
+    <h3>Live Summary Output (Copied When You Click "Copy Results for AI")</h3>
+    <pre id="summaryOut"></pre>
+  </div>
+</div>
+
+<div class="toast" id="toast">Copied summary to clipboard!</div>
+
+<script>
+const STORAGE_KEY = 'rehab_robot_vernier_v23';
+
+function getNum(key) {
+  const el = document.querySelector(`[data-key="${key}"]`);
+  if (!el || el.value === '') return null;
+  const v = parseFloat(el.value);
+  return Number.isFinite(v) ? v : null;
+}
+
+function getRadio(name) {
+  const el = document.querySelector(`input[name="${name}"]:checked`);
+  return el ? el.value : null;
+}
+
+function fmt(v, d = 2) {
+  return v === null ? '—' : v.toFixed(d);
+}
+
+function setStatus(id, cls, text) {
+  const el = document.getElementById(id);
+  el.className = 'status' + (cls ? ' ' + cls : '');
+  el.textContent = text;
+}
+
+function ceil01(v) { return Math.ceil(v * 10) / 10; }
+
+function updateAll() {
+  // Progress counter
+  const inputs = [...document.querySelectorAll('.meas-input')];
+  const filled = inputs.filter(i => i.value !== '').length;
+  document.getElementById('progressPill').textContent = `${filled} / ${inputs.length} measured`;
+
+  // 1. T1-T4
+  const t1a = getNum('t1_a'), t1b = getNum('t1_b'), t1c = getNum('t1_c'), t1d = getNum('t1_d'), t1e = getNum('t1_e');
+  let t1Rec = '';
+  if (t1a !== null && t1b !== null) {
+    const diag = Math.hypot(t1a, t1b);
+    const drill = ceil01(diag + 0.25);
+    const pad = ceil01(Math.max(drill + 1.8, 4.8));
+    t1Rec = `diag=${diag.toFixed(2)}mm → drill=${drill.toFixed(1)}mm / pad=${pad.toFixed(1)}mm`;
+    const pitchOk = (t1c === null) || Math.abs(t1c - 9.5) <= 0.35;
+    document.getElementById('calc-t1').innerHTML =
+      `Tab diagonal: <strong>${diag.toFixed(2)} mm</strong><br>` +
+      `Recommended: <span class="rec">Drill ${drill.toFixed(1)} mm / Pad ${pad.toFixed(1)} mm</span>` +
+      (drill > 2.0 ? `<br><span class="warn-txt">Enlarge EasyEDA drill from 2.0 → ${drill.toFixed(1)} mm!</span>` : '') +
+      (!pitchOk ? `<br><span class="warn-txt">Pitch ${t1c} mm differs from 9.50 mm!</span>` : '');
+    setStatus('st-t1', pitchOk ? (drill > 2.0 ? 'warn' : 'pass') : 'fail', pitchOk ? (drill > 2.0 ? 'UPDATE DRILL' : 'PASS') : 'PITCH DIFF');
+  } else {
+    document.getElementById('calc-t1').textContent = 'Enter A & B to auto-calculate tab diagonal and recommended EasyEDA drill & pad.';
+    setStatus('st-t1', '', 'PENDING');
+  }
+
+  // 2. R_PRE
+  const ra = getNum('rpre_a'), rb = getNum('rpre_b'), rc = getNum('rpre_c'), rd = getNum('rpre_d'), re = getNum('rpre_e');
+  let rpreRec = '';
+  if (ra !== null && rb !== null) {
+    const diag = Math.hypot(ra, rb);
+    const drill = ceil01(diag + 0.2);
+    const pad = ceil01(Math.max(drill + 1.4, 3.0));
+    rpreRec = `diag=${diag.toFixed(2)}mm → drill=${drill.toFixed(1)}mm / pad=${pad.toFixed(1)}mm` + (re ? ` / pitch=${re.toFixed(1)}mm` : '');
+    const pitchNote = (re !== null && Math.abs(re - 52.0) > 1.0)
+      ? `<br><span class="warn-txt">Update footprint pitch: 52.0 → ${re.toFixed(1)} mm!</span>` : '';
+    document.getElementById('calc-rpre').innerHTML =
+      `Lead diagonal: <strong>${diag.toFixed(2)} mm</strong><br>` +
+      `Recommended: <span class="rec">Drill ${drill.toFixed(1)} mm / Pad ${pad.toFixed(1)} mm</span>` +
+      (drill > 1.3 ? `<br><span class="warn-txt">Enlarge EasyEDA drill from 1.3 → ${drill.toFixed(1)} mm!</span>` : '') +
+      pitchNote;
+    setStatus('st-rpre', (drill > 1.3 || (re !== null && Math.abs(re - 52.0) > 1.0)) ? 'warn' : 'pass',
+      (drill > 1.3 || (re !== null && Math.abs(re - 52.0) > 1.0)) ? 'UPDATE FOOTPRINT' : 'PASS');
+  } else {
+    document.getElementById('calc-rpre').textContent = 'Enter A, B & E to compute lead diagonal, drill & pitch delta vs 52.0 mm.';
+    setStatus('st-rpre', '', 'PENDING');
+  }
+
+  // 3. C_BUS1/2
+  const ca = getNum('cbus_a'), cb = getNum('cbus_b'), cc = getNum('cbus_c'), cd = getNum('cbus_d');
+  if (ca !== null || cc !== null || cd !== null) {
+    const drill = cd !== null ? ceil01(cd + 0.3) : null;
+    const issues = [];
+    if (cc !== null && Math.abs(cc - 10.0) > 0.4) issues.push(`Pitch ${cc} mm ≠ 10.0 mm`);
+    if (drill !== null && drill > 2.3) issues.push(`Drill needs ${drill.toFixed(1)} mm (> 2.3 mm)`);
+    document.getElementById('calc-cbus').innerHTML =
+      (ca !== null ? `Body: <strong>Ø ${ca.toFixed(1)} mm</strong> (current silkscreen Ø 30 mm) · ` : '') +
+      (drill !== null ? `Rec drill: <span class="rec">${drill.toFixed(1)} mm / Pad 4.5 mm</span>` : '') +
+      (issues.length ? `<br><span class="warn-txt">${issues.join(' · ')}</span>` : `<br><span class="ok-txt">Fits current 10.0 mm pitch &amp; 2.3 mm drill.</span>`);
+    setStatus('st-cbus', issues.length ? 'warn' : 'pass', issues.length ? 'ADJUST' : 'PASS');
+  } else {
+    document.getElementById('calc-cbus').textContent = 'Enter A, C & D to check vs Ø 30 mm silkscreen, 10.0 mm pitch & 2.3 mm drill.';
+    setStatus('st-cbus', '', 'PENDING');
+  }
+
+  // 4. U_P1
+  const ua = getNum('up1_a'), ub = getNum('up1_b'), uc = getNum('up1_c'), ud = getNum('up1_d');
+  const upol = getRadio('up1_pol');
+  if (ua !== null || ub !== null || uc !== null || ud !== null || upol) {
+    const bad = [];
+    if (uc !== null && Math.abs(uc - 40.0) > 0.5) bad.push(`X=${uc}≠40.0`);
+    if (ud !== null && Math.abs(ud - 12.0) > 0.5) bad.push(`Y=${ud}≠12.0`);
+    if (upol === 'SWAPPED') bad.push('Polarity SWAPPED');
+    document.getElementById('calc-up1').innerHTML = bad.length
+      ? `<span class="warn-txt">Mismatch: ${bad.join(', ')}</span>`
+      : `<span class="ok-txt">Matches photo-verified 44×16 / 40×12 mm footprint.</span>`;
+    setStatus('st-up1', bad.length ? 'fail' : 'pass', bad.length ? 'CHECK' : 'VERIFIED');
+  } else {
+    document.getElementById('calc-up1').textContent = 'Leave blank if not yet arrived.';
+    setStatus('st-up1', '', 'PENDING');
+  }
+
+  // 5. Heatsinks
+  const hsa = getNum('hs_a'), hsb = getNum('hs_b'), hsc = getNum('hs_c'), hsd = getNum('hs_d');
+  if (hsa !== null || hsb !== null || hsc !== null || hsd !== null) {
+    const over = [];
+    if (hsa !== null && hsa > 44) over.push(`HS_BLK W>${44}`);
+    if (hsb !== null && hsb > 24) over.push(`HS_BLK D>${24}`);
+    if (hsc !== null && hsc > 22) over.push(`HS_CHOP W>${22}`);
+    if (hsd !== null && hsd > 14) over.push(`HS_CHOP D>${14}`);
+    document.getElementById('calc-hs').innerHTML = over.length
+      ? `<span class="warn-txt">Exceeds keepout: ${over.join(', ')} mm</span>`
+      : `<span class="ok-txt">Both fit inside reserved Board 3A keepouts.</span>`;
+    setStatus('st-hs', over.length ? 'warn' : 'pass', over.length ? 'RESIZE KEEPOUT' : 'PASS');
+  } else {
+    document.getElementById('calc-hs').textContent = 'Check that physical heatsinks fit inside reserved keepouts (and note below if they have PCB mounting pins).';
+    setStatus('st-hs', '', 'PENDING');
+  }
+
+  // 6. Board 1 THT
+  const b1a = getNum('b1_a'), b1b = getNum('b1_b'), b1c = getNum('b1_c'), b1d = getNum('b1_d');
+  if (b1a !== null || b1b !== null || b1c !== null || b1d !== null) {
+    const diffs = [];
+    if (b1a !== null && Math.abs(b1a - 7.62) > 0.3) diffs.push(`BZ1=${b1a}mm`);
+    if (b1b !== null && Math.abs(b1b - 5.10) > 0.3) diffs.push(`F_5V=${b1b}mm`);
+    if (b1c !== null && Math.abs(b1c - 5.08) > 0.3) diffs.push(`C6=${b1c}mm`);
+    document.getElementById('calc-b1').innerHTML = diffs.length
+      ? `<span class="warn-txt">Update footprint pitch: ${diffs.join(', ')}</span>`
+      : `<span class="ok-txt">Matches standard Board 1 plan pitches.</span>`;
+    setStatus('st-b1', diffs.length ? 'warn' : 'pass', diffs.length ? 'UPDATE' : 'PASS');
+  } else {
+    document.getElementById('calc-b1').textContent = 'Measure pin center-to-center pitch right where leads exit the body.';
+    setStatus('st-b1', '', 'PENDING');
+  }
+
+  // 7. DMM
+  const q1 = getRadio('q1_pin'), up3 = getRadio('up3_pin');
+  if (q1 || up3) {
+    const warn = (q1 === 'CBE' || up3 === 'OTHER');
+    setStatus('st-dmm', warn ? 'fail' : (q1 && up3 ? 'pass' : 'warn'), warn ? 'PINOUT ALERT' : (q1 && up3 ? 'VERIFIED' : 'PARTIAL'));
+  } else {
+    setStatus('st-dmm', '', 'PENDING');
+  }
+
+  // Summary Markdown
+  const notes = document.getElementById('extraNotes').value.trim();
+  const lines = [
+    '## Rev 2.3 Physical Vernier Measurements (mm)',
+    `- **T1–T4 (HB9500SS-9.5-2P, B3A):** A(tab W)=${fmt(t1a)} | B(tab T)=${fmt(t1b)} | C(pitch)=${fmt(t1c)} | D(body W)=${fmt(t1d)} | E(body D)=${fmt(t1e)}${t1Rec ? ' → ' + t1Rec : ''}`,
+    `- **R_PRE (47Ω/10W, B3A):** A(lead W)=${fmt(ra)} | B(lead T)=${fmt(rb)} | C(body L)=${fmt(rc)} | D(body W)=${fmt(rd)} | E(bent pitch)=${fmt(re)}${rpreRec ? ' → ' + rpreRec : ''}`,
+    `- **C_BUS1/2 (2200µF/100V, B3A):** A(Ø)=${fmt(ca)} | B(H)=${fmt(cb)} | C(pitch)=${fmt(cc)} | D(lead)=${fmt(cd)}`,
+    `- **U_P1 (XL7015_V2, B3B):** A(L)=${fmt(ua)} | B(W)=${fmt(ub)} | C(hole X)=${fmt(uc)} | D(hole Y)=${fmt(ud)} | Polarity=${upol || '—'}`,
+    `- **Heatsinks (B3A):** HS_BLK=${fmt(hsa,1)}×${fmt(hsb,1)} | HS_CHOP=${fmt(hsc,1)}×${fmt(hsd,1)}`,
+    `- **Board 1 THT:** BZ1 pitch=${fmt(b1a)} | F_5V pitch=${fmt(b1b)} | C6 pitch=${fmt(b1c)} (body L=${fmt(b1d)})`,
+    `- **DMM Pinout:** Q1=${q1 || '—'} | U_P3(TL431)=${up3 || '—'}`
+  ];
+  if (notes) lines.push(`- **Notes:** ${notes}`);
+  document.getElementById('summaryOut').textContent = lines.join('\n');
+
+  saveState();
+}
+
+function saveState() {
+  const data = { inputs: {}, radios: {}, notes: document.getElementById('extraNotes').value };
+  document.querySelectorAll('.meas-input').forEach(i => data.inputs[i.dataset.key] = i.value);
+  ['up1_pol', 'q1_pin', 'up3_pin'].forEach(n => data.radios[n] = getRadio(n));
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (_) {}
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    if (data.inputs) {
+      Object.entries(data.inputs).forEach(([k, v]) => {
+        const el = document.querySelector(`[data-key="${k}"]`);
+        if (el) el.value = v;
+      });
+    }
+    if (data.radios) {
+      Object.entries(data.radios).forEach(([name, val]) => {
+        if (!val) return;
+        const el = document.querySelector(`input[name="${name}"][value="${val}"]`);
+        if (el) el.checked = true;
+      });
+    }
+    if (data.notes) document.getElementById('extraNotes').value = data.notes;
+  } catch (_) {}
+}
+
+function resetAll() {
+  if (!confirm('Clear all entered measurements?')) return;
+  document.querySelectorAll('.meas-input').forEach(i => i.value = '');
+  document.querySelectorAll('input[type="radio"]').forEach(r => r.checked = false);
+  document.getElementById('extraNotes').value = '';
+  try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+  updateAll();
+}
+
+async function copySummary() {
+  const txt = document.getElementById('summaryOut').textContent;
+  try {
+    await navigator.clipboard.writeText(txt);
+    const t = document.getElementById('toast');
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2000);
+  } catch (_) {
+    prompt('Copy this summary:', txt);
+  }
+}
+
+document.querySelectorAll('.meas-input, input[type="radio"], #extraNotes').forEach(el => {
+  el.addEventListener('input', updateAll);
+  el.addEventListener('change', updateAll);
+});
+
+loadState();
+updateAll();
+</script>
+</body>
+</html>

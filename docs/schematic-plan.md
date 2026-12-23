@@ -62,11 +62,11 @@ flowchart LR
     B2_L -. "5 kVrms Optical Barrier" .- B2_R
   end
 
-  subgraph B3A["Project 03A · Board 3A · Power Busbar & Dump (130×58 mm · GND_PWR)"]
+  subgraph B3A["Project 03A · Board 3A · Power Busbar & Dump (129.49×70.51 mm · GND_PWR)"]
     B3A_CORE["5.0 mm + 12 AWG Busbar: T1–T4, D_BLK, C_BUS1/2, R_BLEED, LED_HV<br/>Precharge: R_PRE + J_K2_SW · Chopper Power: Q_CHOP + R_G1/R_G2 + D_FW + J_DUMP"]
   end
 
-  subgraph B3B["Project 03B · Board 3B · Control & Chopper Brain (130×45 mm · GND_PWR)"]
+  subgraph B3B["Project 03B · Board 3B · Control & Chopper Brain (118.89×56.00 mm · GND_PWR)"]
     B3B_CORE["0.5–1.5 mm Traces ONLY: XL7015 (Pre-Diode) + C_48IN + C_AUX1/2<br/>J_ESTOP, Q_K1 (TIP122), Q_K2 (BD139), J_K1/K2_COIL<br/>Kelvin Sense (TP_VSENSE) → TL431 (C_REF DNP) → Dual LM393P → BD139/140"]
   end
 
@@ -206,7 +206,7 @@ Draw a bold dashed vertical isolation line down the exact center of the schemati
 
 ---
 
-### 5A. Board `03A_Board3A_Power_Busbar` (`130 × 58 mm` — High-Current Busbar, Precharge & Chopper Power Stage)
+### 5A. Board `03A_Board3A_Power_Busbar` (`129.49 × 70.51 mm` — High-Current Busbar, Precharge & Chopper Power Stage)
 
 **Modular Blocks on Sheet 3A:**
 1. **Block 3A-1 (Main `5.0 mm` + `12 AWG` Busbar Highway):** `T1 (+48V_RAW)` → `D_BLK (P1+P3 → P2, staggered 5 mm)` → `T2 P1 (+48V_PRE_K1)` → *[Off-board `K1`]* → `T2 P2 (+48V_BUS)` → `C_BUS1/2` + `R_BLEED` + `R_HV/LED_HV` → `T3 (MOT1)` & `T4 (MOT2)` + matching `5.0 mm` + `12 AWG` `GND_PWR` trunk.
@@ -216,16 +216,16 @@ Draw a bold dashed vertical isolation line down the exact center of the schemati
 
 | RefDes | Part / Value | Package / Footprint | Pin-by-Pin Net Connections | Critical Verification Notes |
 | :--- | :--- | :--- | :--- | :--- |
-| **`T1`** | `HB9500SS-9.5-2P` (`30 A / 300 V`) | THT 2-Pin (`9.5 mm`, `2.8 mm` drill) | `P1: +48V_RAW` · `P2: GND_PWR` | From `PSU1` via `XT60` & off-board `F1` (`ETI 16 A gG` — PURCHASED). `5.0 mm` + `12 AWG` busbar! |
+| **`T1`** | `HB9500SS-9.5-2P` (`30 A / 300 V`) | THT 2-Pin (`9.5 mm`, `1.30×2.80 mm` slot) | `P1: +48V_RAW` · `P2: GND_PWR` | From `PSU1` via `XT60` & off-board `F1` (`ETI 16 A gG` — PURCHASED). `5.0 mm` + `12 AWG` busbar! |
 | **`D_BLK`** | `MBRF30100CT` (`100 V / 30 A` Iso) | `TO-220F` Staggered (`P2 +5 mm` fwd) | **`P1 (A1) + P3 (A2) TIED`: `+48V_RAW`** · **`P2 (K): +48V_PRE_K1`** | Staggered `P2` `+5.0 mm` away from `HS_BLK` (`44×24 mm` keepout). Isolated plastic body (`HY510` paste, no mica). |
-| **`T2`** | `HB9500SS-9.5-2P` (`30 A / 300 V`) | THT 2-Pin (`9.5 mm`, `2.8 mm` drill) | `P1: +48V_PRE_K1` (`TO_K1`) · `P2: +48V_BUS` (`FROM_K1`) | Short `12 AWG` loop to off-board `K1` (`Xoren XMC 18A` 3 poles in series). |
-| **`C_BUS1, C_BUS2`** | `2× 2200 µF / 100 V 105 °C` SHDR | Radial (`Ø 22 mm`, `10.0 mm` pitch) | `+: +48V_BUS` · `-: GND_PWR` | `5.0 mm` + `12 AWG` busbar across both caps. Reject `63 V` caps. |
+| **`T2`** | `HB9500SS-9.5-2P` (`30 A / 300 V`) | THT 2-Pin (`9.5 mm`, `1.30×2.80 mm` slot) | `P1: +48V_PRE_K1` (`TO_K1`) · `P2: +48V_BUS` (`FROM_K1`) | Short `12 AWG` loop to off-board `K1` (`Xoren XMC 18A` 3 poles in series). |
+| **`C_BUS1, C_BUS2`** | `2× 2200 µF / 100 V 105 °C` SHDR | Radial (`Ø 22 mm`, `10.0 mm` pitch, `2.00/4.20 mm`) | `+: +48V_BUS` · `-: GND_PWR` | `5.0 mm` + `12 AWG` busbar across both caps (`24.66 mm` ctr-to-ctr). Reject `63 V` caps. |
 | **`R_BLEED`** | `10 kΩ / 2 W` Metal Oxide | Axial THT (`15.24 mm` pitch) | `P1: +48V_BUS` · `P2: GND_PWR` | `0.29 W` @ `54 V`; drains `4,400 µF < 5 V` in `~100 s`. |
 | **`R_HV`** | `15 kΩ / 0.5 W` | Axial THT (`10.16 mm` pitch) | `P1: +48V_BUS` · `P2: LED_HV_A` | `~3.1 mA` (`0.15 W` @ `48 V`, `0.21 W` @ `56 V`). |
 | **`LED_HV`** | Red `5 mm` LED (`48V LIVE`) | THT `5 mm` (`2.54 mm` pitch) | `A: LED_HV_A` · `K (Flat): GND_PWR` | Top-Left of Board 3A — directly under top lid acrylic inspection window! |
-| **`T3, T4`** | `2× HB9500SS-9.5-2P` (`30 A`) | THT 2-Pin (`9.5 mm`, `2.8 mm` drill) | `T3: P1=+48V_BUS (MOT1+), P2=GND_PWR`<br>`T4: P1=+48V_BUS (MOT2+), P2=GND_PWR` | Feeds off-board `F2/F3` (`2× ETI 10 A gG` — PURCHASED) → `J_MOT1/2` (`XT30`). |
+| **`T3, T4`** | `2× HB9500SS-9.5-2P` (`30 A`) | THT 2-Pin (`9.5 mm`, `1.30×2.80 mm` slot) | `T3: P1=+48V_BUS (MOT1+), P2=GND_PWR`<br>`T4: P1=+48V_BUS (MOT2+), P2=GND_PWR` | Feeds off-board `F2/F3` (`2× ETI 10 A gG` — PURCHASED) → `J_MOT1/2` (`XT30`). |
 | **`J_K2_SW`** | `KF301-2P` (`5.08 mm`, `300 V / 15 A`) | THT 2-Pin | `P1: +48V_PRE_K1` (`→ PYF14A P9`) · `P2: PRE_RES_IN` (`← PYF14A P8`) | `18 AWG` loop to off-board `K2` (`MY4N-J` 4 NO poles in series, `12 V/gap`, `≤ 1.02 A`). |
-| **`R_PRE`** | `47 Ω / 10 W` Ceramic Cement | Axial Cement (`56–58 mm` pitch, `1.6 mm` drill) | `P1: PRE_RES_IN` · `P2: +48V_BUS` | Mount raised `3–5 mm` off PCB, `≥ 10 mm` from `C_BUS1/2`. |
+| **`R_PRE`** | `47 Ω / 10 W` Ceramic Cement | Axial Cement (`52.0 mm` pitch, `1.35/2.80 mm`) | `P1: PRE_RES_IN` · `P2: +48V_BUS` | `1.0 mm` round leads; mount raised `3–5 mm` off PCB, `≥ 10 mm` from `C_BUS1/2`. |
 | **`R_G1`** | **`22 Ω / 0.5 W`** | Axial THT (`10.16 mm`) | `P1: TOTEM_OUT` · `P2: Q_CHOP_GATE` | **LOCKED ON `3A`!** Overdamps `≤ 10 cm` twisted gate cable ($\zeta = 1.15$). |
 | **`R_G2`** | `10 kΩ / 0.25 W` | Axial THT (`7.62 mm`) | `P1: Q_CHOP_GATE` · `P2: GND_PWR` | **LOCKED ON `3A`!** Forces `Q_CHOP` safely OFF if `J_3A_CTRL` ever disconnects! |
 | **`Q_CHOP`** | **`IRF540NPBF`** (`100 V / 33 A`) | `TO-220` Staggered (`P2 +5 mm` fwd) | **`P1 (G): Q_CHOP_GATE` · `P2 (D): CHOP_DRAIN` · `P3 (S): GND_PWR`** | **REJECT `IRFZ44N`/`IRF3205`!** Metal tab = Drain → **MUST use mica pad + nylon bushing** on `HS_CHOP` (`22×14 mm`)! |
@@ -237,7 +237,7 @@ Draw a bold dashed vertical isolation line down the exact center of the schemati
 
 ---
 
-### 5B. Board `03B_Board3B_Control_Chopper` (`130 × 45 mm` — `12 V` Aux, E-Stop, Relay Drivers & Chopper Comparator)
+### 5B. Board `03B_Board3B_Control_Chopper` (`118.89 × 56.00 mm` — `12 V` Aux, E-Stop, Relay Drivers & Chopper Comparator)
 
 **Modular Blocks on Sheet 3B (All Traces `0.5 – 1.5 mm`, ZERO High-Current Busbars!):**
 1. **Block 3B-1 (Inter-Board Inputs & Isolated `12 V` Aux Supply):** `J_3B_HV (KF301-2P)` + `C_48IN (100 nF / 100 V)` → `U_P1 (XL7015_V2, 40×12 mm THT)` → `C_AUX1 (100 µF)` + `C_AUX2 (100 nF)` + `J_3B_CTRL (KF301-3P)`.
@@ -318,7 +318,7 @@ Because we have **two real fabrication options in Egypt**, all 3 PCB layouts wil
 | :--- | :--- | :--- |
 | **Best Fit Per Board** | **All 3 boards** (`5` copies each = instant spares, true plated barrels, crisp solder mask, exact milled `4–6 mm` slot on Board 2). **Strongly recommended for Boards 1 & 2** (Board 1 has `SOP-8` + `5× SOT-23`; Board 2 has `1× SOT-23-3` `NUP2105L`). | **Viable for Board 3** (100% THT) & **Board 2** (THT + `1× SOT-23-3` on Bottom copper or `SOT-23→DIP` adapter). **NOT recommended for Board 1** unless `U4` switches to `SOP-8→DIP-8` adapter and `D1–D5` switch to THT Schottkys. |
 | **Golden Non-PTH Pad Rule (Applied to ALL Boards!)** | Even on China PTH, keeping shrouded THT connections on Bottom makes rework effortless. | **NEVER route a Top-layer trace into ANY covered THT pad** (`JST-XH`, `KF301`, `HB9500SS`, `DIP` sockets, `1×22` headers, `C_BUS1/2`)! Enter **100% from Bottom copper** — or drop an open solder-wire via **at least `3 mm` outside** the plastic body! |
-| **Board 3 `20 A` Busbar Edge** | `8–10 mm` **Top + Bottom** copper pours + stitching vias + **Top & Bottom solder-mask open** + bare `12 AWG` copper wire soldered flat (`+3 °C` rise @ `20 A`). | **DO NOT rely on `Metanoia` solder-filled vias for `20 A`!** Keep the entire `48 V` / `GND_PWR` main busbar on **Bottom copper ONLY** (**`5.0 mm` wide**, mask-open) with continuous bare **`12 AWG` (`4 mm²`) solid/tinned copper wire soldered flat along the full Bottom busbar length** (`30 A+`, `< 4 °C` rise @ `20 A`, `4.5 mm` gap at `T1–T4`, zero high-current vias!). `CHOP_DRAIN` = `3.0 mm` bare; `PRE_RES_IN` = `1.5 mm` bare (no wire needed). |
+| **Board 3 `20 A` Busbar Edge** | `8–10 mm` **Top + Bottom** copper pours + stitching vias + **Top & Bottom solder-mask open** + bare `12 AWG` copper wire soldered flat (`+3 °C` rise @ `20 A`). | **DO NOT rely on `Metanoia` solder-filled vias for `20 A`!** Keep the entire `48 V` / `GND_PWR` main busbar on **Bottom copper ONLY** (**`5.0 mm` wide**, `4.60 mm` mask-open) with continuous bare **`12 AWG` (`4 mm²`) solid/tinned copper wire soldered flat along the full Bottom busbar length** (`30 A+`, `< 4 °C` rise @ `20 A`, zero high-current vias!). `CHOP_DRAIN` = `3.0 mm` **masked**; `PRE_RES_IN` = `1.5 mm` bare (no wire needed). |
 | **Trace Width / Pad Size / Clearance** | Signal `0.3–0.5 mm`, Power `1.5–10 mm`, Annular ring `≥ 0.3 mm`, Clearance `≥ 0.25 mm` (`≥ 1.0 mm` on `48 V`). | Signal **`≥ 0.5 mm` (`20 mil`)**, Pads **`≥ 2.0 mm` (`80 mil`)** (`2.5 mm` on terminals), Clearance **`≥ 0.5 mm` (`20 mil`)** (`≥ 1.5 mm` on `48 V`), wire-via drill `0.9 mm` / pad `2.0 mm`. |
 | **Board 2 Isolation Slot (`4–6 mm`)** | Full `5.0 mm` no-copper keepout on Top & Bottom + optional `2.0 mm` routed air slot down the center between `DIP-8`/`DIP-4` rows. | Full **`5.0 mm` no-copper strip** on copper layer(s) under all 6 optocouplers; zero traces, zero silkscreen copper, zero metal mounting holes inside the strip! |
 | **Board 3 Kelvin Sense Routing** | Route `V_SENSE` (`R_S1/R_S2` top & `R_S4/C_S1` ground) as quiet dedicated traces directly to `C_BUS1` `+` and `-` pads — never tap mid-busbar where `20 A` drops `I·R` voltage! | Same rule — route `R_S1` & `R_S4` leads straight to `C_BUS1` `+` and `-` pads on Bottom copper, away from `Q_CHOP` drain switching loop. |

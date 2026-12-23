@@ -165,10 +165,10 @@ Every component below was in the original plan but is **not stocked** in Cairo r
 
 ---
 
-### Section 4: Split Board 3A (`130 × 58 mm` Power Busbar) + Board 3B (`130 × 45 mm` Control & Chopper) (`GND_PWR`)
+### Section 4: Split Board 3A (`129.49 × 70.51 mm` Power Busbar) + Board 3B (`118.89 × 56.00 mm` Control & Chopper) (`GND_PWR`)
 
 > [!CAUTION]
-> **SPLIT BOARD 3A / 3B & REINFORCED BUSBAR RULE:** Keep `T1–T4` (`4× 2P` `30 A` barrier blocks), `D_BLK` (`Pins 1+3` tied), `C_BUS1/2`, `R_BLEED`, `LED_HV`, `R_PRE`, `J_K2_SW`, `R_G1/R_G2`, `Q_CHOP`, `D_FW`, and `J_DUMP` on **`Board 3A` (`130 × 58 mm`)** using **`5.0 mm` Bottom-only mask-open copper + continuous bare `12 AWG` solid copper wire** (`< 4 °C` rise @ `20 A`). Keep `XL7015_V2`, `J7_B3`, `J_ESTOP`, `J_K1_COIL`, `J_K2_COIL`, `Q_K1 (TIP122)`, `Q_K2 (BD139)`, `TL431`, `LM393P`, and `BD139/BD140` on **`Board 3B` (`130 × 45 mm`, `0.5–1.5 mm` traces ONLY)**. Link via keyed `≤ 10 cm` **`J_3A_HV ↔ J_3B_HV` (`KF301-2P`)** & **`J_3A_CTRL ↔ J_3B_CTRL` (`KF301-3P`)** (`~17 EGP` connector delta). Mount **`F1` (`ETI 16 A gG`)**, **`F2/F3` (`2× ETI 10 A gG` in `3× ETI EFD 10` — PURCHASED)**, **`K1` (`Xoren XMC 18A` — PURCHASED) + `MOV_K1`**, **`K1_PILOT` (`MY4N-J 12VDC` + `PYF14A`)**, **`K2` (`MY4N-J 12VDC` + `PYF14A`)**, and **`R_DUMP` (`15 Ω / 100 W` Al plate)** off-board in Zone A!
+> **SPLIT BOARD 3A / 3B & REINFORCED BUSBAR RULE:** Keep `T1–T4` (`4× 2P` `30 A` barrier blocks), `D_BLK` (`Pins 1+3` tied), `C_BUS1/2`, `R_BLEED`, `LED_HV`, `R_PRE`, `J_K2_SW`, `R_G1/R_G2`, `Q_CHOP`, `D_FW`, and `J_DUMP` on **`Board 3A` (`129.49 × 70.51 mm`)** using **`5.0 mm` Bottom-only mask-open copper + continuous bare `12 AWG` solid copper wire** (`< 4 °C` rise @ `20 A`; `CHOP_DRAIN` stays masked). Keep `XL7015_V2`, `J7_B3`, `J_ESTOP`, `J_K1_COIL`, `J_K2_COIL`, `Q_K1 (TIP122)`, `Q_K2 (BD139)`, `TL431`, `LM393P`, and `BD139/BD140` on **`Board 3B` (`118.89 × 56.00 mm`, `0.5–1.2 mm` traces ONLY)**. Link via keyed `≤ 10 cm` **`J_3A_HV ↔ J_3B_HV` (`KF301-2P`)** & **`J_3A_CTRL ↔ J_3B_CTRL` (`KF301-3P`)** (`~17 EGP` connector delta). Mount **`F1` (`ETI 16 A gG`)**, **`F2/F3` (`2× ETI 10 A gG` in `3× ETI EFD 10` — PURCHASED)**, **`K1` (`Xoren XMC 18A` — PURCHASED) + `MOV_K1`**, **`K1_PILOT` (`MY4N-J 12VDC` + `PYF14A`)**, **`K2` (`MY4N-J 12VDC` + `PYF14A`)**, and **`R_DUMP` (`15 Ω / 100 W` Al plate)** off-board in Zone A!
 
 #### 4A. Power Entry, Protection, Bolted `K1` / `K2` & Motor Bus Node
 

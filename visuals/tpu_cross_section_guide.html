@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TPU Half-Cylinder Cross-Section &amp; Thickness Guide (Rev 2.3)</title>
+<style>
+  :root {
+    --bg: #E9E6DF;
+    --card: #FAF9F6;
+    --card-2: #F0EDE6;
+    --ink: #171A1F;
+    --ink-2: #464C57;
+    --muted: #6C7380;
+    --border: #D2CDC1;
+    --shadow: 0 8px 24px rgba(20, 24, 30, 0.08), 0 1px 3px rgba(20, 24, 30, 0.05);
+    --ok: #1D8A4E;
+    --ok-bg: rgba(29, 138, 78, 0.11);
+    --warn: #C96A12;
+    --warn-bg: rgba(201, 106, 18, 0.12);
+    --bad: #C82E31;
+    --bad-bg: rgba(200, 46, 49, 0.11);
+    --tpu: #2B7A78;
+    --tpu-dark: #1B5452;
+    --cu: #C96A12;
+    --cu-bot: #9C490C;
+    --kap: #D49A14;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Inter", "Segoe UI", -apple-system, sans-serif;
+    font-size: 13px;
+    line-height: 1.42;
+    padding: 18px 20px 28px;
+  }
+  .mono { font-family: "JetBrains Mono", "Cascadia Code", "Consolas", monospace; font-variant-numeric: tabular-nums; }
+  .wrap { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+
+  .hdr {
+    display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 10px;
+    border-bottom: 2px solid var(--ink); padding-bottom: 8px;
+  }
+  .kicker { font-size: 10.5px; font-weight: 750; letter-spacing: 0.08em; text-transform: uppercase; color: var(--tpu); }
+  h1 { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+  .badge {
+    background: var(--ink); color: #FFF; font-size: 10.5px; font-weight: 700;
+    padding: 3px 8px; border-radius: 4px; letter-spacing: 0.04em;
+  }
+
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 11px; box-shadow: var(--shadow); padding: 14px 16px;
+  }
+  .card-title {
+    font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 10px;
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+  }
+
+  .main-grid { display: grid; grid-template-columns: 1fr 300px; gap: 14px; align-items: start; }
+  @media (max-width: 920px) { .main-grid { grid-template-columns: 1fr; } }
+
+  .mode-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pill {
+    border: 1px solid var(--border); background: var(--card-2); color: var(--ink-2);
+    font: inherit; font-size: 11px; font-weight: 650; padding: 5px 10px;
+    border-radius: 7px; cursor: pointer; transition: 0.14s;
+  }
+  .pill:hover { border-color: var(--ink-2); }
+  .pill.active { background: var(--ink); color: #FFF; border-color: var(--ink); }
+
+  canvas#xsec {
+    width: 100%; height: 390px; display: block;
+    background: #FFFFFF; border: 1px solid var(--border); border-radius: 8px;
+  }
+
+  /* Range Bar */
+  .range-wrap { margin-top: 10px; }
+  .range-bar {
+    position: relative; height: 28px; border-radius: 6px; overflow: hidden;
+    display: flex; border: 1px solid rgba(0,0,0,0.18);
+    font-size: 10px; font-weight: 750; color: #FFF; text-align: center;
+  }
+  .rz { display: flex; align-items: center; justify-content: center; letter-spacing: 0.01em; padding: 0 2px; }
+  .rz-bad-l { background: #C82E31; flex: 0.8; }
+  .rz-ok-l  { background: #D97E18; flex: 0.4; }
+  .rz-opt   { background: #1D8A4E; flex: 1.0; }
+  .rz-ok-r  { background: #D97E18; flex: 1.5; }
+  .rz-bad-r { background: #B02427; flex: 4.3; }
+  .marker {
+    position: absolute; top: -3px; bottom: -3px; width: 4px;
+    background: #171A1F; border: 1.5px solid #FFF; border-radius: 2px;
+    transform: translateX(-50%); pointer-events: none;
+    box-shadow: 0 0 6px rgba(0,0,0,0.35);
+  }
+  .ticks {
+    display: flex; justify-content: space-between; font-size: 10px; color: var(--muted);
+    margin-top: 3px;
+  }
+
+  /* Right Controls */
+  .ctrl-group { display: flex; flex-direction: column; gap: 11px; }
+  .sl-row { display: flex; flex-direction: column; gap: 4px; }
+  .sl-hdr { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 650; }
+  .sl-val { font-weight: 800; color: var(--tpu); }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none; width: 100%; height: 6px;
+    border-radius: 3px; background: #E3DFD6; border: 1px solid var(--border); outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 15px; height: 15px; border-radius: 50%;
+    background: var(--ink); border: 2px solid #FFF; cursor: pointer;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.28);
+  }
+  .verdict {
+    border-radius: 8px; padding: 10px 11px; border: 1.5px solid transparent;
+    font-size: 11.5px; line-height: 1.4;
+  }
+  .verdict.ok   { background: var(--ok-bg);   border-color: var(--ok);   color: #145B35; }
+  .verdict.warn { background: var(--warn-bg); border-color: var(--warn); color: #7C4007; }
+  .verdict.bad  { background: var(--bad-bg);  border-color: var(--bad);  color: #7D1B1D; }
+  .verdict strong { display: block; font-size: 12px; margin-bottom: 2px; }
+
+  .kv { width: 100%; border-collapse: collapse; font-size: 11px; }
+  .kv td { padding: 4px 2px; border-bottom: 1px solid var(--border); }
+  .kv td:last-child { text-align: right; font-weight: 700; }
+  .kv tr:last-child td { border-bottom: none; }
+
+  /* Bottom 3 Options Cards */
+  .opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  @media (max-width: 820px) { .opts { grid-template-columns: 1fr; } }
+  .opt-card {
+    background: var(--card); border: 1.5px solid var(--border);
+    border-radius: 10px; padding: 12px 13px; cursor: pointer;
+    transition: border-color 0.14s, transform 0.14s;
+  }
+  .opt-card:hover { border-color: var(--ink-2); transform: translateY(-1px); }
+  .opt-card.best { border-color: var(--ok); }
+  .opt-tag {
+    display: inline-block; font-size: 9.5px; font-weight: 800; padding: 2px 6px;
+    border-radius: 4px; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 5px;
+  }
+  .tag-ok   { background: var(--ok);   color: #FFF; }
+  .tag-warn { background: var(--warn); color: #FFF; }
+  .tag-bad  { background: var(--bad);  color: #FFF; }
+  .opt-card h3 { font-size: 13px; font-weight: 800; margin-bottom: 4px; }
+  .opt-card p  { font-size: 11.2px; color: var(--ink-2); margin-bottom: 6px; }
+  .opt-dims { font-size: 10.5px; color: var(--ink); background: var(--card-2); padding: 6px 8px; border-radius: 6px; }
+
+  /* Range Table */
+  table.rt { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  table.rt th, table.rt td { border: 1px solid var(--border); padding: 6px 8px; text-align: left; }
+  table.rt th { background: var(--card-2); font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-2); }
+  .dot-lbl { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hdr">
+    <div>
+      <div class="kicker">2D Rehab Robot · Transverse Cross-Section (Looking Down Handle Axis)</div>
+      <h1>TPU 3D-Printed Half-Cylinder Thickness &amp; Tolerance Guide</h1>
+    </div>
+    <div class="badge mono">REV 2.3 · 32 mm WIDTH</div>
+  </div>
+
+  <div class="main-grid">
+    <!-- LEFT: LIVE SCALED CROSS-SECTION CANVAS -->
+    <div class="card">
+      <div class="card-title">
+        <span>True-Scale Transverse Cross-Section (mm)</span>
+        <div class="mode-pills">
+          <button class="pill active" data-mode="shallow">A · Flat Pocket + Arch (Best)</button>
+          <button class="pill" data-mode="cyl">B · Uniform Half-Cylinder Shell</button>
+          <button class="pill" data-mode="full">C · Full R=16 mm Dome (Gyroid)</button>
+        </div>
+      </div>
+
+      <canvas id="xsec"></canvas>
+
+      <div class="range-wrap">
+        <div style="display:flex;justify-content:space-between;font-size:10.5px;font-weight:700;margin-bottom:4px;">
+          <span>Pressing Wall Thickness Range (<span class="mono">t_center</span> · Solid 90A TPU)</span>
+          <span class="mono" id="lbl-marker">t = 1.40 mm</span>
+        </div>
+        <div class="range-bar">
+          <div class="rz rz-bad-l" title="Too thin — tears / prints poorly">&lt;0.8</div>
+          <div class="rz rz-ok-l" title="Acceptable but delicate">0.8–1.2</div>
+          <div class="rz rz-opt" title="OPTIMUM sweet spot for accuracy & weak grip!">★ 1.2–2.0 OPTIMUM</div>
+          <div class="rz rz-ok-r" title="Acceptable if 85A/90A or Gyroid">2.0–3.5 OK</div>
+          <div class="rz rz-bad-r" title="BAD if solid — acts rigid & kills weak-grip reading!">&gt; 3.5 mm SOLID (BAD — Rigid Arch)</div>
+          <div class="marker" id="range-marker" style="left:17.5%;"></div>
+        </div>
+        <div class="ticks mono">
+          <span>0 mm</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8 mm</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: CONTROLS & VERDICT -->
+    <div class="card">
+      <div class="card-title">Interactive Parameters</div>
+      <div class="ctrl-group">
+        <div class="sl-row">
+          <div class="sl-hdr">
+            <span>Center Wall (<span class="mono">t_center</span>)</span>
+            <span class="sl-val mono" id="v-tc">1.40 mm</span>
+          </div>
+          <input type="range" id="rng-tc" min="0.5" max="8.0" step="0.1" value="1.4" />
+        </div>
+
+        <div class="sl-row" id="row-dome">
+          <div class="sl-hdr">
+            <span>Dome Outer Height (<span class="mono">H_dome</span>)</span>
+            <span class="sl-val mono" id="v-h">3.2 mm</span>
+          </div>
+          <input type="range" id="rng-h" min="1.6" max="16.0" step="0.2" value="3.2" />
+        </div>
+
+        <div class="sl-row">
+          <div class="sl-hdr">
+            <span>Resting Air Gap (Zero Preload)</span>
+            <span class="sl-val mono" id="v-gap">0.30 mm</span>
+          </div>
+          <input type="range" id="rng-gap" min="0.0" max="1.2" step="0.05" value="0.30" />
+        </div>
+
+        <div class="sl-row">
+          <div class="sl-hdr">
+            <span>Shore Hardness</span>
+            <span class="sl-val mono" id="v-shore">90A</span>
+          </div>
+          <div class="mode-pills">
+            <button class="pill" data-shore="85A">85A</button>
+            <button class="pill active" data-shore="90A">90A ★</button>
+            <button class="pill" data-shore="95A">95A</button>
+          </div>
+        </div>
+
+        <div class="verdict ok" id="verdict-box">
+          <strong>OPTIMUM RANGE — Best Accuracy</strong>
+          Thin, compliant TPU passes even weak stroke-patient squeezes cleanly straight onto the Velostat with crisp snap-back and negligible edge bridging.
+        </div>
+
+        <table class="kv mono">
+          <tr><td>Outer Width (<span class="mono">W</span>)</td><td id="k-w">32.0 mm</td></tr>
+          <tr><td>Outer Curve Radius (<span class="mono">R</span>)</td><td id="k-r">41.6 mm</td></tr>
+          <tr><td>Pocket Width × Depth</td><td id="k-pk">27.0 × 0.60 mm</td></tr>
+          <tr><td>Velostat / Cu Overlap</td><td>25.0 / 18.5 mm</td></tr>
+          <tr><td>Inner Ridge (<span class="mono">W × H</span>)</td><td>15.0 × 0.60 mm</td></tr>
+          <tr><td>Shoulder Thick (<span class="mono">±7.5 mm</span>)</td><td id="k-flk">2.2 mm</td></tr>
+          <tr><td>Infill Needed</td><td id="k-inf">100% solid (thin)</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- THREE HALF-CYLINDER OPTIONS -->
+  <div class="opts">
+    <div class="opt-card best" data-preset="shallow">
+      <span class="opt-tag tag-ok">Option A · Best &amp; Simplest</span>
+      <h3>Flat Pocket + Shallow TPU Dome</h3>
+      <p>Keep the rigid handle body arched underneath, put the <strong>flat 27 mm pocket</strong> near the top, and cap it with a gentle rounded TPU dome.</p>
+      <div class="opt-dims mono">t_center: <strong>1.4 mm</strong> (opt 1.2–2.0)<br/>H_dome: <strong>3.0–3.5 mm</strong> · R ≈ 38–44 mm<br/>Gap: <strong>0.30 mm</strong> · Ridge: 15×0.60 mm</div>
+    </div>
+
+    <div class="opt-card" data-preset="cyl">
+      <span class="opt-tag tag-ok">Option B · True Half-Cylinder Look</span>
+      <h3>1-Axis Curved Pocket + Uniform Shell</h3>
+      <p>Gives a genuine <strong>half-cylinder</strong> shape with <strong>equal wall thickness everywhere</strong>! Velostat bends smoothly in 1 axis only (strain 0.25% — safe!).</p>
+      <div class="opt-dims mono">Outer R: <strong>16–22 mm</strong> (1-axis cylinder!)<br/>Uniform TPU wall: <strong>1.4 mm</strong> (1.2–2.0)<br/>Inner arc R_in = R_out − 1.4 − 0.3</div>
+    </div>
+
+    <div class="opt-card" data-preset="full">
+      <span class="opt-tag tag-warn">Option C · Only With Soft Gyroid!</span>
+      <h3>Full R = 16 mm Thick Semicircle</h3>
+      <p>If the dome is <strong>16 mm tall</strong> over a flat pocket: <strong>DO NOT print solid 100%!</strong> Only works if inner piston is 1.2 mm + top dome uses <strong>10–15% Gyroid</strong>.</p>
+      <div class="opt-dims mono">Outer: R = <strong>16.0 mm</strong> (full 180° arc)<br/>Inner plate: 1.2 mm + <strong>10–15% Gyroid</strong><br/>100% solid = <strong>BAD (dead brick!)</strong></div>
+    </div>
+  </div>
+
+  <!-- EXACT THICKNESS RANGE SUMMARY TABLE -->
+  <div class="card">
+    <div class="card-title">Quick Reference — Optimum vs. Acceptable vs. Bad Thickness Ranges (<span class="mono">TPU</span> Pressing Face)</div>
+    <table class="rt">
+      <thead>
+        <tr>
+          <th style="width:17%;">Zone</th>
+          <th style="width:16%;">Thickness (<span class="mono">t_center</span>)</th>
+          <th style="width:14%;">TPU 95A Note</th>
+          <th style="width:20%;">Print / Infill Rule</th>
+          <th>Real-World Effect on Sensor Reading</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="dot-lbl" style="background:#C82E31;"></span><strong>BAD (Too Thin)</strong></td>
+          <td class="mono"><strong>&lt; 0.8 mm</strong></td>
+          <td class="mono">&lt; 0.7 mm</td>
+          <td>Only 2–3 layers; fragile</td>
+          <td>Tears from fingernails, warps easily, feels hard bottom-out against ridge edges.</td>
+        </tr>
+        <tr>
+          <td><span class="dot-lbl" style="background:#D97E18;"></span><strong>OK (Thin Edge)</strong></td>
+          <td class="mono"><strong>0.8 – 1.2 mm</strong></td>
+          <td class="mono"><strong>1.0–1.2 mm ★</strong></td>
+          <td>100% solid, smooth face down</td>
+          <td>Great sensitivity for <strong>95A</strong>; slightly delicate &amp; prone to slight ripple on 85A.</td>
+        </tr>
+        <tr>
+          <td><span class="dot-lbl" style="background:#1D8A4E;"></span><strong>OPTIMUM ★</strong></td>
+          <td class="mono"><strong>1.2 – 2.0 mm</strong></td>
+          <td class="mono">1.0 – 1.4 mm</td>
+          <td>Solid pressing face (<strong>2 walls</strong>)</td>
+          <td><strong>Best overall accuracy:</strong> low dead-zone, detects weak stroke grips, fast snap-back!</td>
+        </tr>
+        <tr>
+          <td><span class="dot-lbl" style="background:#D97E18;"></span><strong>OK (Max Usable)</strong></td>
+          <td class="mono"><strong>2.0 – 3.5 mm</strong></td>
+          <td class="mono">Max <strong>~2.2 mm</strong></td>
+          <td><strong>15–20% Gyroid</strong> above 2 mm</td>
+          <td>Still usable for 85A/90A; slightly dulls very light touches &amp; adds slight edge bridging.</td>
+        </tr>
+        <tr>
+          <td><span class="dot-lbl" style="background:#B02427;"></span><strong>BAD (Solid Thick)</strong></td>
+          <td class="mono"><strong>&gt; 3.5 mm</strong> (solid)<br/><span style="font-size:10px;color:#6C7380;">(&gt; 8 mm even Gyroid)</span></td>
+          <td class="mono"><strong>&gt; 2.5 mm</strong> solid</td>
+          <td>Never print solid! (If &gt;3.5 mm, hollow w/ 10–15% Gyroid)</td>
+          <td><strong>Acts like a stiff brick</strong> — bridges grip force straight into handle rim, kills weak-grip reading &amp; creates big dead-zone!</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+(() => {
+  const cv = document.getElementById('xsec');
+  const ctx = cv.getContext('2d');
+
+  let mode = 'shallow'; // 'shallow' | 'cyl' | 'full'
+  let shore = '90A';
+  let tCenter = 1.4;
+  let hDome = 3.2;
+  let gap = 0.30;
+
+  const rngTc = document.getElementById('rng-tc');
+  const rngH  = document.getElementById('rng-h');
+  const rngGap = document.getElementById('rng-gap');
+
+  function setMode(m) {
+    mode = m;
+    document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('active', b.dataset.mode === m));
+    if (m === 'shallow') {
+      tCenter = 1.4; gap = 0.30; hDome = 2.1;
+      rngH.disabled = true;
+    } else if (m === 'cyl') {
+      tCenter = 1.4; hDome = 16.0; gap = 0.30;
+      rngH.disabled = false;
+    } else {
+      tCenter = 5.5; hDome = 16.0; gap = 0.30;
+      rngH.disabled = true;
+    }
+    rngTc.value = tCenter; rngH.value = hDome; rngGap.value = gap;
+    update();
+  }
+
+  document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  document.querySelectorAll('[data-preset]').forEach(c => c.addEventListener('click', () => setMode(c.dataset.preset)));
+  document.querySelectorAll('[data-shore]').forEach(b => {
+    b.addEventListener('click', () => {
+      shore = b.dataset.shore;
+      document.querySelectorAll('[data-shore]').forEach(x => x.classList.toggle('active', x.dataset.shore === shore));
+      update();
+    });
+  });
+
+  rngTc.addEventListener('input', () => { tCenter = Number(rngTc.value); update(); });
+  rngH.addEventListener('input', () => { hDome = Number(rngH.value); update(); });
+  rngGap.addEventListener('input', () => { gap = Number(rngGap.value); update(); });
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = cv.getBoundingClientRect();
+    cv.width = Math.round(rect.width * dpr);
+    cv.height = Math.round(rect.height * dpr);
+    draw();
+  }
+  window.addEventListener('resize', resize);
+
+  function update() {
+    if (mode === 'shallow') {
+      const yFlatReal = 0.71; // stack(0.41) + gap(0.30) + ridge(0.60) - pocket(0.60) = 0.71 mm above rim
+      hDome = +(tCenter + yFlatReal).toFixed(1);
+      rngH.value = Math.min(16, hDome);
+      rngH.disabled = true;
+    } else if (mode === 'cyl') {
+      rngH.disabled = false;
+    } else {
+      rngH.disabled = true;
+    }
+    document.getElementById('v-tc').textContent = `${tCenter.toFixed(1)} mm`;
+    if (mode === 'cyl') {
+      const Rcyl = Math.max(16.0, 26.0 - (hDome - 1.6) * 0.69);
+      document.getElementById('v-h').textContent = `R = ${Rcyl.toFixed(1)} mm`;
+    } else {
+      document.getElementById('v-h').textContent = `${hDome.toFixed(1)} mm (auto)`;
+    }
+    document.getElementById('v-gap').textContent = `${gap.toFixed(2)} mm`;
+    document.getElementById('v-shore').textContent = shore;
+
+    // Range bar marker (0..8 mm)
+    const pct = Math.max(0, Math.min(100, (tCenter / 8.0) * 100));
+    document.getElementById('range-marker').style.left = `${pct}%`;
+    document.getElementById('lbl-marker').textContent = `t = ${tCenter.toFixed(1)} mm`;
+
+    // Radius calculation (chord 32 mm, half = 16)
+    const half = 16.0;
+    let R, shoulderT;
+    if (mode === 'cyl') {
+      R = Math.max(16.0, 26.0 - (hDome - 1.6) * 0.69);
+      shoulderT = tCenter;
+    } else {
+      const H = mode === 'full' ? 16.0 : hDome;
+      R = (half * half + H * H) / (2 * H);
+      const yAt75 = Math.sqrt(Math.max(0, R * R - 7.5 * 7.5)) - (R - H);
+      shoulderT = Math.max(0.5, tCenter - (H - yAt75));
+    }
+    document.getElementById('k-r').textContent = `${R.toFixed(1)} mm`;
+    document.getElementById('k-flk').textContent = mode === 'cyl' ? `${tCenter.toFixed(1)} mm (uniform)` : `${shoulderT.toFixed(1)} mm`;
+    document.getElementById('k-inf').textContent =
+      mode === 'full' ? '10–15% Gyroid MANDATORY' :
+      tCenter > 2.2 ? '15–20% Gyroid' : '100% solid (thin wall)';
+
+    // Verdict logic (shore-aware!)
+    const optMax = shore === '95A' ? 1.4 : (shore === '90A' ? 2.0 : 2.4);
+    const optMin = shore === '95A' ? 1.0 : 1.2;
+    const okMax  = shore === '95A' ? 2.2 : (shore === '90A' ? 3.5 : 4.2);
+
+    const vb = document.getElementById('verdict-box');
+    vb.classList.remove('ok', 'warn', 'bad');
+    if (gap === 0) {
+      vb.classList.add('warn');
+      vb.innerHTML = '<strong>CHECK PRELOAD — Zero Air Gap</strong>Touching directly at rest can slightly preload Velostat and lower baseline R. Aim for <strong>0.20–0.50 mm</strong> clearance.';
+    } else if (tCenter < 0.8) {
+      vb.classList.add('bad');
+      vb.innerHTML = '<strong>BAD — Too Thin (&lt; 0.8 mm)</strong>Fragile (only 2–3 layers): tears under fingernails, warps on release, and transmits sharp knuckle points.';
+    } else if (mode === 'full') {
+      vb.classList.add('warn');
+      vb.innerHTML = '<strong>GYROID REQUIRED — Full R=16 mm Dome</strong>Works <em>only</em> with a <strong>1.2 mm solid inner plate + 10–15% soft Gyroid</strong> fill. Printing 16 mm solid TPU turns it into a dead brick!';
+    } else if (tCenter >= optMin && tCenter <= optMax) {
+      vb.classList.add('ok');
+      vb.innerHTML = `<strong>OPTIMUM ★ (${shore} · ${tCenter.toFixed(1)} mm)</strong>Sweet spot! Compliant enough for weak stroke grips, minimal edge bridging, crisp snap-back &amp; best repeatability.`;
+    } else if ((tCenter >= 0.8 && tCenter < optMin) || (tCenter > optMax && tCenter <= okMax)) {
+      vb.classList.add('warn');
+      vb.innerHTML = tCenter < optMin
+        ? `<strong>ACCEPTABLE — Slightly Thin (${tCenter.toFixed(1)} mm)</strong>Great sensitivity, just slightly delicate. Good if printed cleanly with smooth inner face.`
+        : `<strong>ACCEPTABLE — Getting Stiff (${tCenter.toFixed(1)} mm)</strong>Usable with <strong>15–20% Gyroid</strong>, but low-force sensitivity starts dropping vs. 1.4 mm.`;
+    } else {
+      vb.classList.add('bad');
+      vb.innerHTML = `<strong>BAD — Too Thick Solid (${tCenter.toFixed(1)} mm)</strong>Stiff ${shore} arch bridges grip force away onto the rigid handle rim! Weak stroke grips barely register unless hollowed w/ 10–15% Gyroid.`;
+    }
+
+    draw();
+  }
+
+  function draw() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const W = cv.width / dpr;
+    const H = cv.height / dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    // Subtle engineering grid
+    ctx.strokeStyle = 'rgba(23,26,31,0.05)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x < W; x += 22) { ctx.beginPath(); ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, H); ctx.stroke(); }
+    for (let y = 0; y < H; y += 22) { ctx.beginPath(); ctx.moveTo(0, y + 0.5); ctx.lineTo(W, y + 0.5); ctx.stroke(); }
+
+    // Scale: fit 32 mm chord cleanly with dim margins
+    const scale = Math.min((W - 180) / 36, (H - 130) / 21);
+    const cx = W * 0.47;
+    const baseY = mode === 'shallow' ? H * 0.62 : H * 0.72; // y of handle rim (0 mm)
+
+    const sx = mm => cx + mm * scale;
+    const sy = mm => baseY - mm * scale; // +mm = UP toward patient palm
+
+    // Color of TPU based on health
+    let tpuFill = 'rgba(43, 122, 120, 0.80)', tpuStroke = '#134241';
+    if (tCenter < 0.8 || (tCenter > (shore === '95A' ? 2.2 : 3.5) && mode !== 'full')) {
+      tpuFill = 'rgba(200, 46, 49, 0.62)'; tpuStroke = '#7E1A1C';
+    } else if (mode === 'full' || tCenter > (shore === '95A' ? 1.4 : 2.0) || tCenter < 1.0) {
+      tpuFill = 'rgba(201, 106, 18, 0.62)'; tpuStroke = '#7C4007';
+    } else {
+      tpuFill = 'rgba(29, 138, 78, 0.70)'; tpuStroke = '#125431';
+    }
+
+    // ---- Draw Mode B (Uniform Half-Cylinder Shell) ----
+    if (mode === 'cyl') {
+      const half = 16.0;
+      const Rcyl = Math.max(16.0, 26.0 - (hDome - 1.6) * 0.69);
+      const yc = baseY + Math.sqrt(Math.max(0, Rcyl * Rcyl - half * half)) * scale;
+      const rOut = Rcyl;
+      const rGap = Rcyl - tCenter;
+      const rKap = rGap - gap;
+      const rTopCu = rKap - 0.18;
+      const rVelo = rTopCu - 0.10;
+      const rBotCu = rVelo - 0.15;
+      const rHandle = rBotCu - 0.10;
+
+      const angHalf = Math.asin(Math.min(1, half / Rcyl));
+      const a0 = -Math.PI / 2 - angHalf;
+      const a1 = -Math.PI / 2 + angHalf;
+
+      // Rigid Handle Curved Core
+      ctx.beginPath();
+      ctx.arc(cx, yc, rHandle * scale, a0, a1);
+      ctx.lineTo(sx(half), baseY + 26);
+      ctx.lineTo(sx(-half), baseY + 26);
+      ctx.closePath();
+      ctx.fillStyle = '#C9CDD3'; ctx.fill();
+      ctx.strokeStyle = '#3F454F'; ctx.lineWidth = 1.4; ctx.stroke();
+
+      // Sensor curved band (Velostat 25 mm)
+      const aV = Math.asin(Math.min(1, 12.5 / rVelo));
+      arcBand(rHandle, rKap, -Math.PI / 2 - aV, -Math.PI / 2 + aV, '#232830', '#000', 1);
+      // Copper overlap (18.5 mm) highlighted
+      const aC = Math.asin(Math.min(1, 9.25 / rVelo));
+      arcBand(rTopCu - 0.08, rTopCu + 0.05, -Math.PI / 2 - aC, -Math.PI / 2 + aC, '#DE8223', '#85480A', 0.8);
+      arcBand(rBotCu - 0.05, rBotCu + 0.08, -Math.PI / 2 - aC, -Math.PI / 2 + aC, '#B85A14', '#6E3307', 0.8);
+      // Kapton outer
+      arcBand(rKap - 0.14, rKap, -Math.PI / 2 - aV * 1.12, -Math.PI / 2 + aV * 1.12, 'rgba(212,154,20,0.85)', '#9A6E04', 0.8);
+
+      // Air gap
+      if (gap > 0.02) {
+        arcBand(rKap, rGap, a0, a1, 'rgba(220,245,244,0.85)', '#2B7A78', 0.7, true);
+      }
+
+      // Uniform TPU Curved Shell!
+      arcBand(rGap, rOut, a0, a1, tpuFill, tpuStroke, 1.8);
+
+      // Dimensions
+      const crownY = yc - rOut * scale;
+      const innerY = yc - rGap * scale;
+      drawVertDim(cx, innerY, crownY, `t = ${tCenter.toFixed(1)} mm`, '#171A1F', 0);
+      drawHorizDim(sx(-16), sx(16), baseY + 42, 'W = 32.0 mm (1-Axis Half-Cylinder)', '#171A1F');
+      drawHorizDim(sx(-9.25), sx(9.25), baseY + 18, 'Cu 18.5 mm', '#B5630E');
+      drawLeader(cx + Math.sin(a1 * 0.35) * rOut * scale * 0.55, crownY + 8, sx(19), crownY + 12,
+        `Uniform Shell`, `R_out = ${Rcyl.toFixed(1)} mm`, tpuStroke);
+      drawLeader(sx(12.5), yc - rKap * scale * 0.94, sx(19), baseY - 12,
+        `Velostat 25 mm`, '1-axis bend OK (0.25% strain)', '#232830');
+      drawLeader(cx, yc - rKap * scale, sx(-20.5), crownY + 28,
+        `Air Gap`, `${gap.toFixed(2)} mm`, '#2B7A78');
+
+      // Labels
+      ctx.fillStyle = '#2A303A'; ctx.font = '700 10.5px "Inter","Segoe UI",sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('RIGID HANDLE CORE (1-AXIS CYLINDRICAL)', cx, baseY + 10);
+      return;
+    }
+
+    // True-scale vertical positions for TPU (mm above pocket rim = 0)
+    const yRim = 0.0;
+    const yFloor = -1.2;    // slightly exaggerated pocket depth for clarity (labeled 0.60 mm real!)
+    const yBotCu = yFloor + 0.16;
+    const yVelo  = yBotCu + 0.24;
+    const yTopCu = yVelo + 0.28;
+    const yKap   = yTopCu + 0.24;
+    const yGapVis = Math.max(0.0, gap * 1.4);
+    const yRidgeBot = yKap + yGapVis;
+    const yRidgeTop = yRidgeBot + 0.60;
+
+    // Outer dome height sits EXACTLY tCenter mm above yInnerFlat in shallow mode!
+    const yInnerFlat = yRidgeTop;
+    const H_dome = mode === 'full' ? 16.0 : (yInnerFlat + tCenter);
+    const half = 16.0;
+    const R = (half * half + H_dome * H_dome) / (2 * H_dome);
+    const yc = baseY + (R - H_dome) * scale;
+    const angHalf = Math.asin(Math.min(1, half / R));
+
+    // Rigid Handle Base with recessed flat 27 mm pocket
+    ctx.beginPath();
+    ctx.moveTo(sx(-18.5), sy(yRim));
+    ctx.lineTo(sx(-13.5), sy(yRim));
+    ctx.lineTo(sx(-13.5), sy(yFloor));
+    ctx.lineTo(sx(13.5), sy(yFloor));
+    ctx.lineTo(sx(13.5), sy(yRim));
+    ctx.lineTo(sx(18.5), sy(yRim));
+    ctx.lineTo(sx(18.5), sy(-4.6));
+    ctx.lineTo(sx(-18.5), sy(-4.6));
+    ctx.closePath();
+    ctx.fillStyle = '#C9CDD3'; ctx.fill();
+    ctx.strokeStyle = '#3F454F'; ctx.lineWidth = 1.4; ctx.stroke();
+
+    // Label inside handle
+    ctx.fillStyle = '#2A303A'; ctx.font = '700 10.5px "Inter","Segoe UI",sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('RIGID HANDLE BODY (FLAT POCKET FLOOR)', cx, sy(-3.1));
+
+    // Bottom Cu (18.5 mm wide)
+    rect(sx(-9.25), sy(yVelo), 18.5 * scale, (yVelo - yBotCu) * scale, '#B85A14', '#6E3307', 0.9);
+    // Velostat (25 mm wide — overhangs Cu by 3.25 mm L/R!)
+    rect(sx(-12.5), sy(yTopCu), 25.0 * scale, (yTopCu - yVelo) * scale, '#22262D', '#000', 1.0);
+    // Top Cu (18.5 mm wide)
+    rect(sx(-9.25), sy(yKap - 0.14), 18.5 * scale, (yKap - 0.14 - yTopCu) * scale, '#DE8223', '#85480A', 0.9);
+    // Kapton wrap
+    rect(sx(-13.2), sy(yKap), 26.4 * scale, 0.16 * scale, 'rgba(212,154,20,0.88)', '#9A6E04', 0.8);
+
+    // Air gap (dotted aqua)
+    if (gap > 0.01) {
+      ctx.save();
+      ctx.setLineDash([4, 3]);
+      rect(sx(-7.5), sy(yRidgeBot), 15.0 * scale, yGapVis * scale, 'rgba(220,245,244,0.85)', '#2B7A78', 1.0);
+      ctx.restore();
+    }
+
+    // TPU Outer Dome + Flat Inner Face + Concentrator Ridge
+    // Draw TPU dome path
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, yc, R * scale, -Math.PI / 2 - angHalf, -Math.PI / 2 + angHalf);
+    // Step down right skirt
+    ctx.lineTo(sx(16), sy(yRim));
+    ctx.lineTo(sx(13.6), sy(yRim));
+    ctx.lineTo(sx(13.6), sy(yInnerFlat));
+    ctx.lineTo(sx(-13.6), sy(yInnerFlat));
+    ctx.lineTo(sx(-13.6), sy(yRim));
+    ctx.lineTo(sx(-16), sy(yRim));
+    ctx.closePath();
+    ctx.fillStyle = tpuFill;
+    ctx.fill();
+
+    // Gyroid hatch pattern if thick (> 2.2 mm or full mode!)
+    if (mode === 'full' || tCenter > 2.2) {
+      ctx.clip();
+      ctx.strokeStyle = 'rgba(255,255,255,0.34)';
+      ctx.lineWidth = 1.2;
+      for (let gx = -20; gx <= 20; gx += 2.2) {
+        ctx.beginPath();
+        for (let gy = 0; gy <= H_dome + 2; gy += 0.8) {
+          const px = sx(gx + Math.sin(gy * 1.4) * 0.55);
+          const py = sy(yInnerFlat + gy);
+          if (gy === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+
+    // Crisp dome outline
+    ctx.beginPath();
+    ctx.arc(cx, yc, R * scale, -Math.PI / 2 - angHalf, -Math.PI / 2 + angHalf);
+    ctx.lineTo(sx(16), sy(yRim)); ctx.lineTo(sx(13.6), sy(yRim));
+    ctx.lineTo(sx(13.6), sy(yInnerFlat)); ctx.lineTo(sx(-13.6), sy(yInnerFlat));
+    ctx.lineTo(sx(-13.6), sy(yRim)); ctx.lineTo(sx(-16), sy(yRim));
+    ctx.closePath();
+    ctx.strokeStyle = tpuStroke; ctx.lineWidth = 1.8; ctx.stroke();
+
+    // Solid Inner Force-Concentrator Ridge (15 × 0.60 mm)
+    rect(sx(-7.5), sy(yRidgeTop), 15.0 * scale, 0.60 * scale, '#164A48', '#0D2E2D', 1.2);
+    ctx.fillStyle = '#E6FAF9'; ctx.font = '700 8.5px "JetBrains Mono",monospace'; ctx.textAlign = 'center';
+    ctx.fillText('RIDGE 15 × 0.60 mm', cx, sy(yRidgeBot + 0.16));
+
+    // Crown text label inside dome
+    const crownY = sy(H_dome);
+    const labelCenterY = (crownY + sy(yInnerFlat)) * 0.5;
+    if (sy(yInnerFlat) - crownY > 18) {
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '800 10.5px "JetBrains Mono",monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(mode === 'full' ? `10–15% GYROID DOME (H = 16 mm)` : `TPU ${shore} · t = ${tCenter.toFixed(1)} mm`, cx, labelCenterY + 4);
+    }
+
+    // Dimension Arrows!
+    drawVertDim(cx + 3.5 * scale, sy(yInnerFlat), crownY, `t = ${tCenter.toFixed(1)} mm`, '#171A1F', 8);
+    drawVertDim(sx(17.5), sy(yRim), crownY, `H = ${(mode === 'full' ? 16.0 : hDome).toFixed(1)} mm`, '#2B7A78', 8);
+    drawHorizDim(sx(-16), sx(16), crownY - 16, `W = 32.0 mm  (R = ${R.toFixed(1)} mm)`, '#171A1F');
+    drawHorizDim(sx(-13.5), sx(13.5), sy(-5.6), 'Pocket = 27.0 mm (Depth 0.60 mm)', '#3F454F');
+    drawHorizDim(sx(-12.5), sx(12.5), sy(-7.2), 'Velostat = 25.0 mm  (3.25 mm overhang L/R)', '#171A1F');
+    drawHorizDim(sx(-9.25), sx(9.25), sy(-8.8), 'Copper Overlap = 18.5 mm', '#B5630E');
+
+    // Leaders left/right
+    drawLeader(sx(-7.5), sy(yRidgeBot - yGapVis * 0.5), sx(-21.2), sy(yRidgeBot + 1.0),
+      'Air Gap', `${gap.toFixed(2)} mm (0 preload)`, '#2B7A78');
+    drawLeader(sx(-12.5), sy(yVelo + 0.14), sx(-21.2), sy(yVelo - 1.6),
+      'Velostat', '0.10 mm (flat!)', '#171A1F');
+    drawLeader(sx(13.2), sy(yKap - 0.08), sx(19.2), sy(yKap + 0.5),
+      'Kapton Seal', 'Stack ~0.41 mm real', '#9A6E04');
+    drawLeader(sx(11.0), sy(yInnerFlat + 0.15), sx(19.2), sy(yInnerFlat + 3.0),
+      'Outer: Curved', 'Inner: Flat (no crease)', tpuStroke);
+
+    // Note at top
+    ctx.fillStyle = '#525965'; ctx.font = '600 9.5px "Inter","Segoe UI",sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText('Note: Stack (0.41 mm) & pocket (0.60 mm) vertically exaggerated for readability.', 12, 18);
+  }
+
+  function arcBand(rIn, rOut, a0, a1, fill, stroke, lw, dashed = false) {
+    // helper uses outer scope vars via closure? Compute center from current mode cyl
+    const half = 16.0;
+    const Rcyl = Math.max(16.0, 26.0 - (hDome - 1.6) * 0.69);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const W = cv.width / dpr, H = cv.height / dpr;
+    const scale = Math.min((W - 180) / 36, (H - 130) / 21);
+    const cx = W * 0.47, baseY = H * 0.72;
+    const yc = baseY + Math.sqrt(Math.max(0, Rcyl * Rcyl - half * half)) * scale;
+
+    ctx.save();
+    if (dashed) ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.arc(cx, yc, rOut * scale, a0, a1, false);
+    ctx.arc(cx, yc, rIn * scale, a1, a0, true);
+    ctx.closePath();
+    ctx.fillStyle = fill; ctx.fill();
+    ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke();
+    ctx.restore();
+  }
+
+  function rect(x, y, w, h, fill, stroke, lw) {
+    ctx.fillStyle = fill; ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.strokeRect(x, y, w, h);
+  }
+
+  function drawHorizDim(x1, x2, y, text, color) {
+    ctx.save();
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x1, y); ctx.lineTo(x2, y);
+    ctx.moveTo(x1, y - 4); ctx.lineTo(x1, y + 4);
+    ctx.moveTo(x2, y - 4); ctx.lineTo(x2, y + 4);
+    ctx.stroke();
+    ctx.font = '700 9.5px "JetBrains Mono",monospace'; ctx.textAlign = 'center';
+    const tw = ctx.measureText(text).width + 8;
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    ctx.fillRect((x1 + x2) / 2 - tw / 2, y - 7, tw, 13);
+    ctx.fillStyle = color;
+    ctx.fillText(text, (x1 + x2) / 2, y + 3);
+    ctx.restore();
+  }
+
+  function drawVertDim(x, y1, y2, text, color, txOff) {
+    ctx.save();
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(x, y1); ctx.lineTo(x, y2);
+    ctx.moveTo(x - 4, y1); ctx.lineTo(x + 4, y1);
+    ctx.moveTo(x - 4, y2); ctx.lineTo(x + 4, y2);
+    ctx.stroke();
+    ctx.font = '700 9.2px "JetBrains Mono",monospace'; ctx.textAlign = 'left';
+    const my = (y1 + y2) / 2 + 3;
+    const tw = ctx.measureText(text).width + 6;
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    ctx.fillRect(x + txOff - 3, my - 9, tw, 13);
+    ctx.fillStyle = color;
+    ctx.fillText(text, x + txOff, my);
+    ctx.restore();
+  }
+
+  function drawLeader(x1, y1, x2, y2, title, sub, color) {
+    ctx.save();
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x1, y1, 2.5, 0, Math.PI * 2); ctx.fill();
+    const right = x2 >= x1;
+    ctx.textAlign = right ? 'left' : 'right';
+    ctx.font = '700 9.5px "Inter","Segoe UI",sans-serif';
+    ctx.fillText(title, x2 + (right ? 4 : -4), y2 - 1);
+    ctx.font = '600 8.6px "JetBrains Mono",monospace';
+    ctx.fillStyle = '#525965';
+    ctx.fillText(sub, x2 + (right ? 4 : -4), y2 + 10);
+    ctx.restore();
+  }
+
+  resize();
+  setMode('shallow');
+})();
+</script>
+</body>
+</html>
